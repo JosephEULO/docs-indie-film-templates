@@ -20,10 +20,13 @@ migrations_dir = "migrations"
 [triggers]
 crons = ["0 14 * * *"]
 
+# Address: studio.theindiefilmcollective.org, added as a Custom Domain in the dashboard (Joey, Dec 2, 2026).
+# No routes here on purpose: deploys leave that domain as it is. The workers.dev address stays on too.
+
 [vars]
-APP_URL = "https://ifc-production.josepheulo72.workers.dev"
+APP_URL = "https://studio.theindiefilmcollective.org"
 COMMUNITY_API_URL = "https://api-staging.theindiefilmcollective.org"
-COMMUNITY_SITE_URL = "https://staging.theindiefilmcollective.org"
+COMMUNITY_SITE_URL = "https://community.theindiefilmcollective.org"
 MAIL_FROM = "support@theindiefilmcollective.org"
 MAIL_FROM_NAME = "IFC Production Workflow"
 # Secrets, set by Joey in the Cloudflare dashboard (never in this file or in chat):
