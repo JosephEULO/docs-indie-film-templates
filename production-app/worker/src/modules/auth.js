@@ -1,5 +1,5 @@
 // Sign-in. Two ways in, no passwords:
-// 1. Collective members sign in on the community site (emailed code or Google). The app gets the member's
+// 1. Collective members sign in on the community site (emailed code, Google or Facebook). The app gets the member's
 //    community session token once, asks the community who it belongs to, then forgets it and makes its own session.
 // 2. Everyone else (paid non-members, invited cast and crew) signs in with a six-digit code emailed by this app.
 import { json, readJson, HttpError, nowIso, newId, sha256Hex, keyedHash, randomToken, sixDigitCode, authSecret, clientIp,

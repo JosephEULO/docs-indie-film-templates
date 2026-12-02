@@ -10,7 +10,7 @@ Everything below is on Cloudflare's free tier. Steps 1 to 4 are done; the rest h
    - `AUTH_SECRET`: a random string of 32+ characters (signs the emailed codes).
    - `SUPER_ADMIN_EMAILS` (also added as type Secret, so it stays out of the public repo and survives rebuilds): the email address(es) that get Super Admin on first sign-in.
 6. **Confirm the address.** `APP_URL` in `wrangler.toml` must match the Worker's real address (or a custom domain like `production.theindiefilmcollective.org`).
-7. **Collective sign-in.** The community Worker must allow this app's address as a sign-in redirect and in its CORS list. That change belongs to the community site's build.
+7. **Collective sign-in (emailed code, Google, Facebook).** The app uses the Collective's own sign-in service (the `ifc-data-staging` Worker at `api-staging.theindiefilmcollective.org`), so it needs no Google or Facebook keys of its own and no changes in the Google or Facebook consoles: their callbacks stay on the Collective. The one change: add `https://ifc-production.josepheulo72.workers.dev` to that Worker's `ALLOWED_ORIGINS` (comma separated, after what's there), in the dashboard and in the community build's `wrangler.jsonc` so a later community deploy keeps it. Until then Google and Facebook answer `bad_redirect` and the emailed code is refused by the browser (checked Dec 2, 2026).
 8. **Email (optional, later).** A free Brevo account (300 emails a day), sender address verified, `BREVO_API_KEY` typed in as a secret by Joey, then Super Admin > Module switches > Email on. Until then the app shows invite and call sheet links to copy.
 
 ## Running it locally

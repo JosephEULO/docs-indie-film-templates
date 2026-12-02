@@ -1,23 +1,27 @@
-// Sign in. Collective members sign in with their community account (emailed code or Google) and the app
+// Sign in. Collective members sign in with their community account (emailed code, Google or Facebook) and the app
 // checks that account with the community site. Everyone else, including invited cast and crew, gets a
 // six-digit code by email from this app.
 import { useEffect, useState } from 'react';
 import { post, community, communityToken } from '../api.js';
 import { ErrorNote, useAction } from '../ui.jsx';
+import { signinError, readReturn, providerStart } from '../signinErrors.js';
 
 export default function SignIn({ config, onSignedIn, invite }) {
   const [path, setPath] = useState(invite ? 'guest' : 'member');
   const handoff = useAction();
 
-  // Back from Google on the community site: it returns #ifc_handoff=<one-time code>.
+  const [returnError, setReturnError] = useState(null);
+
+  // Back from Google or Facebook on the Collective: it returns #ifc_handoff=<one-time code> or #ifc_error=<reason>.
   useEffect(() => {
-    const m = window.location.hash.match(/ifc_handoff=([^&]+)/);
-    if (!m || !config.communityApi) return;
+    const back = readReturn(window.location.hash);
+    if (!back || !config.communityApi) return;
     history.replaceState(null, '', window.location.pathname);
+    if (back.error) { setPath('member'); setReturnError(signinError(back.error)); return; }
     handoff.run(async () => {
-      const data = await community(config.communityApi, '/auth/exchange', { code: decodeURIComponent(m[1]) });
+      const data = await community(config.communityApi, '/auth/exchange', { code: back.handoff });
       const token = communityToken(data);
-      if (!token) throw new Error('The Collective sign-in didn\'t finish. Try again.');
+      if (!token) throw new Error(signinError());
       const r = await post('/api/auth/community', { token });
       await onSignedIn(r.token);
     });
@@ -44,6 +48,7 @@ export default function SignIn({ config, onSignedIn, invite }) {
           </div>
           {handoff.busy && <p className="muted">Finishing your Collective sign-in…</p>}
           <ErrorNote error={handoff.error} />
+          <ErrorNote error={returnError} />
           {path === 'member' ? <MemberPath config={config} onSignedIn={onSignedIn} /> : <GuestPath config={config} onSignedIn={onSignedIn} invite={invite} />}
         </div>
       </div>
@@ -85,7 +90,8 @@ function CodeForm({ title, intro, sendCode, verify, devHint }) {
 function MemberPath({ config, onSignedIn }) {
   if (!config.communityApi) return <section className="panel path"><h2>Collective sign-in</h2><p>Collective sign-in isn't connected yet. Use "Not a member" for now.</p></section>;
   const base = config.communityApi;
-  const google = `${base.replace(/\/$/, '')}/auth/google/start?redirect_to=${encodeURIComponent(window.location.origin + '/')}`;
+  const google = providerStart(base, 'google', window.location.origin);
+  const facebook = providerStart(base, 'facebook', window.location.origin);
   return (
     <>
       <CodeForm title="Sign in with your Collective account" intro="Same email and sign-in as the Collective site. Members get studios free."
@@ -98,7 +104,11 @@ function MemberPath({ config, onSignedIn }) {
           await onSignedIn(r.token);
         }} />
       <div className="or">or</div>
-      <div className="row"><a className="btn" href={google}>Continue with Google</a></div>
+      <div className="row">
+        <a className="btn" href={google}>Continue with Google</a>
+        <a className="btn" href={facebook}>Continue with Facebook</a>
+      </div>
+      <p className="note">Google and Facebook use the same Collective account as the community site.</p>
     </>
   );
 }
