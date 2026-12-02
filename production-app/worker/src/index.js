@@ -1,0 +1,49 @@
+// The IFC Production Workflow Worker: the /api routes, the daily reminder run, and the React app's files.
+import { json, HttpError } from './lib.js';
+import { authRoutes, resolveActor } from './modules/auth.js';
+import { studioRoutes } from './modules/studios.js';
+import { peopleRoutes } from './modules/people.js';
+import { productionRoutes } from './modules/production.js';
+import { adminRoutes, runReminders } from './modules/admin.js';
+
+const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes].map((r) => {
+  const keys = [];
+  const re = new RegExp('^' + r.path.replace(/:([a-zA-Z]+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
+  return { ...r, re, keys };
+});
+
+function match(method, pathname) {
+  for (const r of routes) {
+    if (r.method !== method) continue;
+    const m = r.re.exec(pathname);
+    if (m) return { route: r, params: Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])])) };
+  }
+  return null;
+}
+
+const SECURITY_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' };
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith('/api/')) {
+      if (env.ASSETS) return env.ASSETS.fetch(request);
+      return new Response('Not found', { status: 404 });
+    }
+    const found = match(request.method, url.pathname);
+    if (!found) return json({ error: 'not_found' }, 404, SECURITY_HEADERS);
+    try {
+      const actor = await resolveActor(env, request);
+      const res = await found.route.handler({ env, request, url, actor, params: found.params });
+      for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.headers.set(k, v);
+      return res;
+    } catch (e) {
+      if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status, SECURITY_HEADERS);
+      console.log(JSON.stringify({ where: 'api', path: url.pathname, error: String(e?.message || e).slice(0, 300) }));
+      return json({ error: 'Something went wrong. Please try again.' }, 500, SECURITY_HEADERS);
+    }
+  },
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runReminders(env));
+  },
+};

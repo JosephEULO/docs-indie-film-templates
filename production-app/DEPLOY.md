@@ -1,0 +1,26 @@
+# Going live (each step waits for Joey's yes)
+
+Everything below is on Cloudflare's free tier. Steps 1 and 3 are done; the rest have not been done yet.
+
+1. **Create the database.** Done Dec 2, 2026: D1 database `ifc-production` (id in `wrangler.toml`), eastern North America.
+2. **Set up its tables.** Run `migrations/0001_init.sql` on it once. This creates the tables and the module switches (MVP on, everything else off).
+3. **Put the code on GitHub.** Done Dec 2, 2026: the `production-app` folder of `indie-film-templates`, on branch `claude/project-thread-wbji4d`.
+4. **Connect the Worker to GitHub.** In the Cloudflare dashboard: Workers & Pages > Create > Import a repository, pick `indie-film-templates`, root directory `production-app`. Build command `npm run build`, deploy command `npx wrangler deploy`. Every push then rebuilds the app.
+5. **Secrets, typed by Joey in the dashboard** (Worker > Settings > Variables and Secrets), never in chat:
+   - `AUTH_SECRET`: a random string of 32+ characters (signs the emailed codes).
+   - `SUPER_ADMIN_EMAILS`: the email address(es) that get Super Admin on first sign-in.
+6. **Confirm the address.** `APP_URL` in `wrangler.toml` must match the Worker's real address (or a custom domain like `production.theindiefilmcollective.org`).
+7. **Collective sign-in.** The community Worker must allow this app's address as a sign-in redirect and in its CORS list. That change belongs to the community site's build.
+8. **Email (optional, later).** A free Brevo account (300 emails a day), sender address verified, `BREVO_API_KEY` typed in as a secret by Joey, then Super Admin > Module switches > Email on. Until then the app shows invite and call sheet links to copy.
+
+## Running it locally
+
+```
+npm install
+npx wrangler d1 execute ifc-production --local --file migrations/0001_init.sql
+printf 'AUTH_SECRET=local-only-secret-at-least-32-characters\nDEV_SHOW_CODES=1\nSUPER_ADMIN_EMAILS=you@example.com\n' > .dev.vars
+npm run build && npx wrangler dev --local
+npm test
+```
+
+`DEV_SHOW_CODES=1` shows sign-in codes on screen. Never set it on the live Worker.

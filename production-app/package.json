@@ -1,0 +1,26 @@
+{
+  "name": "ifc-production-workflow",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Indie Film Collective production workflow app: React front end, Cloudflare Worker API, its own D1 database.",
+  "scripts": {
+    "dev:web": "vite",
+    "build": "vite build",
+    "test": "node --test test/*.test.mjs",
+    "db:local": "wrangler d1 migrations apply ifc-production --local",
+    "dev": "vite build && wrangler dev --local"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "pdfjs-dist": "^4.4.168",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.3",
+    "miniflare": "^4.20260730.0",
+    "vite": "^5.4.10",
+    "wrangler": "^4.40.0"
+  }
+}
