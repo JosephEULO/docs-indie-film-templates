@@ -1,5 +1,5 @@
 # IFC Production Workflow on Cloudflare (free plan): one Worker serves the React app and the /api routes,
-# with its own D1 database. Nothing here has been created or deployed yet; each step waits for Joey's yes.
+# with its own D1 database. Live on workers.dev since Dec 2, 2026; each go-live step waits for Joey's yes.
 name = "ifc-production"
 main = "worker/src/index.js"
 compatibility_date = "2025-09-01"
@@ -26,7 +26,7 @@ COMMUNITY_API_URL = "https://api-staging.theindiefilmcollective.org"
 COMMUNITY_SITE_URL = "https://staging.theindiefilmcollective.org"
 MAIL_FROM = "support@theindiefilmcollective.org"
 MAIL_FROM_NAME = "IFC Production Workflow"
-SUPER_ADMIN_EMAILS = ""
 # Secrets, set by Joey in the Cloudflare dashboard (never in this file or in chat):
-#   AUTH_SECRET    a long random value (32+ characters) for hashing sign-in codes
-#   BREVO_API_KEY  only if the Email module is switched on
+#   AUTH_SECRET         a long random value (32+ characters) for hashing sign-in codes
+#   SUPER_ADMIN_EMAILS  email address(es) that get Super Admin, comma separated (kept out of this public file)
+#   BREVO_API_KEY       only if the Email module is switched on
