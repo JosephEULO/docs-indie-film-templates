@@ -1,11 +1,11 @@
 # Going live (each step waits for Joey's yes)
 
-Everything below is on Cloudflare's free tier. Steps 1 and 3 are done; the rest have not been done yet.
+Everything below is on Cloudflare's free tier. Steps 1 to 3 are done; the rest have not been done yet.
 
 1. **Create the database.** Done Dec 2, 2026: D1 database `ifc-production` (id in `wrangler.toml`), eastern North America.
-2. **Set up its tables.** Run `migrations/0001_init.sql` on it once. This creates the tables and the module switches (MVP on, everything else off).
+2. **Set up its tables.** Done Dec 2, 2026: `migrations/0001_init.sql` ran once; 23 tables, 25 module switches (5 on: core, cast, script, shots, calls).
 3. **Put the code on GitHub.** Done Dec 2, 2026: the `production-app` folder of `indie-film-templates`, on branch `claude/project-thread-wbji4d`.
-4. **Connect the Worker to GitHub.** In the Cloudflare dashboard: Workers & Pages > Create > Import a repository, pick `indie-film-templates`, root directory `production-app`. Build command `npm run build`, deploy command `npx wrangler deploy`. Every push then rebuilds the app.
+4. **Connect the Worker to GitHub.** Connected Dec 2, 2026: Worker `ifc-production` imports `JosephEULO/indie-film-templates`, production branch `claude/project-thread-wbji4d`, root directory `production-app`, build command `npm run build`, deploy command `npx wrangler deploy`. Every push to that branch rebuilds the app.
 5. **Secrets, typed by Joey in the dashboard** (Worker > Settings > Variables and Secrets), never in chat:
    - `AUTH_SECRET`: a random string of 32+ characters (signs the emailed codes).
    - `SUPER_ADMIN_EMAILS`: the email address(es) that get Super Admin on first sign-in.
