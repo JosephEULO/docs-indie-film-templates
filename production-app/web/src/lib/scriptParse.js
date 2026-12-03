@@ -124,7 +124,9 @@ function dropGroups(rtf, words) {
 }
 
 export function rtfToText(rtf) {
-  return dropGroups(rtf, 'fonttbl|colortbl|stylesheet|info|listtable|listoverridetable|generator').replace(/\\par[d]?\b/g, '\n').replace(/\\line\b/g, '\n').replace(/\\'([0-9a-f]{2})/gi, (_, h) => CP1252[parseInt(h, 16)] || String.fromCharCode(parseInt(h, 16)))
+  // In RTF a raw line break means nothing (a backslash before one is a paragraph), and \pard only resets the
+  // paragraph's formatting, so only \par, \line and a backslash-newline start a new line.
+  return dropGroups(rtf, 'fonttbl|colortbl|stylesheet|info|listtable|listoverridetable|generator').replace(/\\\r?\n/g, '\\par ').replace(/\r?\n/g, '').replace(/\\par\b/g, '\n').replace(/\\line\b/g, '\n').replace(/\\'([0-9a-f]{2})/gi, (_, h) => CP1252[parseInt(h, 16)] || String.fromCharCode(parseInt(h, 16)))
     .replace(/\{\\\*[^{}]*\}/g, '').replace(/\\[a-z]+-?\d* ?/gi, '').replace(/[{}]/g, '');
 }
 
