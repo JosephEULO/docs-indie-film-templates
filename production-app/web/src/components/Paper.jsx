@@ -40,7 +40,8 @@ export default function Paper({ payload, highlight }) {
     locations: (
       <div className="ps-sec" key="locations"><div className="ps-h">Locations</div>
         <div className="ps-grid3">
-          <div><div className="ps-label">Set</div>{data.location || '—'}</div>
+          <div><div className="ps-label">Set</div>{data.location || '—'}
+            {payload.weatherOn && data.location && data.geo?.mapUrl && data.geo.forLocation === data.location && <div><a className="ps-map" href={data.geo.mapUrl} target="_blank" rel="noreferrer">Open the map</a></div>}</div>
           <div><div className="ps-label">Parking</div>{data.parking || '—'}</div>
           <div><div className="ps-label">Nearest hospital</div>{data.hospital || '—'}{data.medic ? <div className="ps-small">Set medic: {data.medic}</div> : null}</div>
         </div>

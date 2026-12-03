@@ -3,6 +3,7 @@ import { json, readJson, HttpError, newId, nowIso, randomToken, sha256Hex, clean
 import { needProject, needModule, logStatement, moduleOn } from '../access.js';
 import { queueMail, flushOutbox, appLink, emailReady } from '../mail.js';
 import { SIGNED_STATUSES } from '../delivery.js';
+import { afterPublish, extraLinkRecipient } from './csaddons.js';
 
 const CATEGORIES = ['cast', 'extras', 'props', 'wardrobe', 'vehicle', 'sfx', 'sound', 'makeup', 'stunts', 'set'];
 
@@ -176,12 +177,12 @@ async function removeShot({ env, actor, params }) {
 // --- Call Sheets ---------------------------------------------------------------------------------------------
 
 export const SECTIONS = ['header', 'banner', 'locations', 'schedule', 'cast', 'crew', 'notes', 'advance', 'walkie'];
-const DEFAULT_DATA = {
+export const DEFAULT_DATA = {
   general: 16 * 60 + 30, shooting: 17 * 60 + 45, wrap: 26 * 60, banner: '', location: '', parking: '', hospital: '', medic: '',
   weather: '', sunrise: '', sunset: '', schedule: [], notes: {}, advance: '', walkie: '', layout: SECTIONS, hidden: ['walkie'], precalls: {},
 };
 
-function cleanSheetData(d, old) {
+export function cleanSheetData(d, old) {
   const out = { ...DEFAULT_DATA, ...old };
   const mins = (v, max = 48 * 60) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
   for (const k of ['general', 'shooting', 'wrap']) if (k in d) out[k] = mins(d[k]);
@@ -214,14 +215,14 @@ async function addSheet({ env, request, actor, params }) {
   return json({ id });
 }
 
-async function sheetContext(env, actor, id, need = 'viewer') {
+export async function sheetContext(env, actor, id, need = 'viewer') {
   const sheet = await env.DB.prepare('select * from call_sheets where id = ?1').bind(id).first();
   if (!sheet) throw new HttpError(404, 'not_found', 'That call sheet doesn\'t exist.');
   return { sheet, ...(await needProject(env, actor, sheet.project_id, need)) };
 }
 
 /** Everything a call sheet shows: only signed cast and crew are on it; the rest are listed as waiting. */
-async function sheetPayload(env, sheet, project) {
+export async function sheetPayload(env, sheet, project) {
   const data = { ...DEFAULT_DATA, ...parseJson(sheet.data, {}) };
   const people = (await env.DB.prepare('select id, kind, name, email, phone, role, role_type, department, status, call_offset from people where project_id = ?1 order by kind, created_at').bind(project.id).all()).results;
   const onSheet = people.filter((p) => SIGNED_STATUSES.includes(p.status));
@@ -243,7 +244,9 @@ async function getSheet({ env, actor, params }) {
   const { sheet, project } = await sheetContext(env, actor, params.id);
   const payload = await sheetPayload(env, sheet, project);
   const recipients = (await env.DB.prepare('select person_id, name, email, version, sent_at, first_viewed_at, view_count, confirmed_at from call_sheet_recipients where call_sheet_id = ?1 order by name').bind(sheet.id).all()).results;
-  return json({ ...payload, recipients, emailReady: await emailReady(env), confirmOn: await moduleOn(env, 'cs_confirm', project.id), smsOn: await moduleOn(env, 'cs_sms', project.id) });
+  const on = async (m) => moduleOn(env, m, project.id);
+  return json({ ...payload, recipients, emailReady: await emailReady(env), confirmOn: await on('cs_confirm'), smsOn: await on('cs_sms'),
+    reportOn: await on('cs_report'), weatherOn: await on('cs_weather'), templatesOn: await on('cs_templates') });
 }
 
 async function updateSheet({ env, request, actor, params }) {
@@ -266,14 +269,17 @@ async function publishSheet({ env, actor, params }) {
     ...[...payload.cast, ...payload.crew].map((p) => { const r = people.find((x) => x.id === p.id); return { id: p.id, name: r.name, email: r.email }; }),
     ...teamEmails.map((t) => ({ id: `team:${t.user_id}`, name: t.name, email: t.email })),
   ];
-  const links = [];
+  const links = [], sent = [];
   const stmts = [env.DB.prepare(`update call_sheets set status = 'published', version = ?2, published_at = ?3 where id = ?1`).bind(sheet.id, version, nowIso())];
   for (const r of list) {
     const token = randomToken(24);
     const link = appLink(env, `/c/${token}`);
     links.push({ name: r.name, email: r.email, link });
+    sent.push({ ...r, link });
+    // Each version is tracked on its own: opens and confirmations start again with a revised sheet.
     stmts.push(env.DB.prepare(`insert into call_sheet_recipients (call_sheet_id, person_id, name, email, token_hash, version) values (?1, ?2, ?3, ?4, ?5, ?6)
-      on conflict (call_sheet_id, person_id) do update set token_hash = excluded.token_hash, version = excluded.version, sent_at = excluded.sent_at, confirmed_at = null`)
+      on conflict (call_sheet_id, person_id) do update set name = excluded.name, email = excluded.email, token_hash = excluded.token_hash, version = excluded.version,
+        sent_at = excluded.sent_at, confirmed_at = null, first_viewed_at = null, view_count = 0`)
       .bind(sheet.id, r.id, r.name, r.email, await sha256Hex(token), version));
     await queueMail(env, { to: r.email, kind: 'call_sheet', dedupeKey: `cs:${sheet.id}:${version}:${r.id}`,
       subject: `${version > 1 ? 'Revised call sheet' : 'Call sheet'}: ${project.title}, day ${sheet.day_number}`,
@@ -283,12 +289,20 @@ async function publishSheet({ env, actor, params }) {
   await env.DB.batch(stmts);
   await flushOutbox(env, 50);
   const ready = await emailReady(env);
-  return json({ ok: true, version, sent: list.length, emailed: ready, links: ready ? [] : links, leftOff: payload.waiting.length });
+  const extra = await afterPublish(env, { sheet: { ...sheet, version, status: 'published' }, project, payload, sent, emailed: ready, actor });
+  return json({ ok: true, version, sent: list.length, emailed: ready, links: ready ? [] : links, leftOff: payload.waiting.length, ...extra });
+}
+
+/** A recipient's first link, or an extra one (a resend or a text) made for the same version. */
+async function recipientByToken(env, token) {
+  const hash = await sha256Hex(token);
+  const r = await env.DB.prepare('select * from call_sheet_recipients where token_hash = ?1').bind(hash).first();
+  return r || extraLinkRecipient(env, hash);
 }
 
 /** The page a recipient opens from their link. No account needed: the link went only to them. */
 async function viewByToken({ env, params }) {
-  const r = await env.DB.prepare('select * from call_sheet_recipients where token_hash = ?1').bind(await sha256Hex(params.token)).first();
+  const r = await recipientByToken(env, params.token);
   if (!r) return json({ error: 'This call sheet link isn\'t valid any more. A newer version may have been sent.' }, 404);
   const sheet = await env.DB.prepare('select * from call_sheets where id = ?1').bind(r.call_sheet_id).first();
   const project = await env.DB.prepare('select * from projects where id = ?1').bind(sheet.project_id).first();
@@ -296,11 +310,12 @@ async function viewByToken({ env, params }) {
     .bind(sheet.id, nowIso(), r.person_id).run();
   const payload = await sheetPayload(env, sheet, project);
   delete payload.waiting;
-  return json({ ...payload, you: { name: r.name, personId: r.person_id, confirmedAt: r.confirmed_at }, confirmOn: await moduleOn(env, 'cs_confirm', project.id) });
+  return json({ ...payload, you: { name: r.name, personId: r.person_id, confirmedAt: r.confirmed_at }, confirmOn: await moduleOn(env, 'cs_confirm', project.id),
+    weatherOn: await moduleOn(env, 'cs_weather', project.id) });
 }
 
 async function confirmByToken({ env, params }) {
-  const r = await env.DB.prepare('select * from call_sheet_recipients where token_hash = ?1').bind(await sha256Hex(params.token)).first();
+  const r = await recipientByToken(env, params.token);
   if (!r) return json({ error: 'This call sheet link isn\'t valid any more.' }, 404);
   const sheet = await env.DB.prepare('select project_id from call_sheets where id = ?1').bind(r.call_sheet_id).first();
   if (!(await moduleOn(env, 'cs_confirm', sheet.project_id))) return json({ error: 'Confirmations are switched off for this project.' }, 403);

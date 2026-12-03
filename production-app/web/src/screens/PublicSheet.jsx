@@ -20,6 +20,7 @@ export default function PublicSheet({ token }) {
         <div className="row" style={{ marginTop: 0 }}>
           {p.confirmOn && (p.you.confirmedAt || confirmed ? <span className="pill ok">Confirmed</span>
             : <button className="btn gold" type="button" disabled={a.busy} onClick={() => a.run(async () => { await post(`/api/c/${token}/confirm`); setConfirmed(true); })}>Confirm I got it</button>)}
+          {p.weatherOn && p.data.location && p.data.geo?.mapUrl && p.data.geo.forLocation === p.data.location && <a className="btn" href={p.data.geo.mapUrl} target="_blank" rel="noreferrer">Map to set</a>}
           {!window.IFC_PREVIEW && <button className="btn" type="button" onClick={() => window.print()}>Print or save PDF</button>}
         </div>
       </div>
