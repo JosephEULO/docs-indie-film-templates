@@ -2,9 +2,10 @@
 // Nothing here touches Cloudflare or any real database. The community site is faked.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, mkdirSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { build } from 'esbuild';
 import { Miniflare } from 'miniflare';
+import { migrationStatements } from './harness.mjs';
 
 let mf;
 const BASE = 'http://localhost';
@@ -18,9 +19,9 @@ const SIGNED_OUT = []; // community session tokens Studio signed out after readi
 
 before(async () => {
   mkdirSync('test/.build', { recursive: true });
-  await build({ entryPoints: ['worker/src/index.js'], bundle: true, format: 'esm', outfile: 'test/.build/worker.mjs', logLevel: 'silent' });
+  await build({ entryPoints: ['worker/src/index.js'], bundle: true, format: 'esm', outfile: 'test/.build/worker-main.mjs', logLevel: 'silent' });
   mf = new Miniflare({
-    modules: true, scriptPath: 'test/.build/worker.mjs', compatibilityDate: '2025-09-01', d1Databases: ['DB'],
+    modules: true, scriptPath: 'test/.build/worker-main.mjs', compatibilityDate: '2025-09-01', d1Databases: ['DB'],
     bindings: { AUTH_SECRET: 'test-secret-test-secret-test-secret-123', DEV_SHOW_CODES: '1', APP_URL: 'https://app.test', COMMUNITY_API_URL: 'https://community.test' },
     outboundService: async (req) => {
       const u = new URL(req.url);
@@ -34,8 +35,7 @@ before(async () => {
     },
   });
   const db = await mf.getD1Database('DB');
-  const sql = readFileSync('migrations/0001_init.sql', 'utf8').split('\n').map((l) => l.replace(/--.*$/, '')).join('\n');
-  for (const stmt of sql.split(';').map((s) => s.trim()).filter(Boolean)) await db.prepare(stmt).run();
+  for (const stmt of migrationStatements()) await db.prepare(stmt).run();
 });
 after(async () => { await mf?.dispose(); });
 

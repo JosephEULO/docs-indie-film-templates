@@ -5,6 +5,8 @@ import { get, post } from '../api.js';
 import { Pill, ErrorNote, Loading, useAction, useLoad, useToast, fmtDate } from '../ui.jsx';
 import { STAGES } from './Cast.jsx';
 import { go } from '../App.jsx';
+import MyPay from './MyPay.jsx';
+import { MyTextConsent } from './CallSheetAddons.jsx';
 
 const COMP_LABEL = { ownership_equity: 'Ownership equity', credit: 'Credit', deferred: 'Deferred pay', profit: 'Profit share', work_exchange: 'Work exchange', investment: 'Investment', day_rate: 'Day rate' };
 
@@ -68,6 +70,8 @@ export function WorkPage({ id }) {
       {p.storedStatus === 'Awaiting guardian' && <p className="note">You signed. Your guardian, {p.guardianName}, got an email to sign too. Nothing counts as signed until they do.</p>}
       {p.storedStatus === 'Awaiting countersign' && <p className="note">You signed. The producer countersigns next, then you'll get your copy.</p>}
       {['Signed', 'Wrapped'].includes(p.storedStatus) && <Delivery p={p} id={id} act={act} />}
+      <MyPay personId={id} person={p} project={project} />
+      <MyTextConsent personId={id} person={p} />
       <section className="panel panel-b" style={{ marginTop: 16 }}>
         <h3>Your agreement</h3>
         <p style={{ marginTop: 6 }}><a href={document.file} target="_blank" rel="noreferrer">{document.title}</a></p>

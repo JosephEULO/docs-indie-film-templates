@@ -5,9 +5,14 @@ import Cast from './Cast.jsx';
 import Script from './Script.jsx';
 import Shots from './Shots.jsx';
 import CallSheets from './CallSheets.jsx';
+import ChainOfTitle from './ChainOfTitle.jsx';
+import ScriptEditor from './ScriptEditor.jsx';
+import { RatesTimecards, Expenses, BudgetReport } from './Money.jsx';
 import { useState } from 'react';
 
-const TABS = [['cast', 'Cast & Crew', 'cast'], ['script', 'Script & Breakdown', 'script'], ['shots', 'Shot List', 'shots'], ['calls', 'Call Sheets', 'calls']];
+// [tab, label, module or modules that show it]. Phase 2 tabs appear only when their module is on.
+const TABS = [['cast', 'Cast & Crew', 'cast'], ['editor', 'Script Editor', 'editor'], ['script', 'Script & Breakdown', 'script'], ['shots', 'Shot List', 'shots'], ['calls', 'Call Sheets', 'calls'],
+  ['cot', 'Chain of Title', 'cot'], ['pay', 'Rates & Timecards', ['rates', 'timecards']], ['expenses', 'Expenses', 'expenses'], ['budget', 'Budget Report', 'budget_report']];
 
 export default function Project({ id, tab, sub, me }) {
   const p = useLoad(() => get(`/api/projects/${id}`), [id]);
@@ -17,7 +22,7 @@ export default function Project({ id, tab, sub, me }) {
   const on = (m) => modules.find((x) => x.id === m)?.on;
   const isProducer = asAdmin || ['owner', 'producer'].includes(role);
   const canEdit = isProducer || role === 'editor';
-  const tabs = [...TABS.filter(([, , m]) => on(m)), ['modules', 'Modules'], ...(isProducer ? [['settings', 'Settings & activity']] : [])];
+  const tabs = [...TABS.filter(([, , m]) => (Array.isArray(m) ? m.some(on) : on(m))), ['modules', 'Modules'], ...(isProducer ? [['settings', 'Settings & activity']] : [])];
   const active = tabs.some(([t]) => t === tab) ? tab : tabs[0][0];
   const ctx = { project, role, asAdmin, isProducer, canEdit, modules, me, reload: p.reload, sub };
 
@@ -40,6 +45,11 @@ export default function Project({ id, tab, sub, me }) {
       {active === 'script' && <Script {...ctx} />}
       {active === 'shots' && <Shots {...ctx} />}
       {active === 'calls' && <CallSheets {...ctx} />}
+      {active === 'editor' && <ScriptEditor {...ctx} />}
+      {active === 'cot' && <ChainOfTitle {...ctx} />}
+      {active === 'pay' && <RatesTimecards {...ctx} />}
+      {active === 'expenses' && <Expenses {...ctx} />}
+      {active === 'budget' && <BudgetReport {...ctx} />}
       {active === 'modules' && <Modules {...ctx} />}
       {active === 'settings' && <Settings {...ctx} />}
     </main>

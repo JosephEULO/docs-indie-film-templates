@@ -5,8 +5,12 @@ import { studioRoutes } from './modules/studios.js';
 import { peopleRoutes } from './modules/people.js';
 import { productionRoutes } from './modules/production.js';
 import { adminRoutes, runReminders } from './modules/admin.js';
+import { cotRoutes } from './modules/cot.js';
+import { moneyRoutes } from './modules/money.js';
+import { csAddonRoutes } from './modules/csaddons.js';
+import { editorRoutes } from './modules/editor.js';
 
-const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes].map((r) => {
+const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...editorRoutes].map((r) => {
   const keys = [];
   const re = new RegExp('^' + r.path.replace(/:([a-zA-Z]+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
   return { ...r, re, keys };
