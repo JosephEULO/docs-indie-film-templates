@@ -13,11 +13,20 @@ Everything below is on Cloudflare's free tier. Steps 1 to 4 and 6 are done; the 
 7. **Collective sign-in (emailed code, Google, Facebook).** The app uses the Collective's own sign-in service (the `ifc-data-staging` Worker at `api-staging.theindiefilmcollective.org`), so it needs no Google or Facebook keys of its own and no changes in the Google or Facebook consoles: their callbacks stay on the Collective. The one change: add `https://studio.theindiefilmcollective.org` (and, for testing, `https://ifc-production.josepheulo72.workers.dev`) to that Worker's `ALLOWED_ORIGINS` (comma separated, after what's there), in the dashboard and in the community build's `wrangler.jsonc` so a later community deploy keeps it. Until then Google and Facebook answer `bad_redirect` and the emailed code is refused by the browser (checked Dec 2, 2026).
 8. **Email (optional, later).** A free Brevo account (300 emails a day), sender address verified, `BREVO_API_KEY` typed in as a secret by Joey, then Super Admin > Module switches > Email on. Until then the app shows invite and call sheet links to copy.
 
+## Phase 2 modules (built Dec 3, 2026, all off)
+
+Chain of Title, Deal Memo Rates, Timecards, Expenses & Petty Cash, the five call sheet add-ons, Script Editor and Live Budget Report. Each is a module switch that starts off; a Super Admin turns it on in Super Admin > Module switches, and a producer can still switch it off per project.
+
+1. **Their tables.** `migrations/0002` to `0006` add the new tables and the off switches for the new modules. They add, and change no existing data (0002 also renames one switch label). Run once on the live database, each time with Joey's yes: `npx wrangler d1 migrations apply ifc-production --remote` (or one file at a time with `d1 execute --remote --file`). Until they run, the new tabs stay hidden, because their switches don't exist yet on the live database.
+2. **The code.** A push to `claude/project-thread-wbji4d` (Joey's yes) rebuilds the app. The new code is safe to go live before the tables: every new route checks its switch first.
+3. **Texts (optional, paid, later).** Call times by text needs an SMS provider. Nothing is set up. If Joey ever wants it: a Twilio account, then `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` typed in as secrets by Joey. Until then texts wait in the app, unsent.
+4. **Weather.** Open-Meteo, free and with no key. Nothing to set up.
+
 ## Running it locally
 
 ```
 npm install
-npx wrangler d1 execute ifc-production --local --file migrations/0001_init.sql
+npx wrangler d1 migrations apply ifc-production --local
 printf 'AUTH_SECRET=local-only-secret-at-least-32-characters\nDEV_SHOW_CODES=1\nSUPER_ADMIN_EMAILS=you@example.com\n' > .dev.vars
 npm run build && npx wrangler dev --local
 npm test

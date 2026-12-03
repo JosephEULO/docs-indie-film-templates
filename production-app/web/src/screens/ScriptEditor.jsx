@@ -216,7 +216,7 @@ function Writer({ project, docId, initial, canEdit, isProducer, me }) {
   const [focusReq, setFocusReq] = useState(null);
   const [panel, setPanel] = useState(null);
   const [comments, setComments] = useState(initial.comments);
-  const [presence, setPresence] = useState(initial.presence);
+  const [presence, setPresence] = useState(initial.presence || []);
   const [ac, setAc] = useState(null);
   const acRef = useRef(null);
   acRef.current = ac;
@@ -289,7 +289,7 @@ function Writer({ project, docId, initial, canEdit, isProducer, me }) {
         if (editsRef.current === startEdits) { const list = r.content.elements.map(cloneEl); elsRef.current = list; setEls(list); }
         else applyMarks(r.content.elements.filter((e) => e.sceneNumber || e.revision).map((e) => [e.id, e.sceneNumber || '', e.revision || '']));
       } else {
-        const m = new Map(r.marks.map(([id, n, rv]) => [id, [n, rv]]));
+        const m = new Map((r.marks || []).map(([id, n, rv]) => [id, [n, rv]]));
         baseRef.current = { titlePage: content.titlePage, elements: content.elements.map((e) => {
           const [n, rv] = m.get(e.id) || ['', ''];
           const c = { ...e }; delete c.sceneNumber; delete c.revision; if (n) c.sceneNumber = n; if (rv) c.revision = rv; return c;
@@ -321,7 +321,7 @@ function Writer({ project, docId, initial, canEdit, isProducer, me }) {
   const loadLatest = async (message) => {
     const d = await get(`/api/editor/${docId}`);
     if (dirtyRef.current || savingRef.current) return false;
-    adopt(d.doc); setComments(d.comments); setPresence(d.presence);
+    adopt(d.doc); setComments(d.comments); setPresence(d.presence || []);
     if (message) toast(message);
     return true;
   };
@@ -575,7 +575,7 @@ function Writer({ project, docId, initial, canEdit, isProducer, me }) {
       try {
         const r = await post(`/api/editor/${docId}/presence`, { editing: !readOnly && Date.now() - lastTypedRef.current < 60e3 });
         if (stop) return;
-        setPresence(r.others);
+        setPresence(r.others || []);
         setMeta((m) => ({ ...m, scenesLocked: r.scenesLocked, revision: r.revision }));
         if (r.version > versionRef.current && !conflictRef.current) {
           if (!dirtyRef.current && !savingRef.current) await loadLatest(`${r.updatedByName || 'A teammate'} saved changes. You're looking at the latest.`);

@@ -36,5 +36,7 @@ window.fetch = async (input, opts = {}) => {
   if (/^\/api\/callsheets\/[^/]+$/.test(path) && method === 'PATCH') return ok({ ok: true, data: body.data });
   if (/^\/api\/callsheets\/[^/]+\/publish$/.test(path)) return ok({ ok: true, version: 2, sent: 4, emailed: false, links: [{ name: 'Rhea Vance', email: 'rhea@example.test', link: 'https://ifc-production.example/#/c/sample' }], leftOff: 4 });
   if (/^\/api\/projects\/[^/]+\/modules$/.test(path)) return ok({ ok: true, modules: rec[`/api/projects/${project}`]?.modules });
+  if (/^\/api\/editor\/[^/]+\/presence$/.test(path)) return ok({ ok: true, others: [] });
+  if (/^\/api\/editor\/[^/]+$/.test(path) && method === 'PUT') return ok({ ok: true, version: (body.baseVersion || 1) + 1, updatedAt: new Date().toISOString(), marks: [] });
   return ok({ ok: true, id: 'preview', code: 'A-1', letter: 'C' });
 };

@@ -4,6 +4,7 @@
 import { writeFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { startWorker } from '../test/harness.mjs';
+import { fromFountain } from '../web/src/lib/screenplay.js';
 
 const ALL_MODULES = ['cot', 'rates', 'timecards', 'expenses', 'budget_report', 'editor', 'cs_confirm', 'cs_sms', 'cs_report', 'cs_weather', 'cs_templates'];
 const extraSteps = []; // module seeds add themselves here: async (ctx) => {}
@@ -100,6 +101,83 @@ await ok(call('POST', `/api/projects/${project}/cot/items`, { templateId: tpl, t
 await ok(call('POST', `/api/projects/${project}/cot/items`, { category: 'music', title: 'Song: "Night Bus"', party: 'The Late Shifts (band)', status: 'signed', signedOn: '2026-11-12', expiresOn: '2027-01-20', terms: 'Festival use, worldwide, 2 years', link: 'https://drive.example.test/night-bus-sync.pdf' }, joey));
 await ok(call('POST', `/api/projects/${project}/cot/items`, { category: 'insurance', title: 'E&O insurance', party: 'To be chosen', status: 'needed', note: 'Needed before delivery to a distributor' }, joey));
 
+// Money: pay rules, rates, timecards, expenses, petty cash, budget lines.
+const dayStr = (n) => new Date(Date.now() - n * 86400e3).toISOString().slice(0, 10);
+const rhea = people['Rhea Vance']; const cal = people['Cal Ortiz'];
+await ok(call('PUT', `/api/projects/${project}/pay-rules`, { ot1AfterMin: 480, ot2AfterMin: 720, mealAfterMin: 360, mealPenalty: 25 }, joey));
+const lines = {};
+for (const [category, name, planned] of [['Cast', 'Cast day rates', 1500], ['Camera', 'DP and camera package', 2400], ['Locations', 'Moonlight Diner fee', 800], ['Catering & Craft', 'Meals and craft services', 600], ['Art & Props', 'Props and set dressing', 300], ['Post-production', 'Edit and color', 2000]]) {
+  lines[name] = (await ok(call('POST', `/api/projects/${project}/budget/lines`, { category, name, planned }, joey))).id || null;
+}
+await ok(call('PUT', `/api/people/${rhea.id}/rate`, { rate: 250, rateUnit: 'day', kit: 0, startDate: dayStr(5), endDate: '2026-12-07' }, joey));
+await ok(call('PUT', `/api/people/${cal.id}/rate`, { rate: 450, rateUnit: 'day', kit: 150, kitUnit: 'day', startDate: dayStr(5), endDate: '2026-12-07' }, joey));
+const rr = await ok(call('GET', `/api/me/work/${rhea.id}/pay`, undefined, rhea.tok));
+await ok(call('POST', `/api/me/work/${rhea.id}/rate/accept`, { version: rr.rate?.version }, rhea.tok));
+const cr = await ok(call('GET', `/api/me/work/${cal.id}/pay`, undefined, cal.tok));
+await ok(call('POST', `/api/me/work/${cal.id}/rate/accept`, { version: cr.rate?.version }, cal.tok));
+const c1 = await ok(call('POST', `/api/me/work/${cal.id}/timecards`, { workDate: dayStr(2), call: '07:00', meal1Out: '13:30', meal1In: '14:00', wrap: '20:30', kitUsed: true, submit: true }, cal.tok));
+await ok(call('POST', `/api/me/work/${cal.id}/timecards`, { workDate: dayStr(1), call: '08:00', meal1Out: '13:00', meal1In: '13:30', wrap: '18:00', kitUsed: true, submit: true }, cal.tok));
+await ok(call('POST', `/api/me/work/${rhea.id}/timecards`, { workDate: dayStr(1), call: '09:00', meal1Out: '15:30', meal1In: '16:00', wrap: '21:00', submit: true }, rhea.tok));
+const cards = await ok(call('GET', `/api/projects/${project}/timecards`, undefined, joey));
+const firstCal = (cards.cards || []).find((c) => c.workDate === dayStr(2) || c.work_date === dayStr(2));
+if (firstCal) await ok(call('POST', `/api/timecards/${firstCal.id}/approve`, {}, joey));
+const me = (await ok(call('GET', '/api/me', undefined, joey))).user;
+await ok(call('POST', `/api/projects/${project}/petty-cash`, { kind: 'issue', holder: `user:${me.id}`, amount: 300, date: dayStr(4), note: 'Shoot float' }, joey));
+const e1 = await ok(call('POST', `/api/projects/${project}/expenses`, { spentOn: dayStr(3), vendor: 'Prop Town', amount: 86.4, category: 'Art & Props', budgetLineId: lines['Props and set dressing'], paidWith: 'petty_cash', holder: `user:${me.id}`, receiptUrl: 'https://drive.example.test/receipts/prop-town.jpg', description: 'Matchbooks, coffee pot', tags: ['props'] }, joey));
+await ok(call('POST', `/api/expenses/${e1.id}/approve`, {}, joey));
+await ok(call('POST', `/api/projects/${project}/expenses`, { spentOn: dayStr(2), vendor: 'Joe\'s Pizza', amount: 142, category: 'Catering & Craft', budgetLineId: lines['Meals and craft services'], paidWith: 'company_card', receiptUrl: 'https://drive.example.test/receipts/pizza.jpg', description: 'Lunch for 12' }, joey));
+await ok(call('POST', `/api/me/work/${cal.id}/expenses`, { spentOn: dayStr(2), vendor: 'B&H Photo', amount: 39.99, category: 'Camera', paidWith: 'own_money', noReceiptReason: 'Lost it, card statement shows it', description: 'Gaffer tape and batteries' }, cal.tok));
+
+// Call sheet add-ons: a text opt-in, the weather lookup, a template, a production report draft.
+await ok(call('PUT', `/api/me/work/${cal.id}/text-consent`, { optIn: true, phone: '+12125550104' }, cal.tok));
+await ok(call('POST', `/api/callsheets/${day1}/templates`, { name: 'Night interior, rain' }, joey));
+await ok(call('PUT', `/api/callsheets/${day1}/report`, { actuals: { firstShot: 1085, meals: [{ start: 1260, end: 1290 }], cameraWrap: 1545, lastOut: 1590, pagesShot: 27, setupsCompleted: 2,
+  scenes: [{ number: '2', status: 'completed' }, { number: '1', status: 'partial', note: 'Lost light; pick up the wide on day 3' }], notes: 'Rain towers ran 40 minutes long.' } }, joey));
+await call('POST', `/api/callsheets/${day2}/weather`, {}, joey);
+
+// Script Editor: the script itself, with a comment.
+const fountain = `Title: Static Bloom
+Credit: Written by
+Author: Joseph Eulo
+Draft date: Draft 3
+
+EXT. ROOFTOP - DUSK
+
+Rhea watches the city lights come on, one block at a time.
+
+RHEA
+Every night, the same order.
+
+INT. ALL-NIGHT DINER - NIGHT
+
+Rain on the windows. Rhea slides a matchbook across the table.
+
+RHEA
+The bus leaves at six.
+
+COOK
+(not looking up)
+More coffee?
+
+EXT. BUS STOP - NIGHT
+
+June waits alone under the shelter.
+
+JUNE
+Nobody's coming.
+
+INT. RHEA'S APARTMENT - DAWN
+
+Rhea packs a single bag. She leaves the matchbook on the sill.
+
+CUT TO:
+`;
+const docId = (await ok(call('POST', `/api/projects/${project}/editor`, { title: 'Static Bloom', source: 'breakdown', content: fromFountain(fountain) }, joey))).id;
+const doc = await ok(call('GET', `/api/editor/${docId}`, undefined, joey));
+const els = (doc.doc?.content || doc.content || doc.doc || {}).elements || [];
+const coffee = els.find((e) => /More coffee/.test(e.text));
+if (coffee) await call('POST', `/api/editor/${docId}/comments`, { elementId: coffee.id, body: 'Can the cook say this without looking up? Feels stronger.' }, joey);
+
 const ctx = { w, call, joey, studio, project, other, people, day1, day2, ok };
 for (const step of extraSteps) await step(ctx);
 
@@ -107,13 +185,16 @@ const reads = [
   '/api/config', '/api/me', '/api/studios', `/api/studios/${studio}`, '/api/admin',
   ...[project, other].flatMap((p) => [`/api/projects/${p}`, `/api/projects/${p}/people`, `/api/projects/${p}/script`, `/api/projects/${p}/shots`, `/api/projects/${p}/callsheets`, `/api/projects/${p}/activity`, `/api/projects/${p}/cot`]),
   ...Object.values(people).map((p) => `/api/people/${p.id}`), `/api/callsheets/${day1}`, `/api/callsheets/${day2}`,
+  `/api/projects/${project}/pay-rules`, `/api/projects/${project}/rates`, `/api/projects/${project}/timecards`, `/api/projects/${project}/expenses`, `/api/projects/${project}/petty-cash`, `/api/projects/${project}/budget`,
+  `/api/projects/${project}/editor`, `/api/editor/${docId}`, `/api/editor/${docId}/versions`, `/api/editor/${docId}/comments`,
+  `/api/callsheets/${day1}/confirmations`, `/api/callsheets/${day1}/texts`, `/api/callsheets/${day1}/report`, `/api/callsheets/${day2}/report`, `/api/projects/${project}/cs-templates`,
   ...extraReads.flatMap((f) => f(ctx)),
 ];
 const rec = {};
 for (const path of reads) { const r = await call('GET', path, undefined, joey); if (r.status === 200) rec[path] = r.data; else console.log('skipped', path, r.status, r.data?.error); }
-const rhea = people['Rhea Vance'];
+const rhea2 = null; // (rhea declared above)
 rec['/api/me/work'] = (await call('GET', '/api/me/work', undefined, rhea.tok)).data;
-for (const path of [`/api/me/work/${rhea.id}`, ...extraReads.flatMap((f) => (f.personReads ? f.personReads(ctx) : []))]) { const r = await call('GET', path, undefined, rhea.tok); if (r.status === 200) rec[path] = r.data; }
+for (const path of [`/api/me/work/${rhea.id}`, `/api/me/work/${rhea.id}/pay`, `/api/me/work/${rhea.id}/text-consent`, ...extraReads.flatMap((f) => (f.personReads ? f.personReads(ctx) : []))]) { const r = await call('GET', path, undefined, rhea.tok); if (r.status === 200) rec[path] = r.data; }
 rec['/api/c/sample'] = (await call('GET', `/api/c/${rheaLink}`)).data;
 const gTok = people['Leo Park'].guardianLink?.split('/guardian/')[1];
 if (gTok) rec['/api/guardian/sample'] = (await call('GET', `/api/guardian/${gTok}`)).data;
