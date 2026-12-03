@@ -37,8 +37,10 @@ function sheetData(sheet) { return { ...DEFAULT_DATA, ...parseJson(sheet.data, {
 
 /** The recipient row behind an extra link, only while it is for the version they were last sent. */
 export async function extraLinkRecipient(env, tokenHash) {
-  return (await env.DB.prepare(`select r.* from cs_link_tokens t join call_sheet_recipients r
+  try {
+    return (await env.DB.prepare(`select r.* from cs_link_tokens t join call_sheet_recipients r
       on r.call_sheet_id = t.call_sheet_id and r.person_id = t.person_id and r.version = t.version where t.token_hash = ?1`).bind(tokenHash).first()) || null;
+  } catch { return null; } // table not there yet: there are no extra links
 }
 
 async function extraLink(env, sheetId, personId, version, channel) {
@@ -60,7 +62,8 @@ const sendLog = (env, { sheetId, personId, name, version, kind, channel, by }) =
  */
 export async function afterPublish(env, { sheet, project, payload, sent, emailed, actor }) {
   const stmts = sent.map((r) => sendLog(env, { sheetId: sheet.id, personId: r.id, name: r.name, version: sheet.version, kind: 'publish', channel: emailed ? 'email' : 'link', by: actor?.id }));
-  for (let i = 0; i < stmts.length; i += 90) await env.DB.batch(stmts.slice(i, i + 90));
+  // The send log is a record only: if its table isn't there yet (code live before the Phase 2 tables), publishing still works.
+  try { for (let i = 0; i < stmts.length; i += 90) await env.DB.batch(stmts.slice(i, i + 90)); } catch (e) { console.log(JSON.stringify({ where: 'cs_send_log', error: String(e?.message || e).slice(0, 200) })); }
   if (!(await moduleOn(env, 'cs_sms', project.id))) return {};
   const queued = await queueTexts(env, { sheet, project, payload, version: sheet.version });
   const sentTexts = await flushSms(env, sheet.id, project.id);
