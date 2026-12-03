@@ -13,6 +13,10 @@ import Admin from './screens/Admin.jsx';
 
 export const go = (path) => { window.location.hash = path; };
 
+// A Collective sign-in hand-off code is read by the sign-in screen. If it lands here while someone is already signed in,
+// take it out of the address so it isn't left in the history.
+if (/ifc_(handoff|error)=/.test(window.location.hash) && getToken()) history.replaceState(null, '', window.location.pathname);
+
 function useHashPath() {
   const read = () => (window.location.hash.replace(/^#/, '') || '/');
   const [path, setPath] = useState(read);

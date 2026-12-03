@@ -107,6 +107,8 @@ async function communitySignIn({ env, request }) {
   if (!p?.id || p.deleted_at || p.trashed_at || !EMAIL_RE.test(email) || account.userId !== p.id) {
     return json({ result: 'not_member', message: 'That Collective account can\'t be used here.' }, 401);
   }
+  // Studio keeps its own session, not the Collective's: that one-time session is signed out on the Collective right away.
+  await fetch(base + '/auth/sign-out', { method: 'POST', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
   const name = cleanText(p.display_name, 80) || email.split('@')[0];
   const role = p.platform_role === 'super_admin' || superAdminEmails(env).includes(email) ? 'super_admin' : 'user';
   let user = await env.DB.prepare('select * from users where community_id = ?1 or email = ?2 order by community_id is null limit 1').bind(p.id, email).first();

@@ -14,6 +14,8 @@ const COMMUNITY = {
   'tok-admin-dana-0000000000000': { id: 'c-dana', display_name: 'Dana Admin', platform_role: 'super_admin', email: 'dana@example.com' },
 };
 
+const SIGNED_OUT = []; // community session tokens Studio signed out after reading them
+
 before(async () => {
   mkdirSync('test/.build', { recursive: true });
   await build({ entryPoints: ['worker/src/index.js'], bundle: true, format: 'esm', outfile: 'test/.build/worker.mjs', logLevel: 'silent' });
@@ -27,6 +29,7 @@ before(async () => {
       if (u.host !== 'community.test' || !who) return new Response('{}', { status: 401 });
       if (u.pathname === '/viewer') return Response.json({ profile: { id: who.id, display_name: who.display_name, platform_role: who.platform_role } });
       if (u.pathname === '/account') return Response.json({ userId: who.id, email: who.email });
+      if (u.pathname === '/auth/sign-out' && req.method === 'POST') { SIGNED_OUT.push(token); return Response.json({ ok: true }); }
       return new Response('{}', { status: 404 });
     },
   });
@@ -69,6 +72,9 @@ test('sign-in: emailed code for guests, wrong code refused, community for member
   const jm = await call('GET', '/api/me', undefined, S.joey);
   assert.equal(jm.data.user.source, 'community');
   assert.equal(jm.data.user.canCreateStudios, true);
+  // Studio keeps its own session; the Collective's one-time session is signed out right after it is read.
+  assert.ok(SIGNED_OUT.includes('tok-member-joey-000000000000'));
+  assert.notEqual(S.joey, 'tok-member-joey-000000000000');
   const fake = await call('POST', '/api/auth/community', { token: 'tok-unknown-0000000000000000' });
   assert.equal(fake.status, 401);
 });
