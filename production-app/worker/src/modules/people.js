@@ -7,6 +7,7 @@ import { requireUser, needProject, needModule, logStatement, moduleOn } from '..
 import { queueMail, flushOutbox, appLink, emailReady } from '../mail.js';
 import { deliveryPlan, personState, SIGNED_STATUSES } from '../delivery.js';
 import { cleanDelivery } from './studios.js';
+import { cotGate, loadDefaults } from './cot.js';
 
 export const DOCUMENTS = {
   actor: { key: 'actors_bill_of_rights', title: 'Actor Deal Memo and Actor\'s Bill of Rights Agreement (April 8, 2025)',
@@ -21,9 +22,9 @@ const ROLE_TYPES = ['Lead', 'Supporting', 'Background', 'Under-five'];
 const COMP = ['ownership_equity', 'credit', 'deferred', 'profit', 'work_exchange', 'investment', 'day_rate'];
 
 /** The deal memo's fields, cleaned. Computed: crew total contribution and the investment payout (total x 1.3). */
-function cleanDeal(kind, d) {
+export function cleanDeal(kind, d) {
   const t = (k, n = 200) => cleanText(d?.[k], n);
-  const num = (k) => { const v = Number(d?.[k]); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : null; };
+  const num = (k) => { if (d?.[k] === null || d?.[k] === undefined || d?.[k] === '') return null; const v = Number(d[k]); return Number.isFinite(v) && v >= 0 ? Math.round(v * 100) / 100 : null; };
   const out = {
     compensation: (Array.isArray(d?.compensation) ? d.compensation : []).filter((c) => COMP.includes(c)),
     equityPct: num('equityPct'), deferredAmount: num('deferredAmount'), profitPct: num('profitPct'), workExchange: t('workExchange', 400),
@@ -103,10 +104,12 @@ async function addPerson({ env, request, actor, params }) {
   const token = randomToken(24);
   const member = await env.DB.prepare(`select 1 from users where email = ?1 and source = 'community'`).bind(email).first();
   const roleType = ROLE_TYPES.includes(b.roleType) ? b.roleType : '';
+  // With Chain of Title on, the project's shared details (company, producer, governing law...) start the deal memo.
+  const deal = (await moduleOn(env, 'cot', project.id)) ? JSON.stringify(cleanDeal(kind, await loadDefaults(env, project.id))) : '{}';
   await env.DB.batch([
-    env.DB.prepare(`insert into people (id, project_id, kind, name, email, role, role_type, department, union_status, is_member, invite_token_hash)
-      values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`).bind(id, project.id, kind, name, email, cleanText(b.role, 80), roleType,
-      cleanText(b.department || (kind === 'actor' ? 'Cast' : ''), 60), b.unionStatus === 'SAG-AFTRA' ? 'SAG-AFTRA' : 'Non-Union', member ? 1 : 0, await sha256Hex(token)),
+    env.DB.prepare(`insert into people (id, project_id, kind, name, email, role, role_type, department, union_status, is_member, invite_token_hash, deal)
+      values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`).bind(id, project.id, kind, name, email, cleanText(b.role, 80), roleType,
+      cleanText(b.department || (kind === 'actor' ? 'Cast' : ''), 60), b.unionStatus === 'SAG-AFTRA' ? 'SAG-AFTRA' : 'Non-Union', member ? 1 : 0, await sha256Hex(token), deal),
     logStatement(env, { actor, studioId: project.studio_id, projectId: project.id, action: asAdmin ? 'admin_invited_person' : 'person_invited', detail: { name, kind } }),
   ]);
   const link = appLink(env, `/invite/${token}`);
@@ -170,6 +173,8 @@ async function sendMemo({ env, actor, params }) {
   if (!['Profile complete', 'Memo sent'].includes(person.status)) return json({ error: 'The deal memo goes out once their profile is complete.' }, 400);
   const deal = parseJson(person.deal, {});
   if (!deal.compensation?.length) return json({ error: 'Fill in the compensation on the deal memo first.' }, 400);
+  const gate = await cotGate(env, person, project);
+  if (gate) return json({ error: gate, code: 'cot_blocked' }, 400);
   await transition(env, actor, person, project, asAdmin, 'Memo sent', 'memo_sent');
   if (person.user_id) {
     await queueMail(env, { to: person.email, kind: 'memo', subject: `Your deal memo for ${project.title} is ready`,
