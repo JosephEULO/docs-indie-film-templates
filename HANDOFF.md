@@ -1,0 +1,27 @@
+# Handoff template
+Created/updated: 2026-12-05 | ChatGPT | GPT-6.2 | initial draft
+
+Current branch/commit or PR: [actual]
+Active task and owner: [actual]
+Last checkpoint: [actual]
+Completed/unverified work: [actual]
+Open errors/blockers: [actual]
+Next authorized task: [actual]
+Environment and test instructions: [actual]
+
+## Revision history
+- [timestamp | platform | agent | summary]
+
+## Modular architecture handoff
+Template revision: 2026-12-06 | ChatGPT | GPT-6.2 | MAES-001 | v2.0.0 template
+Affected module IDs and registry status: [actual]
+Interface/dependency/data changes and approvals: [actual]
+Architecture verification completed/pending: [evidence]
+Open architecture debt, exceptions and next steps: [actual]
+
+## Operating instructions
+Read before resuming work; update at each checkpoint, interruption and ownership transfer. Keep current summary accurate and append dated revision history. Record exact remote branch and last confirmed commit/PR, active task, owner, completed versus unverified work, dirty local state if known, blockers, dependencies, setup/test commands, next authorized action and approval needed. Never include secrets. Receiving agent verifies remote state and obtains authorized ownership before editing.
+Example (illustrative): P2-004 | branch [actual] | tests pending | next agent must run integration tests; do not merge.
+
+## Protocol installation 2026-12-16T11:32:33-05:00
+- [2026-12-16T11:32:33-05:00 | Claude Code (cloud) | Claude | model not recorded | PROTOCOL-INSTALL-001 | Done] Seeded DEV AI Master Protocol v2.0.0 records from JosephEULO/dev-ai-master-protocol@8de6737848197aa4c1cbb7e9d2f377f2cecdb181, master-only sections removed. Added: AGENTS.md MODULAR-ARCHITECTURE-STANDARD.md ARCHITECTURE.md MODULE-REGISTRY.md BUILD-PLAN.md BUILD-LOG.md ERROR-LOG.md VERIFICATION-LOG.md HANDOFF.md CHANGELOG.md PARKING-LOT.md FEATURE-WISHLIST.md PROTOCOL-VERSION. Preserved unchanged: none. Documentation only; no application code changed; no build or tests run (none apply to this change). Branch agent/claude-code/protocol-v2-install from main@d48016912010df9fdbe48920510d032449942e31. Next: populate ARCHITECTURE.md, MODULE-REGISTRY.md and BUILD-PLAN.md from the actual code; independent review; owner merge approval.
