@@ -2,6 +2,8 @@
 Created/updated: 2026-12-05 | ChatGPT | GPT-6.2 | initial draft
 
 ## Unreleased
+- [2026-12-23T12:26:28-05:00 | Claude Code (cloud) | Claude | model not recorded | AGR-001] Proposed: December 23, 2026 versions of the Actor's Bill of Rights Agreement and the Sweat Equity Agreement (PDF). Pending review and merge.
+- [2026-12-23T16:52:09-05:00 | Claude Code (cloud) | Claude | model not recorded | AGR-001] Proposed: the December 23, 2026 crew agreement is named Collaborators Bill of Rights Agreement (before: Sweat Equity Agreement), and the actor deal memo's signature line names the Actor's Bill of Rights Agreement. Pending review and merge.
 - [timestamp | platform | agent | task ID | change]
 
 ## Releases
