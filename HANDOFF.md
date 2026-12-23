@@ -28,3 +28,4 @@ Example (illustrative): P2-004 | branch [actual] | tests pending | next agent mu
 
 ## AGR-001 2026-12-23T12:26:28-05:00
 - [2026-12-23T12:26:28-05:00 | Claude Code (cloud) | Claude | model not recorded | AGR-001 | In Progress] Two updated agreement PDFs on agent/claude-code/agr-001-updated-agreements, pull request open. Completed: files and text checks. Pending: owner merge approval. Next authorized action: none beyond review; do not merge without the owner's word.
+- [2026-12-23T16:52:09-05:00 | Claude Code (cloud) | Claude | model not recorded | AGR-001 | In Progress] Names fixed at the owner's word; the crew file is now `IFC Collaborators Bill of Rights Agreement 12_23_2026.pdf`. Pending: second agent review of the new commit, owner merge approval.
