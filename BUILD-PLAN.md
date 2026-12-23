@@ -35,3 +35,4 @@ Example (illustrative): P2-004 | searchable directory | depends P1-001 | accepta
 - Test plan: compare the PDF text word by word with the owner's updated text and with the April 8, 2025 PDFs; look at every rendered page; second agent review of the exact commit.
 - Architectural impact: none. Documents only; no modules, interfaces, dependencies or data change. Rollback: remove the two new files.
 - Scope change (2026-12-23T16:52:09-05:00, owner's word): the crew agreement is now titled Collaborators Bill of Rights Agreement, file `IFC Collaborators Bill of Rights Agreement 12_23_2026.pdf` (replaces the file name `IFC Sweat Equity Agreement -12_23_2026.pdf` above), and the actor deal memo's signature line names the Actor's Bill of Rights Agreement. Acceptance: these names change and no other wording does.
+- Status (2026-12-23T17:35:02-05:00): Completed. Merge approved by the owner, pull request #2.
