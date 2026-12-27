@@ -1,6 +1,6 @@
 // Logline, premise and beats (module 'story_plan'), in the order a story takes shape: what kind it is, the version being told, the
 // logline, the premise, then the beats to write toward. Nothing has to be filled in, and nothing here is final.
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { GENRES, LIMITS, lineOf, NAMES, PLAN_TYPES, SHAPES, stepsOf, undecided, words } from '../../../web/src/lib/storyPlan.js';
@@ -55,7 +55,7 @@ export default function Plan({ p, quote, onIdea, end }) {
   const goTo = (id) => (id === 'idea' ? onIdea() : scroll.current?.scrollTo({ y: Math.max(0, (spots.current[id] ?? 0) - 8), animated: true }));
   const setBeat = (id, b) => change((s) => ({ beats: s.beats.map((y) => (y.id === id ? { ...y, ...b } : y)) }));
   const add = (after, text = '') => { const b = newBeat('', text); if (!text) setFresh(b.id); change((s) => ({ beats: after ? putAfter(s.beats, after, b) : [...s.beats, b] })); };
-  const drop = (b, n) => { setGone({ b, n, after: beats[n - 1]?.id }); change((s) => ({ beats: s.beats.filter((y) => y.id !== b.id) })); };
+  const drop = (b, n) => { setGone(b.text.trim() ? { b, n, after: beats[n - 1]?.id, before: beats[n + 1]?.id } : null); change((s) => ({ beats: s.beats.filter((y) => y.id !== b.id) })); };
   const back = () => { change((s) => ({ beats: gone.after ? putAfter(s.beats, gone.after, gone.b) : [gone.b, ...s.beats] })); setGone(null); };
   const open = beats.map((b, i) => (undecided(b) ? i + 1 : 0)).filter(Boolean); const full = beats.length >= LIMITS.beats;
   const wrap = { width: '100%', maxWidth: 860, alignSelf: 'center', paddingHorizontal: pad };
@@ -75,7 +75,7 @@ export default function Plan({ p, quote, onIdea, end }) {
         {quote && <Quote item={item} onIdea={onIdea} />}
       </View>
 
-      <View style={[wrap, { gap: 34, paddingTop: 26 }]}>
+      <View style={[wrap, { gap: 34, paddingTop: 26, paddingBottom: 24 }]}>
         <View {...spot('genre')} style={s.part}>
           <Head title="What kind of story is it?" say="Pick up to three, or leave it open until you know." />
           <Genres value={now.genres} canEdit={canEdit} onChange={(genres) => change({ genres })} />
@@ -107,8 +107,8 @@ export default function Plan({ p, quote, onIdea, end }) {
           </View>
         )}
         {!beats.length && !canEdit && <T kind="small">No beats yet.</T>}
-        {beats.map((b, i) => <Beat key={b.id} b={b} n={i + 1} last={i === beats.length - 1} canEdit={canEdit} narrow={layout === 'compact'} focus={fresh === b.id} full={full} set={(x) => setBeat(b.id, x)} move={(by) => change((s0) => ({ beats: shift(s0.beats, b.id, by) }))} add={() => add(b.id)} drop={() => drop(b, i)} />)}
-        {gone && canEdit && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><T kind="small" accessibilityLiveRegion="polite">Beat {gone.n + 1} is out.</T><Btn small onPress={back}>Put it back</Btn></View>}
+        {beats.map((b, i) => <Fragment key={b.id}>{gone && canEdit && gone.before === b.id && <Gone n={gone.n} back={back} />}<Beat b={b} n={i + 1} last={i === beats.length - 1} canEdit={canEdit} narrow={layout === 'compact'} focus={fresh === b.id} full={full} set={(x) => setBeat(b.id, x)} move={(by) => change((s0) => ({ beats: shift(s0.beats, b.id, by) }))} add={() => add(b.id)} drop={() => drop(b, i)} /></Fragment>)}
+        {gone && canEdit && !beats.some((b) => b.id === gone.before) && <Gone n={gone.n} back={back} />}
         {beats.length > 0 && canEdit && !full && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}><Btn onPress={() => add()}>Add a beat</Btn><Talk color={c.fg} line={c.line} onText={(t) => add(null, t)} /></View>}
         {open.length > 0 && <T kind="small" style={{ maxWidth: 620 }}>{open.length > 1 ? `Beats ${andList(open)} don't` : `Beat ${open[0]} doesn't`} say yet whether {open.length > 1 ? 'they move' : 'it moves'} the story or {open.length > 1 ? 'show' : 'shows'} us who someone is. If a beat does neither, ask whether it belongs.</T>}
         {end && <View style={{ gap: 8, marginTop: 18, alignItems: 'flex-start' }}>{end}</View>}
@@ -117,6 +117,7 @@ export default function Plan({ p, quote, onIdea, end }) {
   );
 }
 
+const Gone = ({ n, back }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><T kind="small" accessibilityLiveRegion="polite">Beat {n + 1} is out.</T><Btn small onPress={back}>Put it back</Btn></View>;
 const Head = ({ title, say }) => <View style={{ gap: 2 }}><T kind="h2" accessibilityRole="header">{title}</T><T kind="small" style={{ maxWidth: 620 }}>{say}</T></View>;
 /** What they wrote first, close at hand while they work it out. */
 function Quote({ item, onIdea }) {
@@ -245,7 +246,7 @@ const s = StyleSheet.create({
   try: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.line },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { minHeight: 40, paddingHorizontal: 14, borderRadius: 5, borderWidth: 1, borderColor: c.line, justifyContent: 'center' }, chipText: { fontFamily: f.mid, fontSize: 14, color: c.fg },
-  pinned: { backgroundColor: c.panel, paddingTop: 30, zIndex: 2 },
+  pinned: { backgroundColor: c.panel, paddingTop: 8, zIndex: 2 },
   pinnedIn: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 46, paddingVertical: 6 },
   card: { backgroundColor: paper.sheet, borderRadius: 4, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 6 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 42 },
