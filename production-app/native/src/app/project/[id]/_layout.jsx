@@ -8,6 +8,7 @@ import { useKeyboardUp, useLayout, useLoad } from '../../../lib/hooks';
 import { ProjectCtx } from '../../../lib/project';
 import { labelOf, openScreens } from '../../../lib/screens';
 import { Btn, ErrorNote, Loading, T } from '../../../components/ui';
+import BoardCard, { boardTitle } from '../../../components/BoardCard';
 import BudgetCard, { budgetTitle } from '../../../components/BudgetCard';
 import CastCard from '../../../components/CastCard';
 import CotCard, { cotTitle } from '../../../components/CotCard';
@@ -25,6 +26,7 @@ import Workspace from '../../../components/Workspace';
 
 // The screens that open something in the side panel, and what the panel is called then.
 const PANELS = {
+  board: { Card: BoardCard, title: boardTitle },
   budget: { Card: BudgetCard, title: budgetTitle },
   cast: { Card: CastCard, title: (o) => (o.id ? 'Card' : 'Add a person') },
   calls: { Card: DayPanel, title: (o) => o.name },

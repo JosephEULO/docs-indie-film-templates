@@ -3,7 +3,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { GENRES, LIMITS, lineOf, NAMES, PLAN_TYPES, SHAPES, stepsOf, undecided, words } from '../../../web/src/lib/storyPlan.js';
+import { GENRES, LIMITS, lineOf, listed, NAMES, PLAN_TYPES, SHAPES, stepsOf, undecided, words } from '../../../web/src/lib/storyPlan.js';
 import { get, patch, post } from '../lib/api';
 import { useAction, useDraft, useLayout, useLoad } from '../lib/hooks';
 import { andList, makePlan, newBeat, putAfter, shift } from '../lib/plan';
@@ -15,42 +15,47 @@ import Talk from './Talk';
 import { Btn, Choice, ErrorNote, Field, Loading, T } from './ui';
 
 /** Kept above the panels, so folding a phone keeps what's being typed. Leaving the screen or the app saves it. */
-export function usePlan(itemId) {
-  const hold = useRef(null); hold.current ??= makePlan({ load: () => get(`/api/story/${itemId}/plan`), send: (b) => patch(`/api/story/${itemId}/plan`, b) });
+/** `kept` is where a project keeps it, so its screens and its side panel all hold the same one. */
+export const planFor = (itemId, kept = {}) => (kept[`plan:${itemId}`] ??= makePlan({ load: () => get(`/api/story/${itemId}/plan`), send: (b) => patch(`/api/story/${itemId}/plan`, b) }));
+/** The same draft read from the panel beside the screen that opened it, which does the loading and the last save. */
+export function usePlanBeside(itemId, kept) { const p = planFor(itemId, kept); const s = useDraft(p.d); return { ...s, ...p }; }
+export function usePlan(itemId, kept) {
+  const hold = useRef(null); hold.current ??= planFor(itemId, kept);
   const p = hold.current; const s = useDraft(p.d);
   useEffect(() => {
     p.d.reload(); const go = () => { p.d.save(); };
     const sub = AppState.addEventListener('change', (now) => { if (now !== 'active') go(); }); if (Platform.OS === 'web') window.addEventListener('pagehide', go);
     return () => { sub.remove(); if (Platform.OS === 'web') window.removeEventListener('pagehide', go); go(); };
   }, [p]);
-  return { ...s, d: p.d, settle: p.settle };
+  return { ...s, d: p.d, settle: p.settle, act: p.act, undo: p.undo };
 }
 
-/** On a project's Story page. A project made without an idea can start its story here. */
-export function ProjectPlan({ x }) {
+/** A project's story, wherever it's opened. A project made without an idea can start its story here. */
+export function WithStory({ x, title, children }) {
   const r = useLoad(() => get(`/api/projects/${x.project.id}/plan`), [x.project.id]); const a = useAction(); const [id, setId] = useState(null); const at = id ?? r.data?.item?.id;
-  if (at) return <OnProject key={at} id={at} x={x} />;
+  if (at) return children(at);
   return (
     <View style={{ padding: 24, gap: 12, maxWidth: 560 }}>
       {!r.data ? (r.error ? <><ErrorNote error={r.error} /><Btn onPress={r.reload}>Try again</Btn></> : <Loading />) : (
-        <><T kind="title" accessibilityRole="header">Logline, premise and beats</T><T>This project didn't start from an idea here, so there's nothing to build on yet. Start its story and it gets a card in your studio's Story Department too.</T>
+        <><T kind="title" accessibilityRole="header">{title}</T><T>This project didn't start from an idea here, so there's nothing to build on yet. Start its story and it gets a card in your studio's Story Department too.</T>
           {r.data.canEdit && <Btn main disabled={a.busy} onPress={() => a.run(async () => setId((await post(`/api/projects/${x.project.id}/plan`)).item.id))}>Start this story</Btn>}<ErrorNote error={a.error} /></>
       )}
     </View>
   );
 }
+export const ProjectPlan = ({ x }) => <WithStory x={x} title="Logline, premise and beats">{(id) => <OnProject key={id} id={id} x={x} />}</WithStory>;
 function OnProject({ id, x }) {
-  const p = usePlan(id); const router = useRouter(); const type = p.all?.plan.type;
+  const p = usePlan(id, x.kept); const router = useRouter(); const type = p.all?.plan.type;
   // The type belongs to the project, so the Inspector beside this shows the new one.
   const had = useRef(null); useEffect(() => { if (p.loading || type === undefined) return; if (had.current !== null && had.current !== type) x.reload(); had.current = type; }, [type, p.loading]);   // eslint-disable-line react-hooks/exhaustive-deps
-  return <Plan p={p} quote onIdea={() => router.navigate(x.to('idea'))} end={x.has('editor') ? <><T>When the beats hold up, start on the script.</T><Btn onPress={() => router.navigate(x.to('editor'))}>Open the Script Editor</Btn></> : null} />;
+  return <Plan p={p} quote onIdea={() => router.navigate(x.to('idea'))} onBoard={x.has('board') ? () => router.navigate(x.to('board')) : null} end={x.has('editor') ? <><T>When the beats hold up, start on the script.</T><Btn onPress={() => router.navigate(x.to('editor'))}>Open the Script Editor</Btn></> : null} />;
 }
 
-export default function Plan({ p, quote, onIdea, end }) {
+export default function Plan({ p, quote, onIdea, onBoard, end }) {
   const { layout } = useLayout(); const scroll = useRef(null); const spots = useRef({}); const [gone, setGone] = useState(null); const [fresh, setFresh] = useState(null);
   if (!p.now) return p.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={p.error} /><Btn onPress={p.d.reload}>Try again</Btn></View> : <Loading />;
   const { now, all } = p; const { item, canEdit, canType } = all; const { change } = p.d; const script = item.kind === 'script';
-  const pad = layout === 'compact' ? 14 : layout === 'short' ? 18 : 24; const steps = stepsOf(now, script ? 'x' : item.body); const { clash } = p.ui; const { beats } = now;
+  const pad = layout === 'compact' ? 14 : layout === 'short' ? 18 : 24; const steps = stepsOf(now, script ? 'x' : item.body); const { clash } = p.ui; const beats = listed(now.beats); const aside = now.beats.length - beats.length;
   const spot = (id) => ({ collapsable: false, ref: (el) => { spots.current[id] = el; } });
   // Measured when a step is pressed, because everything above moves as they write. The beats start where the part before them ends.
   const goTo = (id) => {
@@ -115,6 +120,8 @@ export default function Plan({ p, quote, onIdea, end }) {
         {gone && canEdit && !beats.some((b) => b.id === gone.before) && <Gone n={gone.n} back={back} />}
         {beats.length > 0 && canEdit && !full && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}><Btn onPress={() => add()}>Add a beat</Btn><Talk color={c.fg} line={c.line} onText={(t) => add(null, t)} /></View>}
         {open.length > 0 && <T kind="small" style={{ maxWidth: 620 }}>{open.length > 1 ? `Beats ${andList(open)} don't` : `Beat ${open[0]} doesn't`} say yet whether {open.length > 1 ? 'they move' : 'it moves'} the story or {open.length > 1 ? 'show' : 'shows'} us who someone is. If a beat does neither, ask whether it belongs.</T>}
+        {aside > 0 && <T kind="small">{aside === 1 ? 'One more beat is' : `${aside} more beats are`} on the story board, parked or in an episode.</T>}
+        {onBoard && beats.length > 0 && <View style={{ flexDirection: 'row' }}><Btn onPress={onBoard}>See them on the story board</Btn></View>}
         {end && <View style={{ gap: 8, marginTop: 18, alignItems: 'flex-start' }}>{end}</View>}
       </View>
     </ScrollView>
@@ -223,7 +230,7 @@ function Beat({ b, n, last, canEdit, narrow, focus, full, set, move, add, drop }
   );
 }
 
-function Clash({ clash, settle }) {
+export function Clash({ clash, settle }) {
   const [busy, setBusy] = useState(false); const pick = async (mine) => { setBusy(true); await settle(mine); setBusy(false); };
   const show = clash.fields.filter((k) => ['angle', 'logline', 'premise'].includes(k));
   return (

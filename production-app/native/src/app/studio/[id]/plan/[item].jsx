@@ -22,7 +22,7 @@ function Open({ id, itemId }) {
       left={item && beside ? { label: script ? 'Your script' : 'Your idea', icon: 'ideas', body: <View style={{ gap: 12 }}>{item.body.trim() ? <T style={{ fontSize: 15, lineHeight: 23 }}>{item.body.trim()}</T> : <T kind="small">{script ? `${item.filename}, ${item.sceneCount} scenes` : 'Nothing written on this one yet.'}</T>}<Btn small onPress={idea}>Open the {script ? 'script' : 'idea'}</Btn></View> } : null}
       right={helps ? { label: 'Your guide', icon: 'guide', short: 'Guide', fill: true, wide: true, body: <Guide item={item} guide={all.guide} g={g} /> } : null}
       bar={all?.pagesOn ? (x) => <PageBar current="story" to={studioBar(id, { story: true, list: all.listOn })} {...x} /> : null}>
-      <Plan p={p} quote={!beside} onIdea={idea}
+      <Plan p={p} quote={!beside} onIdea={idea} onBoard={all?.boardOn ? () => router.push(`/studio/${id}/board/${itemId}`) : null}
         end={!all ? null : all.project ? <><T>This is a project now.</T><Btn onPress={() => router.push(`/project/${all.project.id}/plan`)}>Open {all.project.title || 'the project'}</Btn></> : all.canEdit ? <ToProject item={item} idea={{ title: item.title, flush: p.d.save }} /> : null} />
     </Workspace>
   );

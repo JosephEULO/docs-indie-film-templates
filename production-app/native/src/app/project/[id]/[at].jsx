@@ -6,6 +6,7 @@ import { useAction, useLayout } from '../../../lib/hooks';
 import { useProject } from '../../../lib/project';
 import { ABOUT, labelOf, SCREENS } from '../../../lib/screens';
 import { c } from '../../../theme';
+import { ProjectBoard } from '../../../components/Board';
 import Budget from '../../../components/Budget';
 import Business, { ScriptDone } from '../../../components/Business';
 import Calls from '../../../components/Calls';
@@ -26,6 +27,7 @@ export default function Center() {
   const { at = '' } = useLocalSearchParams(); const x = useProject(); const { layout } = useLayout();
   const isScreen = SCREENS.some((s) => s.id === at) || at === 'settings'; const Here = HERE[at];
   if (at === 'editor') return <Editor key={x.project.id} x={x} />;   // it scrolls by itself, a line at a time
+  if (at === 'board') return <ProjectBoard key={x.project.id} x={x} />;   // the board and the timeline scroll by themselves
   if (at === 'plan') return <ProjectPlan key={x.project.id} x={x} />;
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 40, gap: 14 }}>

@@ -1,6 +1,7 @@
 // A story's logline, premise and beats as they're written (module 'story_plan'). It saves by itself, only the parts that changed. When
-// someone else saved meanwhile, the two are put together, and a person is asked only when both rewrote the same thing.
-import { changesIn, cleanPlan, mergePlans } from '../../../web/src/lib/storyPlan.js';
+// someone else saved meanwhile, the two are put together, and a person is asked only when both rewrote the same thing. The story board
+// is the same plan, so it's the same draft: a beat moved there has moved in the list too.
+import { changesIn, cleanPlan, listed, mergePlans, same } from '../../../web/src/lib/storyPlan.js';
 import { makeDraft } from './draft.js';
 
 export function makePlan({ load, send, ...timers }) {
@@ -19,9 +20,23 @@ export function makePlan({ load, send, ...timers }) {
     }
     throw new Error('Someone else is changing this right now. It will try again when you write something.');
   };
-  d = makeDraft({ load: async () => { const all = await load(); if (all.plan) base = all.plan; return all; }, pick: (all) => all.plan ?? null, save, ...timers });
+  d = makeDraft({ load: async () => { const all = await load(); const { dirty, saving } = d.get(); if (all.plan && !dirty && !saving) base = all.plan; return all; }, pick: (all) => all.plan ?? null, save, ...timers });
+  const steps = []; const told = () => d.look({ undo: steps.at(-1)?.say ?? '' });
   return {
     d,
+    /** A move, a link, a beat parked: one step, saved like anything else and easy to take back. `say` names it. */
+    act(change, say) {
+      const now = d.get().now; const keys = Object.keys(change).filter((k) => !same(change[k], now[k])); if (!keys.length) return;
+      const of = (x) => Object.fromEntries(keys.map((k) => [k, x[k]])); steps.push({ say, before: of(now), after: of(change) }); if (steps.length > 60) steps.shift(); d.change(of(change)); told();
+    },
+    /** Takes back the last step and nothing else: words written since, and what someone else changed, stay. */
+    undo() {
+      for (let s = steps.pop(); s; s = steps.pop()) {
+        const now = d.get().now; const { now: back, clashes } = mergePlans({ ...now, ...s.after }, { ...now, ...s.before }, now);
+        const out = Object.fromEntries(Object.keys(s.before).filter((k) => !clashes.includes(k) && !same(back[k], now[k])).map((k) => [k, back[k]])); if (Object.keys(out).length) { d.change(out); told(); return s.say; }
+      }
+      told(); return '';
+    },
     async settle(mine) {
       const { clash } = d.get().ui; if (!clash) return; base = clash.theirs; d.look({ clash: null });
       d.change(mine ? {} : Object.fromEntries(clash.fields.map((k) => [k, clash.theirs[k]]))); await d.save();
@@ -32,6 +47,7 @@ export function makePlan({ load, send, ...timers }) {
 let made = 0;
 export const newBeat = (hint = '', text = '') => ({ id: `b${Date.now().toString(36)}${(made += 1).toString(36)}${Math.random().toString(36).slice(2, 5)}`, text, hint, moves: false, reveals: false });
 export const putAfter = (list, id, b) => { const i = list.findIndex((x) => x.id === id); return i < 0 ? [...list, b] : [...list.slice(0, i + 1), b, ...list.slice(i + 1)]; };
-export const shift = (list, id, by) => { const i = list.findIndex((x) => x.id === id); const to = i + by; if (i < 0 || to < 0 || to >= list.length) return list; const out = [...list]; [out[i], out[to]] = [out[to], out[i]]; return out; };
+/** Up or down among the beats the list shows. */
+export const shift = (list, id, by) => { const seen = listed(list); const other = seen[seen.findIndex((x) => x.id === id) + by]; const i = list.findIndex((x) => x.id === id); if (!other || i < 0) return list; const out = [...list]; const to = out.indexOf(other); [out[i], out[to]] = [out[to], out[i]]; return out; };
 /** "3 and 5", "1, 2 and 4" */
 export const andList = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : String(l[0] ?? ''));

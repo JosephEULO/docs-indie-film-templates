@@ -2,7 +2,8 @@
 // version until they move here (see HERE in app/project/[id]/[at].jsx). Same names and same rules as the web app.
 export const SCREENS = [
   { id: 'idea', label: 'Idea', module: ['story_dept'] },
-  { id: 'plan', label: 'Logline & beats', module: ['story_plan'], needs: 'story_dept' },
+  { id: 'plan', label: 'Logline & beats', module: ['story_plan'], needs: ['story_dept'] },
+  { id: 'board', label: 'Story board', module: ['story_board'], needs: ['story_dept', 'story_plan'] },
   { id: 'editor', label: 'Script Editor', module: ['editor'] },
   { id: 'cot', label: 'Chain of Title', module: ['cot'] },
   { id: 'business', label: 'Business setup', module: ['biz_setup'] },
@@ -18,13 +19,14 @@ export const labelOf = (id) => ({ modules: 'Modules', settings: 'Settings & acti
 
 export function openScreens(modules, isProducer) {
   const on = (m) => modules.find((x) => x.id === m)?.on;
-  return [...SCREENS.filter((s) => s.module.some(on) && (!s.needs || on(s.needs))).map((s) => s.id), 'modules', ...(isProducer ? ['settings'] : [])];
+  return [...SCREENS.filter((s) => s.module.some(on) && (s.needs ?? []).every(on)).map((s) => s.id), 'modules', ...(isProducer ? ['settings'] : [])];
 }
 
 /** One plain line on what each screen is for. */
 export const ABOUT = {
   idea: 'The idea this project grew from, and what you wrote down first.',
   plan: 'What kind of story it is, the logline, the premise and the beats you write toward.',
+  board: 'The beats as cards on a board, the timeline under it, and a page for each character.',
   editor: 'Write and format the screenplay, and bring one in from other script apps.',
   cot: 'Every agreement the film needs, what\'s missing, and what to fix.',
   business: 'The company, its tax number, the project\'s bank account and payroll, step by step.',
