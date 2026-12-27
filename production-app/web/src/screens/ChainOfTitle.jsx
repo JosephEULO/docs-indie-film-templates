@@ -1,6 +1,6 @@
 // Chain of Title: does the film own what it needs? Every cast and crew agreement checked, outside rights and releases
 // tracked, the project's shared deal details, the studio's own templates, and a packet to print or download.
-// The agreements stay the lawyer-approved originals, word for word; fixes only fill in the blanks on a deal memo.
+// The agreements stay the Collective's originals, word for word; fixes only fill in the blanks on a deal memo.
 import { useState } from 'react';
 import { get, post, put, patch, del, getToken } from '../api.js';
 import { Avatar, Pill, ErrorNote, Loading, useAction, useLoad, useToast, fmtDate } from '../ui.jsx';
@@ -63,7 +63,7 @@ function Agreements({ d, project, isProducer, reload }) {
       <div className="panel-h"><h3>Cast & crew agreements</h3>
         {isProducer && d.summary.fixes > 0 && <button className="btn gold sm" type="button" disabled={a.busy} onClick={fixAll}>Fill in {d.summary.fixes} suggested {d.summary.fixes === 1 ? 'blank' : 'blanks'}</button>}</div>
       <div className="panel-b">
-        <p className="muted" style={{ marginTop: 0 }}>Each person's agreement is checked against the lawyer-approved document: the right document, every signature (a guardian's too for anyone under 18), the exact file signed, and the blanks on the deal memo. While this module is on, a deal memo with something marked "Must fix" doesn't go out until it's fixed or you mark it as checked with a reason.</p>
+        <p className="muted" style={{ marginTop: 0 }}>Each person's agreement is checked against the Collective's original: the right document and version, every signature (a guardian's too for anyone under 18), the exact file signed, and the blanks on the deal memo. While this module is on, a deal memo with something marked "Must fix" doesn't go out until it's fixed or you mark it as checked with a reason.</p>
         <ErrorNote error={a.error} />
         {!d.people.length && <p className="muted">Nobody's on the project yet. Add cast and crew in Cast & Crew.</p>}
         <div style={{ display: 'grid', gap: 12 }}>{d.people.map((p) => {
@@ -205,9 +205,9 @@ function Templates({ d, project, isProducer, reload }) {
       <section className="panel">
         <div className="panel-h"><h3>Your studio's templates</h3></div>
         <div className="panel-b">
-          <p className="muted" style={{ marginTop: 0 }}>Cast and crew use the Collective's lawyer-approved Actor's Bill of Rights and Sweat Equity agreements, built in. For everything else (location, appearance and music releases), add your own documents here, ideally ones your lawyer has approved. Every project in this studio can start from them. The app doesn't write release wording.</p>
+          <p className="muted" style={{ marginTop: 0 }}>Cast and crew use the Collective's Actor's Bill of Rights and Collaborators Bill of Rights agreements, built in. For everything else (location, appearance and music releases), add your own documents here, ideally ones your lawyer has approved. Every project in this studio can start from them. The app doesn't write release wording.</p>
           <ul style={{ paddingLeft: 18 }}>
-            {Object.values(d.documents).map((doc) => <li key={doc.key}><a href={doc.file} target="_blank" rel="noreferrer">{doc.title}</a> <Pill tone="ok">Built in, lawyer-approved</Pill></li>)}
+            {Object.values(d.documents).map((doc) => <li key={doc.key}><a href={doc.file} target="_blank" rel="noreferrer">{doc.title}</a> <Pill tone="ok">{doc.lawyerApproved ? 'Built in, lawyer-approved' : 'Built in'}</Pill></li>)}
             {d.templates.map((t) => (
               <li key={t.id} style={{ marginTop: 6 }}>{t.link ? <a href={t.link} target="_blank" rel="noreferrer">{t.name}</a> : t.name} <span className="muted">· {d.categories[t.category]}</span> {t.lawyer_approved ? <Pill tone="ok">Lawyer-approved</Pill> : <Pill tone="warn">Not marked lawyer-approved</Pill>}
                 {t.note && <div className="muted" style={{ fontSize: 12 }}>{t.note}</div>}

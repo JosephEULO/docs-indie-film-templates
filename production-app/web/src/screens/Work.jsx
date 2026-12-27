@@ -113,6 +113,9 @@ function Memo({ p, document }) {
     d.totalContribution != null && p.kind === 'crew' && ['Total contribution', `$${d.totalContribution}`], (d.compensation || []).includes('investment') && ['Investment payout', `$${d.investmentPayout}`],
     d.creditAs && ['Credit as', d.creditAs], d.productionCompany && ['Production company', d.productionCompany], d.producerName && ['Producer', d.producerName],
     d.locations && ['Locations', d.locations], (d.jurisdictionState || d.jurisdictionCounty) && ['Governing law', [d.jurisdictionCounty, d.jurisdictionState].filter(Boolean).join(', ')],
+    d.workCopyDays != null && ['Work copy', `${d.workCopyDays} days after principal photography is completed, or before release, whichever comes first`],
+    d.deliverBy && ['Work copy link sent by', d.deliverBy === 'portal' ? 'Film portal' : 'Email'], d.fileQuality && ['Video quality', d.fileQuality],
+    d.linkOpenDays != null && ['Link stays open', `${d.linkOpenDays} days`], d.finalFilmDays != null && ['Final film', `Within ${d.finalFilmDays} days after its release`],
   ].filter(Boolean);
   const items = p.delivery.items;
   return (

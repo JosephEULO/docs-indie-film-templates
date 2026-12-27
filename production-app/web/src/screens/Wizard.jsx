@@ -7,16 +7,20 @@ import { go } from '../App.jsx';
 const TYPES = [['Feature', '70+ minutes'], ['Short', 'Under 40 minutes'], ['Series', 'Episodes or a pilot'], ['Documentary', 'Non-fiction'], ['Music video', 'For an artist'], ['Other', 'Anything else']];
 const PHASES = ['Development', 'Pre-production', 'Production', 'Post', 'Delivery'];
 const STEPS = ['Basics', 'Phases', 'Key dates', 'Agreements', 'Modules', 'Review'];
-const MVP = [['cast', 'Cast & Crew + onboarding', 'Invites, profiles, deal memos, signing and delivery clocks'], ['script', 'Script & Breakdown', 'Upload a script; scenes and cast tag themselves'],
-  ['shots', 'Shot List', 'Grouped by camera setup A to K'], ['calls', 'Call Sheets', 'Build, preview, publish and track']];
-const LATER = ['Agreements & Releases', 'Script Editor', 'Chain of Title', 'Post & Deliverables', 'Call sheet add-ons (confirmations, texts, report, weather, templates)'];
+// A line about each module where its name isn't enough. Which ones are on comes from the app's own switches.
+const ABOUT = { cast: 'Invites, profiles, deal memos, signing and delivery clocks', script: 'Upload a script; scenes and cast tag themselves',
+  shots: 'Grouped by camera setup A to K', calls: 'Build, preview, publish and track', editor: 'Write or import the script here', cot: 'Checks every agreement and outside right' };
 
 export default function Wizard({ studioId }) {
   const studio = useLoad(() => get(`/api/studios/${studioId}`), [studioId]);
   const [step, setStep] = useState(0);
-  const [f, setF] = useState({ title: '', type: 'Feature', phases: [0, 1, 2, 3, 4], dates: {}, signing: 'in_app', actor: true, crew: true, modules: { cast: true, script: true, shots: true, calls: true } });
+  const [f, setF] = useState({ title: '', type: 'Feature', phases: [0, 1, 2, 3, 4], dates: {}, signing: 'in_app', actor: true, crew: true, modules: {} }); // modules: choices made here; anything untouched stays on
   const set = (patch) => setF((x) => ({ ...x, ...patch }));
   const a = useAction();
+  const mods = (studio.data?.modules ?? []).filter((m) => !['core', 'service'].includes(m.phase));
+  const available = mods.filter((m) => m.appOn);
+  const coming = mods.filter((m) => !m.appOn && m.phase === 'phase2');
+  const docs = studio.data?.documents;
   const canNext = step !== 0 || f.title.trim().length > 0;
 
   const create = () => a.run(async () => {
@@ -59,8 +63,8 @@ export default function Wizard({ studioId }) {
           {step === 3 && <>
             <h2>Agreements and signing</h2>
             <div className="sw-list" style={{ marginTop: 10 }}>
-              <div className="sw"><div className="t"><b>Actor's Bill of Rights</b><span>Actor Deal Memo and Agreement (April 8, 2025), used word for word</span></div><Toggle label="Actor agreement" on={f.actor} onChange={(v) => set({ actor: v })} /></div>
-              <div className="sw"><div className="t"><b>Sweat Equity Agreement</b><span>Crew Deal Memo and Agreement (April 8, 2025), used word for word</span></div><Toggle label="Crew agreement" on={f.crew} onChange={(v) => set({ crew: v })} /></div>
+              <div className="sw"><div className="t"><b>{docs?.actor.name ?? 'Actor agreement'}</b><span>{docs && `${docs.actor.title}, used word for word`}</span></div><Toggle label="Actor agreement" on={f.actor} onChange={(v) => set({ actor: v })} /></div>
+              <div className="sw"><div className="t"><b>{docs?.crew.name ?? 'Crew agreement'}</b><span>{docs && `${docs.crew.title}, used word for word`}</span></div><Toggle label="Crew agreement" on={f.crew} onChange={(v) => set({ crew: v })} /></div>
             </div>
             <h3 style={{ marginTop: 18 }}>How people sign</h3>
             <div className="choices">
@@ -72,11 +76,13 @@ export default function Wizard({ studioId }) {
           {step === 4 && <>
             <h2>Modules</h2>
             <p className="muted" style={{ marginTop: 6 }}>Every feature is a switch. You can change these later on the project's Modules tab.</p>
-            <div className="sw-list sw-group">{MVP.map(([id, l, d]) => (
-              <div className="sw" key={id}><div className="t"><b>{l}</b><span>{d}</span></div><Toggle label={l} on={f.modules[id]} onChange={(v) => set({ modules: { ...f.modules, [id]: v } })} /></div>
+            <div className="sw-list sw-group">{available.map((m) => (
+              <div className="sw" key={m.id}><div className="t"><b>{m.label}</b>{ABOUT[m.id] && <span>{ABOUT[m.id]}</span>}</div><Toggle label={m.label} on={f.modules[m.id] !== false} onChange={(v) => set({ modules: { ...f.modules, [m.id]: v } })} /></div>
             ))}</div>
-            <h3 style={{ marginTop: 18 }}>Coming next (off)</h3>
-            <div className="sw-list sw-group">{LATER.map((l) => <div className="sw" key={l}><div className="t"><b>{l}</b><span>A Super Admin turns these on when they're ready</span></div><Toggle label={l} on={false} disabled onChange={() => {}} /></div>)}</div>
+            {coming.length > 0 && <>
+              <h3 style={{ marginTop: 18 }}>Coming next (off)</h3>
+              <div className="sw-list sw-group">{coming.map((m) => <div className="sw" key={m.id}><div className="t"><b>{m.label}</b><span>A Super Admin turns these on when they're ready</span></div><Toggle label={m.label} on={false} disabled onChange={() => {}} /></div>)}</div>
+            </>}
           </>}
           {step === 5 && <>
             <h2>Ready to create {f.title || 'your project'}?</h2>
@@ -86,7 +92,7 @@ export default function Wizard({ studioId }) {
               <dt>Dates</dt><dd>{Object.entries(f.dates).filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'None yet'}</dd>
               <dt>Agreements</dt><dd>{[f.actor && 'Actors', f.crew && 'Crew'].filter(Boolean).join(' and ') || 'None'}</dd>
               <dt>Signing</dt><dd>{f.signing === 'in_app' ? 'In the app' : 'DocuSign (switch is off)'}</dd>
-              <dt>Modules on</dt><dd>{MVP.filter(([id]) => f.modules[id]).map(([, l]) => l).join(', ')}</dd>
+              <dt>Modules on</dt><dd>{available.filter((m) => f.modules[m.id] !== false).map((m) => m.label).join(', ')}</dd>
             </dl>
           </>}
           <ErrorNote error={a.error} />

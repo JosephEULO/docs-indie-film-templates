@@ -38,7 +38,7 @@ export default function Cast({ project, canEdit, isProducer }) {
                   <td><div className="who"><Avatar name={p.name} /><div><b>{p.name}</b><span>{p.role || (p.kind === 'actor' ? 'Cast' : 'Crew')}{p.isMinor ? ' · under 18' : ''}</span> {p.isMember && <span className="tag member">Member</span>}</div></div></td>
                   <td><Pill tone={p.tone}>{p.status}</Pill>{p.side && <div style={{ marginTop: 4 }}><Pill tone={p.sideTone}>{p.side}</Pill></div>}</td>
                   <td className="muted">{nextDue(p)}</td>
-                  <td className="muted">{p.kind === 'actor' ? "Actor's Bill of Rights" : 'Sweat Equity'}</td>
+                  <td className="muted">{p.agreementName}</td>
                 </tr>
               ))}
               {!people.length && <tr><td colSpan={4} className="muted">No one yet. Add your cast and crew to send their invites.</td></tr>}
@@ -107,7 +107,7 @@ function AddPerson({ project, onClose, onAdded }) {
   );
 }
 
-function DealMemo({ person, locked, onSave }) {
+function DealMemo({ person, document, locked, onSave }) {
   const [d, setD] = useState(person.deal || {});
   const set = (k, v) => setD({ ...d, [k]: v });
   const t = (k, label, props = {}) => <div className="field"><label>{label}</label><input type="text" disabled={locked} value={d[k] ?? ''} onChange={(e) => set(k, e.target.value)} {...props} /></div>;
@@ -117,7 +117,7 @@ function DealMemo({ person, locked, onSave }) {
   return (
     <div className="dsec">
       <h3>Deal memo</h3>
-      <p className="muted" style={{ fontSize: 12.5 }}>These are the blanks on the {crew ? 'Sweat Equity' : "Actor's"} Deal Memo. The agreement text itself is the original, word for word.</p>
+      <p className="muted" style={{ fontSize: 12.5 }}>These are the blanks on the {document.title}. The agreement text itself is the original, word for word.</p>
       <div className="chips" style={{ marginTop: 10 }}>{COMP.filter(([k]) => crew || k !== 'investment').map(([k, l]) => (
         <button key={k} type="button" className="choice" style={{ padding: '6px 10px' }} disabled={locked} aria-pressed={comp.includes(k)} onClick={() => set('compensation', comp.includes(k) ? comp.filter((x) => x !== k) : [...comp, k])}>{l}</button>
       ))}</div>
@@ -133,7 +133,14 @@ function DealMemo({ person, locked, onSave }) {
         <p className="note">Total contribution ${total.toFixed(2)}{comp.includes('investment') ? `; investment payout at 1.3×: $${(total * 1.3).toFixed(2)}` : ''}</p>
         {t('creditAs', 'Credit as')}{t('terminationDays', 'Termination notice (days)', { inputMode: 'numeric' })}{t('arbitrationRules', 'Arbitration rules')}
       </>}
-      {!crew && t('workCopyTimeframe', 'Work copy timeframe (as printed on the memo)')}
+      {!crew && document.version < '2026-12-23' && t('workCopyTimeframe', 'Work copy timeframe (as printed on the memo)')}
+      {!crew && document.version >= '2026-12-23' && <>
+        {t('workCopyDays', 'Work copy: days after principal photography is completed', { inputMode: 'numeric', placeholder: 'For example 30, 60 or 90' })}
+        <div className="field"><label>Work copy link sent by</label><select className="inp" disabled={locked} value={d.deliverBy || ''} onChange={(e) => set('deliverBy', e.target.value)}><option value="">Pick one</option><option value="email">Email</option><option value="portal">Film portal</option></select></div>
+        {t('fileQuality', 'Work copy video quality', { placeholder: 'For example HD 1080p or higher' })}
+        {t('linkOpenDays', 'Download link stays open (days)', { inputMode: 'numeric', placeholder: 'For example 30' })}
+        {t('finalFilmDays', 'Final film: days after its release', { inputMode: 'numeric', placeholder: 'For example 30' })}
+      </>}
       {t('productionCompany', 'Production company')}{t('producerName', 'Producer name')}{t('locations', 'Locations')}
       {t('jurisdictionState', 'Governing state')}{t('jurisdictionCounty', 'County')}{t('ipOwner', 'IP owner')}
       {!locked && <div className="row"><button className="btn sm" type="button" onClick={() => onSave(d)}>Save deal memo</button></div>}
@@ -206,7 +213,7 @@ function PersonDrawer({ id, firstLink, isProducer, canEdit, onClose, onChange })
         </div> : <div className="row"><button className="btn ghost sm" type="button" onClick={() => setDelivSetting(p.delivery.setting)}>Change for this person</button></div>)}
       </div>
 
-      <DealMemo person={p} locked={locked || !canEdit} onSave={(deal) => act(() => patch(`/api/people/${id}`, { deal }), 'Deal memo saved')} />
+      <DealMemo person={p} document={document} locked={locked || !canEdit} onSave={(deal) => act(() => patch(`/api/people/${id}`, { deal }), 'Deal memo saved')} />
 
       <div className="dsec">
         <h3>Agreement</h3>

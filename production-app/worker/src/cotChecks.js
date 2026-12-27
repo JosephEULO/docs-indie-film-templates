@@ -1,7 +1,7 @@
 // Chain of Title checks: pure functions, no database. They read a person's filled-in deal memo fields and the
 // signatures on file and say what's missing or doesn't line up, with a suggested fix where one can be filled in
 // from the project's shared details. They only ever touch the filled-in fields: the agreements themselves are the
-// lawyer-approved PDFs, word for word, and nothing here changes their wording.
+// Collective's PDFs, word for word, and nothing here changes their wording.
 import { parseJson } from './lib.js';
 import { deliverySetting, SIGNED_STATUSES } from './delivery.js';
 
@@ -37,11 +37,10 @@ export function workCopyLine(person, project) {
  * Every issue for one person. Each issue: { key, level: 'blocker' | 'warning' | 'info', text, overridable, fix? }.
  * A blocker stops the deal memo going out (unless the producer overrides it with a reason, where that's allowed).
  */
-export function checkPerson({ person, project, defaults = {}, signatures = [], documents, overrides = [] }) {
+export function checkPerson({ person, project, defaults = {}, signatures = [], document: doc, overrides = [] }) {
   const deal = parseJson(person.deal, {});
   const profile = parseJson(person.profile, {});
   const kind = person.kind;
-  const doc = documents[kind];
   const issues = [];
   const add = (key, level, text, extra = {}) => issues.push({ key, level, text, overridable: level !== 'blocker' || extra.overridable !== false, ...extra });
   const need = (field, label, level = 'blocker', fallback) => {
@@ -63,7 +62,13 @@ export function checkPerson({ person, project, defaults = {}, signatures = [], d
   need('jurisdictionState', 'Governing law (state)');
   need('jurisdictionCounty', 'Governing law (county)', 'warning');
   if (kind === 'actor') {
-    if (blank(deal.workCopyTimeframe) && blank(deal.workCopyDate)) {
+    if (doc.version >= '2026-12-23') {
+      if (blank(deal.workCopyDays)) add('missing:workCopyDays', 'blocker', 'The work copy days are empty, so the actor has no delivery deadline on paper. The agreement counts them from the end of principal photography.');
+      need('deliverBy', 'How the work copy is delivered', 'warning');
+      need('fileQuality', 'The video quality of the work copy', 'warning');
+      need('linkOpenDays', 'How long the download link stays open', 'warning');
+      need('finalFilmDays', 'Days after release to send the final film', 'warning');
+    } else if (blank(deal.workCopyTimeframe) && blank(deal.workCopyDate)) {
       const line = workCopyLine(person, project);
       add('missing:workCopyTimeframe', 'blocker', 'The work copy timeframe is empty, so the actor has no delivery promise on paper.',
         line ? { fix: { field: 'workCopyTimeframe', value: line, source: 'their delivery setting' } } : {});
@@ -72,7 +77,7 @@ export function checkPerson({ person, project, defaults = {}, signatures = [], d
       add('nonunion-day-rate', 'warning', 'Day rate is ticked for a non-union actor. The memo prints the SAG-AFTRA minimum day rate, so confirm with them what the day rate actually is.');
     }
   } else {
-    if (!(Array.isArray(deal.roles) && deal.roles.length)) add('missing:roles', 'blocker', 'No role is ticked on the Sweat Equity memo.');
+    if (!(Array.isArray(deal.roles) && deal.roles.length)) add('missing:roles', 'blocker', 'No role is ticked on the crew deal memo.');
     if (blank(deal.scopeOfWork)) add('missing:scopeOfWork', 'blocker', 'The scope of work is empty.');
     if (blank(deal.laborValue)) add('missing:laborValue', 'warning', 'The labor value is empty, so their total contribution and investment payout show as $0.');
     need('terminationDays', 'Notice days to end the agreement', 'warning');
@@ -83,7 +88,7 @@ export function checkPerson({ person, project, defaults = {}, signatures = [], d
     add('minor-guardian', 'blocker', 'They\'re under 18 but no parent or guardian is on file. A guardian has to sign with them.', { overridable: false });
   }
   if (person.is_minor === 1 && kind === 'crew') {
-    add('crew-minor-line', 'info', 'The Sweat Equity agreement has no guardian signature line. The app records the guardian\'s signature next to it; the crew addendum is waiting on lawyer review.');
+    add('crew-minor-line', 'info', `The ${doc.name} has no guardian signature line. The app records the guardian's signature next to it; the crew addendum is waiting on lawyer review.`);
   }
   if (blank(profile.legalName) && !PRE_SIGN.slice(0, 1).includes(person.status)) add('missing:legalName', 'warning', 'Their legal name isn\'t on their profile, so the agreement will show the name they were invited with.');
 
@@ -123,7 +128,7 @@ export function checkPerson({ person, project, defaults = {}, signatures = [], d
   else if (stage === 'signing') state = blockers ? 'gaps' : 'signing';
   else state = blockers ? 'not_ready' : 'ready_to_send';
   const waitingOn = stage === 'signed' ? [] : needSigners.filter((s) => !bySigner(s).length);
-  return { issues, blockers, warnings, state, stage, waitingOn, document: { key: doc.key, title: doc.title, sha256: doc.sha256 } };
+  return { issues, blockers, warnings, state, stage, waitingOn, document: { key: doc.key, title: doc.title, sha256: doc.sha256, version: doc.version } };
 }
 
 /** An outside rights item (music, location...). Expired or expiring within 60 days is flagged. */

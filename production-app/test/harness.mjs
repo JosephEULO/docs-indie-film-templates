@@ -98,7 +98,7 @@ export async function seedProduction(w, { modules = [] } = {}) {
     const prof = await w.call('POST', `/api/me/work/${id}/profile`, { legalName: name, noImdb: true, phone: extra.phone || '' }, tok);
     assert.equal(prof.status, 200, JSON.stringify(prof.data));
     const deal = kind === 'actor'
-      ? { compensation: ['credit', 'deferred'], deferredAmount: 500, jurisdictionState: 'New York', jurisdictionCounty: 'Kings', ipOwner: 'First Frame Films', productionCompany: 'First Frame Films', producerName: 'Joseph A. Eulo', workCopyTimeframe: '30 days after release' }
+      ? { compensation: ['credit', 'deferred'], deferredAmount: 500, jurisdictionState: 'New York', jurisdictionCounty: 'Kings', ipOwner: 'First Frame Films', productionCompany: 'First Frame Films', producerName: 'Joseph A. Eulo', workCopyDays: 60, deliverBy: 'email', fileQuality: 'HD 1080p', linkOpenDays: 30, finalFilmDays: 30 }
       : { compensation: ['credit', 'ownership_equity'], equityPct: 2, roles: ['Cinematographer'], laborValue: 1000, kitValue: 500, jurisdictionState: 'New York', jurisdictionCounty: 'Kings', ipOwner: 'First Frame Films', productionCompany: 'First Frame Films', producerName: 'Joseph A. Eulo', scopeOfWork: 'Director of photography' };
     assert.equal((await w.call('PATCH', `/api/people/${id}`, { deal }, S.joey)).status, 200);
     assert.equal((await w.call('POST', `/api/people/${id}/send-memo`, {}, S.joey)).status, 200);

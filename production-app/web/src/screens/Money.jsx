@@ -166,7 +166,7 @@ function RateDrawer({ person, lines, onClose, onSaved }) {
       <div className="money">
         <h2>{person.name}</h2>
         <p className="muted" style={{ marginTop: 4 }}>{person.role || (person.kind === 'actor' ? 'Cast' : 'Crew')}</p>
-        <p className="note" style={{ marginTop: 12 }}>The rate is shown with their deal memo as an attachment. The agreement itself stays word for word as the lawyer approved it.</p>
+        <p className="note" style={{ marginTop: 12 }}>The rate is shown with their deal memo as an attachment. The agreement itself stays word for word.</p>
         {x?.accepted && <p className="flag" style={{ marginTop: 10 }}>{person.name} accepted this rate. If you change it, they'll be asked to accept it again.</p>}
         <label className="m-check"><input className="chk" type="checkbox" checked={f.deferred} onChange={(e) => setF({ ...f, deferred: e.target.checked })} /> No cash rate (deferred or sweat equity)</label>
         {!f.deferred && <div className="m-grid2">

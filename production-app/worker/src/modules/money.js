@@ -1,6 +1,6 @@
 // Money modules, each behind its own switch (all start off):
 //   rates          Deal Memo Rates: rate, kit fee and dates per person, accepted by the person. An attachment shown with
-//                  the deal; the lawyer-approved agreement text is never changed.
+//                  the deal; the agreement text is never changed.
 //   timecards      Hours entry by the person, department head (optional) and producer approval, overtime and meal
 //                  penalty flags from per-project rules, and a CSV export for payroll. The app is not the employer of
 //                  record and runs no payroll.

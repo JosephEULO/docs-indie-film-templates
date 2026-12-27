@@ -1,5 +1,5 @@
 // Chain of Title (module 'cot'): for each project, one place that shows whether the film owns what it needs.
-// - Checks every cast and crew agreement: the right lawyer-approved document, every signature (guardian too for a
+// - Checks every cast and crew agreement: the right version of the Collective's document, every signature (guardian too for a
 //   minor), the exact file signed, and the filled-in deal memo fields. Problems come with a suggested fix where one
 //   can be filled in from the project's shared details or the person's delivery setting.
 // - Fixes: the producer applies a suggestion (only before signing; after signing a change needs the person's OK).
@@ -10,7 +10,8 @@
 // - Packet: everything in one list (print to PDF, or CSV) for distributors, festivals and E&O insurers.
 import { json, readJson, HttpError, newId, nowIso, today, cleanText, parseJson } from '../lib.js';
 import { needProject, needModule, needStudio, moduleOn, logStatement } from '../access.js';
-import { DOCUMENTS, cleanDeal } from './people.js';
+import { cleanDeal } from './people.js';
+import { DOCUMENTS, documentFor } from '../agreements.js';
 import { checkPerson, checkItem, DEFAULT_FIELDS, ITEM_CATEGORIES, ITEM_STATUSES } from '../cotChecks.js';
 
 const ymd = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v ?? '') ? v : null);
@@ -34,7 +35,7 @@ export async function loadDefaults(env, projectId) {
 async function personReport(env, person, project, defaults) {
   const signatures = (await env.DB.prepare('select document, doc_sha256, signer, signer_name, method, signed_at from signatures where person_id = ?1 order by id').bind(person.id).all()).results;
   const overrides = (await env.DB.prepare('select o.check_key, o.reason, o.at, u.name as by_name from cot_overrides o left join users u on u.id = o.by_user where o.person_id = ?1').bind(person.id).all()).results;
-  return { ...checkPerson({ person, project, defaults, signatures, documents: DOCUMENTS, overrides }), signatures };
+  return { ...checkPerson({ person, project, defaults, signatures, document: documentFor(person), overrides }), signatures };
 }
 
 /** Used by Cast & Crew before a deal memo goes out. Returns a reason to refuse, or null. */

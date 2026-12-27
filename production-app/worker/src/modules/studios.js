@@ -1,4 +1,5 @@
 // Studios, their teams, projects and the "Set up your project" wizard.
+import { DOCUMENTS } from '../agreements.js';
 import { json, readJson, HttpError, newId, cleanText, cleanEmail, EMAIL_RE, parseJson } from '../lib.js';
 import { requireUser, canCreateStudios, needStudio, needProject, logStatement, log, ROLE_RANK } from '../access.js';
 import { queueMail, flushOutbox, appLink } from '../mail.js';
@@ -50,7 +51,7 @@ async function getStudio({ env, actor, params }) {
      from projects p where p.studio_id = ?1 and p.archived_at is null order by p.created_at`,
   ).bind(studio.id).all()).results.map((p) => ({ ...p, phases: parseJson(p.phases, []) }));
   const owner = await env.DB.prepare('select name from users where id = ?1').bind(studio.owner_id).first();
-  return json({ studio: { id: studio.id, name: studio.name, ownerName: owner?.name ?? '' }, role, asAdmin, team, invites, projects });
+  return json({ studio: { id: studio.id, name: studio.name, ownerName: owner?.name ?? '' }, role, asAdmin, team, invites, projects, modules: await moduleList(env), documents: DOCUMENTS });
 }
 
 async function addTeammate({ env, request, actor, params }) {
@@ -123,7 +124,8 @@ async function createProject({ env, request, actor, params }) {
   return json({ id });
 }
 
-async function moduleList(env, projectId) {
+/** Every module and whether it's on. Without a project: the app-wide switches, for the project setup. */
+async function moduleList(env, projectId = '') {
   return (await env.DB.prepare(
     `select a.id, a.label, a.phase, a.enabled as app_enabled, pm.enabled as project_enabled from app_modules a
      left join project_modules pm on pm.module_id = a.id and pm.project_id = ?1 order by case a.phase when 'core' then 0 when 'mvp' then 1 when 'service' then 2 when 'phase2' then 3 else 4 end, a.rowid`,

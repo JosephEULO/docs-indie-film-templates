@@ -50,12 +50,12 @@ test('pre-send check blocks a memo with gaps; shared details and delivery settin
   let p = (await cot()).data.people.find((x) => x.id === dee.id);
   const fix = Object.fromEntries(p.issues.filter((i) => i.fix).map((i) => [i.fix.field, i.fix.value]));
   assert.equal(fix.productionCompany, 'First Frame Films');
-  assert.equal(fix.workCopyTimeframe, '30 days after picture lock', 'from the actor delivery default');
+  assert.equal(fix.workCopyDays, undefined, 'no suggestion: the agreement counts from the end of photography, the app\'s default clock from picture lock');
   assert.equal((await w.call('POST', `/api/projects/${S.project}/cot/fix`, { all: true }, S.renee || S.joey)).status, 200);
   p = (await cot()).data.people.find((x) => x.id === dee.id);
-  assert.deepEqual(p.issues.filter((i) => i.level === 'blocker').map((i) => i.key), ['missing:deferredAmount'], 'only the amount is left; it has no default');
+  assert.deepEqual(p.issues.filter((i) => i.level === 'blocker').map((i) => i.key), ['missing:deferredAmount', 'missing:workCopyDays'], 'only the amount and the work copy days are left; they have no default');
   assert.equal(p.state, 'not_ready');
-  await w.call('PATCH', `/api/people/${dee.id}`, { deal: { ...JSON.parse(JSON.stringify({})), compensation: ['credit', 'deferred'], deferredAmount: 250, productionCompany: 'First Frame Films', producerName: 'Joseph A. Eulo', ipOwner: 'First Frame Films', jurisdictionState: 'New York', jurisdictionCounty: 'Kings', workCopyTimeframe: '30 days after picture lock' } }, S.joey);
+  await w.call('PATCH', `/api/people/${dee.id}`, { deal: { ...JSON.parse(JSON.stringify({})), compensation: ['credit', 'deferred'], deferredAmount: 250, productionCompany: 'First Frame Films', producerName: 'Joseph A. Eulo', ipOwner: 'First Frame Films', jurisdictionState: 'New York', jurisdictionCounty: 'Kings', workCopyDays: 60 } }, S.joey);
   assert.equal((await cot()).data.people.find((x) => x.id === dee.id).state, 'ready_to_send');
   assert.equal((await w.call('POST', `/api/people/${dee.id}/send-memo`, {}, S.joey)).status, 200);
 });

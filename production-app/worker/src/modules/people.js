@@ -1,6 +1,6 @@
 // Cast & Crew and their onboarding: invite, profile, deal memo, signing (with the guardian path for minors,
 // cast and crew), production, delivery clocks, delivery, credit.
-// Agreements are the lawyer-approved PDFs, word for word. The app records the filled-in fields and each
+// Agreements are the Collective's PDFs (agreements.js), word for word. The app records the filled-in fields and each
 // signature next to the exact file signed (its SHA-256); it never rewrites the agreement text.
 import { json, readJson, HttpError, newId, nowIso, today, randomToken, sha256Hex, keyedHash, cleanText, cleanEmail, EMAIL_RE, parseJson, clientIp } from '../lib.js';
 import { requireUser, needProject, needModule, logStatement, moduleOn } from '../access.js';
@@ -8,13 +8,7 @@ import { queueMail, flushOutbox, appLink, emailReady } from '../mail.js';
 import { deliveryPlan, personState, SIGNED_STATUSES } from '../delivery.js';
 import { cleanDelivery } from './studios.js';
 import { cotGate, loadDefaults } from './cot.js';
-
-export const DOCUMENTS = {
-  actor: { key: 'actors_bill_of_rights', title: 'Actor Deal Memo and Actor\'s Bill of Rights Agreement (April 8, 2025)',
-    file: '/agreements/actors-bill-of-rights-2025-04-08.pdf', sha256: '37681aaf089ce5201c12372e267f525b1b0c7135699d6b2e87b936aa88ea4765' },
-  crew: { key: 'sweat_equity', title: 'Sweat Equity Deal Memo and Sweat Equity Agreement (April 8, 2025)',
-    file: '/agreements/sweat-equity-2025-04-08.pdf', sha256: '350892fac02ea92191e3a8b5c9aac1af1f6278ad531151155c7037870da18f6f' },
-};
+import { DOCUMENTS, documentFor } from '../agreements.js';
 
 const CREW_ROLES = ['Writer', 'Director', 'Producer', 'Cinematographer', 'Editor/Colorist', 'Sound Designer', 'Actor', 'PA', '1st AD', 'Grip/Electric',
   'Sound Mixer', 'Boom Op', 'HMU', '1st AC', 'Craft Services', 'Script Supervisor', 'Other'];
@@ -33,6 +27,7 @@ export function cleanDeal(kind, d) {
     jurisdictionState: t('jurisdictionState', 60), jurisdictionCounty: t('jurisdictionCounty', 60), ipOwner: t('ipOwner'),
     workCopyDate: /^\d{4}-\d{2}-\d{2}$/.test(d?.workCopyDate ?? '') ? d.workCopyDate : '',
   };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(d?.agreement ?? '')) out.agreement = d.agreement; // the version sent to them; the server sets it
   if (kind === 'crew') {
     Object.assign(out, {
       roles: (Array.isArray(d?.roles) ? d.roles : []).filter((r) => CREW_ROLES.includes(r)), scopeOfWork: t('scopeOfWork', 1000),
@@ -42,7 +37,10 @@ export function cleanDeal(kind, d) {
     out.totalContribution = Math.round(((out.laborValue || 0) + (out.kitValue || 0)) * 100) / 100;
     out.investmentPayout = Math.round(out.totalContribution * 1.3 * 100) / 100;
   } else {
-    out.workCopyTimeframe = t('workCopyTimeframe', 80);
+    out.workCopyTimeframe = t('workCopyTimeframe', 80); // April 8, 2025 version only
+    // Blanks added in the December 23, 2026 version (memo, and sections 1.1, 1.5 and 1.6).
+    Object.assign(out, { workCopyDays: num('workCopyDays'), deliverBy: ['email', 'portal'].includes(d?.deliverBy) ? d.deliverBy : '',
+      fileQuality: t('fileQuality', 80), linkOpenDays: num('linkOpenDays'), finalFilmDays: num('finalFilmDays') });
     out.dayRateLine = 'SAG-AFTRA Current Minimum Day Rate'; // as the memo prints it
   }
   return out;
@@ -65,7 +63,7 @@ async function enrich(env, person, project, eventsCache) {
     department: person.department, unionStatus: person.union_status, isMember: person.is_member === 1, isMinor: person.is_minor === 1,
     guardianName: person.guardian_name, guardianEmail: person.guardian_email, linked: Boolean(person.user_id), storedStatus: person.status,
     ...state, profile: parseJson(person.profile, {}), deal: parseJson(person.deal, {}), credit: parseJson(person.credit, {}), callOffset: person.call_offset,
-    memoComment: person.memo_comment, delivery: plan, deliveries,
+    agreementName: documentFor(person).name, memoComment: person.memo_comment, delivery: plan, deliveries,
   };
 }
 
@@ -128,7 +126,7 @@ async function needPerson(env, actor, personId, need = 'viewer') {
 async function getPerson({ env, actor, params }) {
   const { person, project } = await needPerson(env, actor, params.id);
   const signatures = (await env.DB.prepare('select document, signer, signer_name, method, signed_at from signatures where person_id = ?1 order by id').bind(person.id).all()).results;
-  return json({ person: await enrich(env, person, project), signatures, document: DOCUMENTS[person.kind], crewAddendumOn: await moduleOn(env, 'crew_addendum', project.id) });
+  return json({ person: await enrich(env, person, project), signatures, document: documentFor(person), crewAddendumOn: await moduleOn(env, 'crew_addendum', project.id) });
 }
 
 async function updatePerson({ env, request, actor, params }) {
@@ -145,7 +143,7 @@ async function updatePerson({ env, request, actor, params }) {
   if ('callOffset' in b) set('call_offset', Math.max(-600, Math.min(600, Math.round(Number(b.callOffset) || 0))));
   if ('deal' in b) {
     if (signed) return json({ error: 'The deal memo is signed. Changes after signing go to the person as a request (coming with Agreements).' }, 400);
-    set('deal', JSON.stringify(cleanDeal(person.kind, b.deal)));
+    set('deal', JSON.stringify(cleanDeal(person.kind, { ...b.deal, agreement: parseJson(person.deal, {}).agreement })));
   }
   if ('delivery' in b) {
     const cur = parseJson(person.delivery, {});
@@ -175,7 +173,10 @@ async function sendMemo({ env, actor, params }) {
   if (!deal.compensation?.length) return json({ error: 'Fill in the compensation on the deal memo first.' }, 400);
   const gate = await cotGate(env, person, project);
   if (gate) return json({ error: gate, code: 'cot_blocked' }, 400);
-  await transition(env, actor, person, project, asAdmin, 'Memo sent', 'memo_sent');
+  // The version they're sent is theirs from here on: a newer agreement later doesn't change it.
+  const doc = documentFor(person);
+  await env.DB.prepare('update people set deal = ?2 where id = ?1').bind(person.id, JSON.stringify({ ...deal, agreement: doc.version })).run();
+  await transition(env, actor, person, project, asAdmin, 'Memo sent', 'memo_sent', { agreement: doc.version });
   if (person.user_id) {
     await queueMail(env, { to: person.email, kind: 'memo', subject: `Your deal memo for ${project.title} is ready`,
       body: `Your deal memo for ${project.title} is ready to review: ${appLink(env, `/work/${person.id}`)}` });
@@ -201,7 +202,7 @@ async function countersign({ env, request, actor, params }) {
   const b = await readJson(request);
   const typed = cleanText(b.typedName, 80);
   if (typed.length < 2 || !b.confirm) return json({ error: 'Type your full name and tick the box to countersign.' }, 400);
-  const doc = DOCUMENTS[person.kind];
+  const doc = documentFor(person);
   await env.DB.batch([
     env.DB.prepare(`insert into signatures (person_id, document, doc_sha256, signer, signer_name, signer_user_id, method, fields, ip_hash)
       values (?1, ?2, ?3, 'producer', ?4, ?5, 'in_app', ?6, ?7)`).bind(person.id, doc.key, doc.sha256, typed, actor.id, person.deal, await sha256Hex(clientIp(request))),
@@ -333,7 +334,7 @@ async function myWork({ env, actor, params }) {
   const signatures = (await env.DB.prepare('select signer, signer_name, signed_at from signatures where person_id = ?1 order by id').bind(person.id).all()).results;
   const p = await enrich(env, person, project);
   delete p.memoComment;
-  return json({ person: p, project: { title: project.title, type: project.type }, signatures, document: DOCUMENTS[person.kind] });
+  return json({ person: p, project: { title: project.title, type: project.type }, signatures, document: documentFor(person) });
 }
 
 async function saveProfile({ env, request, actor, params }) {
@@ -381,7 +382,7 @@ async function signAsPerson({ env, request, actor, params }) {
   const typed = cleanText(b.typedName, 100);
   const legal = parseJson(person.profile, {}).legalName || person.name;
   if (typed.toLowerCase() !== legal.toLowerCase() || !b.confirm) return json({ error: `Type your legal name exactly (${legal}) and tick the box to sign.` }, 400);
-  const doc = DOCUMENTS[person.kind];
+  const doc = documentFor(person);
   const minor = person.is_minor === 1;
   const stmts = [
     env.DB.prepare(`insert into signatures (person_id, document, doc_sha256, signer, signer_name, signer_user_id, method, fields, ip_hash)
@@ -454,7 +455,7 @@ async function guardianContext(env, token) {
 async function guardianInfo({ env, params }) {
   const { person, project } = await guardianContext(env, params.token);
   return json({ minorName: person.name, guardianName: person.guardian_name, projectTitle: project.title, kind: person.kind, role: person.role,
-    deal: parseJson(person.deal, {}), document: DOCUMENTS[person.kind], status: person.status });
+    deal: parseJson(person.deal, {}), document: documentFor(person), status: person.status });
 }
 
 async function guardianSign({ env, request, params }) {
@@ -463,7 +464,7 @@ async function guardianSign({ env, request, params }) {
   const b = await readJson(request);
   const typed = cleanText(b.typedName, 100);
   if (typed.toLowerCase() !== person.guardian_name.toLowerCase() || !b.confirm) return json({ error: `Type your full name exactly (${person.guardian_name}) and tick the box to sign.` }, 400);
-  const doc = DOCUMENTS[person.kind];
+  const doc = documentFor(person);
   await env.DB.batch([
     env.DB.prepare(`insert into signatures (person_id, document, doc_sha256, signer, signer_name, method, fields, ip_hash) values (?1, ?2, ?3, 'guardian', ?4, 'in_app', ?5, ?6)`)
       .bind(person.id, doc.key, doc.sha256, typed, person.deal, await sha256Hex(clientIp(request))),
