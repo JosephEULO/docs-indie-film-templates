@@ -5,7 +5,7 @@ Code: `production-app/` in `josepheulo/indie-film-templates`, branch `claude/pro
 
 Rules for every step: each feature is a module with an on/off switch and starts off; free tools first; keys and passwords are typed by Joey in the dashboard, never in chat; no push, merge or database change without Joey's yes to that exact step.
 
-Last updated Dec 27, 2026 (the section below; the rest is from Dec 4).
+Last updated Dec 27, 2026 (the section on Joey's workflow; the rest is from Dec 4).
 
 ## Done
 
@@ -38,15 +38,16 @@ Last updated Dec 27, 2026 (the section below; the rest is from Dec 4).
 **Checks**
 - 81 automated tests pass; the new code was also checked against the old database. A click-through preview with a sample production: https://claude.ai/artifact/6UrboTzCPnhJ2QgihVu4Ws.
 
-## Built, not live: the app around Joey's workflow (Dec 27, 2026)
+## The app around Joey's workflow (Dec 27, 2026)
 
-On branch `claude/workflow-build-story-department-1liwgi`, started from the live code. Three modules, all off. Going live is in DEPLOY.md and needs Joey's yes.
+Worked on in branch `claude/workflow-build-story-department-1liwgi`. The first three modules went live as Worker version 14, all off. Production business setup's table and switch wait for Joey's yes (DEPLOY.md).
 
 - **Pages along the bottom** (`pages`): Story, Prep, Shoot, Post, Delivery, left to right. Existing screens sit under the page where they're used; the map is one list in `web/src/lib/pages.js`. The page names and the grouping are a proposal, not Joey's words.
 - **Story Department** (`story_dept`): Napkin Ideas has no required fields. Imported scripts are kept apart. Either becomes a project at any time (a working choice), with nothing required, and an imported script brings its scenes along.
 - **Story guide** (`story_guide`): the chat's place, not connected to any AI service. It keeps nothing.
+- **Production business setup** (`biz_setup`): starts when someone marks the script done, in the Script Editor or Script & Breakdown. The app had no such mark, so this module adds one; the review-and-lock module can set the same mark later. A producer or owner answers the question. Four steps, any of which can be opened early.
 
-Not checked: Cloudflare's own runtime and the Vite build (the tests ran on stand-ins), talking by voice, choosing a file in the browser, and real folding devices.
+Not checked: signed-in screens on the live site, talking by voice, choosing a file in the browser, and real folding devices.
 
 The order for everything after this, one module at a time, is in Joey's private build order document.
 

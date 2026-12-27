@@ -25,7 +25,7 @@
 .bbody{display:grid;gap:12px;padding:8px 0 4px;max-width:66ch}
 .bbody ul{margin:0;padding-left:18px;display:grid;gap:5px}
 .bbody a:not(.btn),.baside a{color:var(--gold)}
-.tick{display:flex;gap:11px;align-items:center;min-height:44px;cursor:pointer;font-size:14px}
+.tick{display:flex;gap:11px;align-items:center;min-height:44px;padding:4px 0;cursor:pointer;font-size:14px}
 .tick input{width:20px;height:20px;flex:none;accent-color:var(--gold)}
 .bdue{margin:4px 0 6px;font-size:13.5px;color:var(--warn);max-width:66ch}
 .btools{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:end}

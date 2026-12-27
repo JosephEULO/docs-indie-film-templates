@@ -31,14 +31,24 @@ Starting a studio is closed to everyone except Super Admins, the member level li
 3. **The level** is read from the community site at each sign-in there, so members who are already signed in sign out and back in once.
 4. **To open it to all members again:** Super Admin > Module switches > Invite only, off.
 
-## Pages along the bottom and the Story Department (built Dec 27, 2026, not live yet)
+## Pages along the bottom and the Story Department (live Dec 27, 2026, switched off)
 
 Three module switches, all off: `pages` (Story, Prep, Shoot, Post and Delivery along the bottom), `story_dept` (napkin ideas and imported scripts) and `story_guide` (the guide's chat). With them off, the app looks and works as it does today.
 
-1. **Its table.** `migrations/0008_story_pages.sql`: one new table, `story_items`, and the three switches. Run it first, with `d1 execute --remote --file` and Joey's yes. It changes no existing data.
-2. **The code.** A push to `claude/project-thread-wbji4d`, with Joey's yes. It is safe before the table: every new route checks its switch first.
+1. **Its table.** Done Dec 27, 2026 (Joey's yes): `migrations/0008_story_pages.sql` added one table, `story_items`, and the three switches. No existing data changed.
+2. **The code.** Done Dec 27, 2026 (Joey's yes): Worker version 14.
 3. **Turning it on.** Super Admin > Module switches. `pages` and `story_dept` work alone or together. A producer can switch `pages` off for one project.
 4. **The guide.** Its chat has a place on the screen and no AI service behind it, so it can't answer and sends nothing anywhere. Leave `story_guide` off until Joey picks a service. The Talk button uses the browser's own speech recognition, which some browsers don't have; there the button isn't offered and typing works. In Chrome that recognition sends the sound to Google to turn it into text; the app itself never records or keeps sound.
+
+## Production business setup (built Dec 27, 2026; its table and switch are not added yet)
+
+One module switch, `biz_setup`, off. When the script is marked done, the app asks "Do you want to prepare this for pre-production?" Yes opens four steps: form the LLC, get the EIN, open the project bank account, set up Wrapbook. It works for a new LLC or a company they already have.
+
+1. **The code.** A push to `claude/project-thread-wbji4d`, with Joey's yes. It is safe without the table: with no switch in the database, nothing about the module shows and nothing reads the table.
+2. **Its table.** `migrations/0009_business_setup.sql`: one new table, `biz_setups`, and the switch, off. Needs Joey's own yes, then `d1 execute --remote --file`. It changes no existing data.
+3. **Turning it on.** Super Admin > Module switches. It needs the table first.
+4. **What it keeps.** Steps, dates and ticks, the company's name and state. Never a Social Security number, an EIN, a bank account number or a password: the server refuses any text with seven or more digits. The app files nothing and contacts no one, Wrapbook included.
+5. **Fees and rules** for New Jersey, New York, the IRS and Wrapbook were read on their own pages on Dec 27, 2026 and sit in `web/src/lib/bizSetup.js`. Read them again now and then, and change `CHECKED` when you do.
 
 ## Running it locally
 
