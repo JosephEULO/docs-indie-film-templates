@@ -10,6 +10,7 @@
 .pagebar a[aria-current="page"]::before{content:"";position:absolute;top:-1px;left:18%;right:18%;height:3px;background:var(--gold);border-radius:0 0 3px 3px}
 .pagebar span.p{color:var(--faint)}
 .has-bar main{padding-bottom:calc(var(--bar-room) + 28px)}
+html:has(.has-bar){scroll-padding-bottom:calc(var(--bar-room) + 14px)}
 .has-bar .toast{bottom:calc(var(--bar-room) + 14px)}
 .has-bar .se-nav,.has-bar .se-side{max-height:calc(100vh - 90px - var(--bar-room))}
 .rooms{display:flex;gap:4px;align-items:center;overflow-x:auto;scrollbar-width:none;margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:8px}

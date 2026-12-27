@@ -39,11 +39,12 @@ button.nap.new{background:none;border:1.5px dashed var(--faint);color:var(--gold
 .say q{display:block;margin-top:9px;padding:8px 10px;border-radius:7px;background:var(--bg);quotes:none}
 .ask{display:flex;gap:8px;align-items:end;padding:12px 16px 14px;border-top:1px solid var(--line-soft)}
 .ask textarea{min-height:46px;resize:none;field-sizing:content;max-height:140px}
-.ask .btn,.ask .mic{flex:none;min-height:46px}
 .sd .btn,.idea .btn{min-height:42px}
+.idea .ask .btn,.ask .mic{flex:none;min-height:48px}
 .make{display:grid;gap:4px}
 .make .field{margin-top:10px}
 @media (max-width:860px){.sd{grid-template-columns:minmax(0,1fr);gap:14px}.sd-folders{display:flex;overflow-x:auto;scrollbar-width:none;gap:4px}.sd-folders button{flex:none}
   .idea.with-guide{grid-template-columns:minmax(0,1fr)}.napkin textarea{min-height:190px}}
 /* an open foldable has room for the idea and the guide side by side, one on each half */
 @media (min-width:861px) and (max-width:1000px){.sd{grid-template-columns:176px minmax(0,1fr)}.idea.with-guide{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-height:700px){.napkin textarea{min-height:150px}}

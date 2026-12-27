@@ -137,7 +137,7 @@ function ItemPage({ studioId, itemId }) {
           {item.project
             ? <p className="note">This is a project now. <a href={`#/project/${item.project.id}/idea`}>Open {item.project.title || 'the project'}</a></p>
             : canEdit && <ToProject item={item} saver={saver} />}
-          {canEdit && !item.away && <div className="row"><button type="button" className="btn ghost sm" disabled={a.busy} onClick={putAway}>Put away</button></div>}
+          {canEdit && !item.away && <div><button type="button" className="btn ghost" disabled={a.busy} onClick={putAway}>Put away</button></div>}
           <ErrorNote error={a.error} />
         </ItemEditor>
       </main>
@@ -172,7 +172,7 @@ function ItemEditor({ item, canEdit, guide, saver, children }) {
     }).finally(() => { L.busy = null; });
     await L.busy;
   }, [item.id]);
-  if (saver) saver.current = save;
+  if (saver) { saver.current = save; saver.title = () => live.current.f.title; }
 
   useEffect(() => {
     mounted.current = true;
@@ -230,7 +230,7 @@ function ToProject({ item, saver }) {
   const [title, setTitle] = useState('');
   const [type, setType] = useState('');
   const a = useAction();
-  if (!open) return <div><button type="button" className="btn gold" onClick={() => setOpen(true)}>Turn this {item.kind === 'script' ? 'script' : 'idea'} into a project</button></div>;
+  if (!open) return <div><button type="button" className="btn gold" onClick={() => { setTitle(saver.title?.() ?? item.title); setOpen(true); }}>Turn this {item.kind === 'script' ? 'script' : 'idea'} into a project</button></div>;
   const make = (e) => { e.preventDefault(); a.run(async () => {
     await saver.current?.();
     const r = await post(`/api/story/${item.id}/project`, { title, ...(type ? { type } : {}) }).catch((x) => { if (x.data?.code === 'already_project') return x.data; throw x; });
@@ -257,7 +257,8 @@ function Guide({ item, guide, onKeep }) {
   const [text, setText] = useState('');
   const a = useAction();
   const end = useRef(null);
-  useEffect(() => { const box = end.current; if (box) box.scrollTop = box.scrollHeight; }, [talk]);
+  const line = useRef(null);
+  useEffect(() => { const box = end.current; if (box) box.scrollTop = box.scrollHeight; if (talk.length) line.current?.scrollIntoView({ block: 'nearest' }); }, [talk]);
   const ready = guide.connected;
   const send = (e) => { e.preventDefault(); const t = text.trim(); if (!t) return; a.run(async () => {
     const mine = [...talk, { me: true, text: t }];
@@ -278,7 +279,7 @@ function Guide({ item, guide, onKeep }) {
           </div>)))}
       </div>
       {!ready && <p className="note" style={{ margin: '0 16px 14px' }}>The guide isn't connected yet, so it can't answer. Nothing is sent anywhere.</p>}
-      <form className="ask" onSubmit={send}>
+      <form className="ask" ref={line} onSubmit={send}>
         <textarea rows={1} aria-label="Talk to your guide" placeholder="Type, or press Talk" maxLength={4000} value={text} disabled={!ready} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e); }} />
         <Mic disabled={!ready} onText={(t) => setText((x) => joinWords(x, t))} />
         <button className="btn gold" disabled={!ready || a.busy || !text.trim()}>Send</button>
