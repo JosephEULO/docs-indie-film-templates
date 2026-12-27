@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { get, patch } from '../lib/api';
+import { onNapkin } from '../lib/guide';
 import { useAction, useLoad } from '../lib/hooks';
 import { c } from '../theme';
 import Guide, { useGuide } from './Guide';
@@ -24,7 +25,7 @@ export default function ProjectIdea({ x }) {
   );
 }
 function One({ item, canEdit, guide }) {
-  const idea = useIdea(item); const g = useGuide(item.id, idea.keep); const [open, setOpen] = useState(false);
+  const idea = useIdea(item); const g = useGuide(item.id, { keep: (x) => idea.keep(onNapkin(x)), settle: idea.flush }); const [open, setOpen] = useState(false);
   return (
     <View style={{ gap: 14 }}>
       <Napkin item={item} idea={idea} canEdit={canEdit} noTitle /><Scenes item={item} />

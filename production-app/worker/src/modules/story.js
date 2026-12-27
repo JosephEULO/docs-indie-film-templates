@@ -1,8 +1,8 @@
 // Story Department (module 'story_dept'): one per studio. Napkin ideas need nothing filled in, imported scripts
-// are kept apart from them, and either can become a project at any time. The guide (module 'story_guide') has its
-// place here but no AI service behind it: until one is set up its route says so, and nothing typed is sent or kept.
+// are kept apart from them, and either can become a project at any time. The guide that talks beside them is in guide.js.
 import { json, readJson, HttpError, newId, nowIso, cleanText, parseJson } from '../lib.js';
 import { requireUser, needStudio, needProject, needModule, moduleOn, logStatement, ROLE_RANK } from '../access.js';
+import { guideState } from './aikeys.js';
 import { newProject } from './studios.js';
 import { saveScript } from './production.js';
 
@@ -36,10 +36,6 @@ const view = (i) => ({
   project: i.project_id ? { id: i.project_id, title: i.project_title || '' } : null, createdAt: i.created_at, updatedAt: i.updated_at, updatedByName: i.updated_by_name || '', away: Boolean(i.archived_at),
 });
 
-async function guideState(env, projectId = null) {
-  return { on: await moduleOn(env, 'story_guide', projectId), connected: false };
-}
-
 export async function itemCtx(env, actor, itemId, need = 'viewer') {
   requireUser(actor);
   const item = await env.DB.prepare(`select ${FIELDS}, i.scenes, i.warnings ${FROM} where i.id = ?1`).bind(itemId).first();
@@ -64,7 +60,7 @@ async function listStory({ env, actor, params }) {
   const rows = (await env.DB.prepare(`select ${FIELDS} ${FROM} where i.studio_id = ?1 order by i.updated_at desc, i.rowid desc limit 1000`).bind(ctx.studio.id).all()).results
     .map((r) => { const v = view(r); return { ...v, body: v.body.slice(0, 280) }; });
   return json({
-    studio: { id: ctx.studio.id, name: ctx.studio.name }, canEdit: canEdit(ctx), pagesOn: await moduleOn(env, 'pages'), listOn: await moduleOn(env, 'studio_list'), guide: await guideState(env),
+    studio: { id: ctx.studio.id, name: ctx.studio.name }, canEdit: canEdit(ctx), pagesOn: await moduleOn(env, 'pages'), listOn: await moduleOn(env, 'studio_list'), guide: await guideState(env, actor),
     napkins: rows.filter((r) => r.kind === 'napkin' && !r.away), scripts: rows.filter((r) => r.kind === 'script' && !r.away), away: rows.filter((r) => r.away),
   });
 }
@@ -95,7 +91,7 @@ async function getItem({ env, actor, params }) {
   const ctx = await itemCtx(env, actor, params.itemId);
   return json({
     item: { ...view(ctx.item), warnings: parseJson(ctx.item.warnings, []), scenes: parseJson(ctx.item.scenes, []) }, studio: { id: ctx.studio.id, name: ctx.studio.name },
-    canEdit: canEdit(ctx), pagesOn: await moduleOn(env, 'pages'), listOn: await moduleOn(env, 'studio_list'), planOn: await moduleOn(env, 'story_plan', ctx.item.project_id), visionOn: await moduleOn(env, 'vision_book', ctx.item.project_id), guide: await guideState(env),
+    canEdit: canEdit(ctx), pagesOn: await moduleOn(env, 'pages'), listOn: await moduleOn(env, 'studio_list'), planOn: await moduleOn(env, 'story_plan', ctx.item.project_id), visionOn: await moduleOn(env, 'vision_book', ctx.item.project_id), guide: await guideState(env, actor, ctx.item.project_id),
   });
 }
 
@@ -164,15 +160,7 @@ async function projectStory({ env, actor, params }) {
   const ctx = await needProject(env, actor, params.id);
   await needModule(env, 'story_dept', ctx.project.id);
   const rows = (await env.DB.prepare(`select ${FIELDS} ${FROM} where i.project_id = ?1 and i.archived_at is null order by i.created_at`).bind(ctx.project.id).all()).results;
-  return json({ items: rows.map(view), canEdit: canEdit(ctx), guide: await guideState(env, ctx.project.id) });
-}
-
-/** The guide's place. No AI service is set up, so it never answers yet and keeps nothing it is sent. */
-async function askGuide({ env, actor, params }) {
-  await needModule(env, 'story_dept');
-  const { item } = await itemCtx(env, actor, params.itemId, 'editor');
-  await needModule(env, 'story_guide', item.project_id);
-  throw new HttpError(503, 'guide_not_connected', 'The guide isn\'t connected to an AI service yet.');
+  return json({ items: rows.map(view), canEdit: canEdit(ctx), guide: await guideState(env, actor, ctx.project.id) });
 }
 
 export const storyRoutes = [
@@ -181,6 +169,5 @@ export const storyRoutes = [
   { method: 'GET', path: '/api/story/:itemId', handler: getItem },
   { method: 'PATCH', path: '/api/story/:itemId', handler: updateItem },
   { method: 'POST', path: '/api/story/:itemId/project', handler: toProject },
-  { method: 'POST', path: '/api/story/:itemId/guide', handler: askGuide },
   { method: 'GET', path: '/api/projects/:id/story', handler: projectStory },
 ];

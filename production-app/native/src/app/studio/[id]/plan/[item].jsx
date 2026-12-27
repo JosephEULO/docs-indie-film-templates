@@ -1,8 +1,9 @@
 // Logline, premise and beats for an idea that isn't a project yet: what they wrote first stays on the left while they work it out.
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { onPlan } from '../../../../lib/guide';
 import { useLayout } from '../../../../lib/hooks';
-import { joinWords, nameOf } from '../../../../lib/story';
+import { nameOf } from '../../../../lib/story';
 import { studioBar } from '../../../../lib/youGot';
 import Guide, { useGuide } from '../../../../components/Guide';
 import { ToProject } from '../../../../components/Idea';
@@ -15,7 +16,7 @@ export default function PlanScreen() { const { id, item } = useLocalSearchParams
 
 function Open({ id, itemId }) {
   const p = usePlan(itemId); const router = useRouter(); const { layout } = useLayout(); const { all } = p; const item = all?.item; const beside = layout === 'desk' || layout === 'two-pane';
-  const g = useGuide(itemId, (t) => p.d.change((x) => ({ angle: x.angle ? joinWords(`${x.angle}\n\n`, t) : t })));
+  const g = useGuide(itemId, { place: 'plan', settle: p.d.save, keep: (x) => { const f = p.now && onPlan(p.now, x); if (!f) return false; if (Object.keys(f).length) p.d.change(f); return true; } });
   const idea = () => router.navigate(`/studio/${id}/story/${itemId}`); const helps = all?.guide.on && all.canEdit; const script = item?.kind === 'script';
   return (
     <Workspace title={item ? nameOf(item) : 'Story Department'} under={all?.studio.name} back={{ to: `/studio/${id}/story/${itemId}`, label: script ? 'Back to the script' : 'Back to the idea' }}

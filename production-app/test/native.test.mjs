@@ -22,6 +22,9 @@ import { makePeople } from '../preview/people.js';
 import { checkPerson, ITEM_STATUSES, ITEM_CATEGORIES } from '../worker/src/cotChecks.js';
 import { reportBlocks, sheetBlocks } from '../native/src/lib/paper.js';
 import { pageHtml } from '../native/src/lib/paperHtml.js';
+import { onNapkin, onPlan, wentTo } from '../native/src/lib/guide.js';
+import { makeGuide } from '../preview/guide.js';
+import { cleanReply } from '../web/src/lib/guide.js';
 import { DEFAULT_DATA, SECTIONS as SERVER_SECTIONS } from '../worker/src/modules/production.js';
 import { buildScenes, classifyText } from '../web/src/lib/scriptParse.js';
 import { deliveryPlan, personState, STAGES } from '../worker/src/delivery.js';
@@ -279,4 +282,24 @@ test('a line wraps and sits where a printed page puts it, and moves in on a phon
   assert.deepEqual(ed.boxFor('action', ed.FULL), { left: 0, right: 0 }); const d = ed.boxFor('dialogue', ed.FULL); assert.equal(Math.round(d.left), 96); assert.equal(Math.round(ed.FULL - d.left - d.right), 336); assert.ok(ed.boxFor('dialogue', 300).left < 40);
   assert.deepEqual(ed.rowStarts('one two three', 8), [0, 8]); assert.deepEqual(ed.rowStarts('abcdefghij', 4), [0, 4, 8]); assert.deepEqual(ed.rowOf('one two three', 2, 8 * 9.6), { first: true, last: false }); assert.deepEqual(ed.rowOf('one two three', 9, 8 * 9.6), { first: false, last: true });
   assert.deepEqual(ed.putIn('ab cd', 'ab XX cd'), { from: 3, to: 3, text: 'XX ' });
+});
+
+test('words kept from the guide go beside what is there, and never over it', () => {
+  const plan = { genres: ['Drama'], angle: 'Mine.', logline: 'My own line.', tries: [], premise: '', beats: [{ id: 'a', name: '', text: 'She leaves.' }] };
+  assert.deepEqual(onPlan(plan, { goes: 'angle', text: 'More.' }), { angle: 'Mine.\n\nMore.' });
+  assert.deepEqual(onPlan(plan, { goes: 'logline', text: 'Another.' }), { logline: 'Another.', tries: ['My own line.'] });
+  assert.deepEqual(onPlan({ ...plan, logline: '' }, { goes: 'logline', text: 'Another.' }), { logline: 'Another.' });
+  assert.deepEqual(onPlan(plan, { goes: 'genre', text: 'drama' }), {}); assert.equal(onPlan({ ...plan, genres: ['a', 'b', 'c'] }, { goes: 'genre', text: 'Horror' }), null);
+  const b = onPlan(plan, { goes: 'beat', text: 'She comes back.' }).beats; assert.equal(b.length, 2); assert.equal(b[0].text, 'She leaves.'); assert.equal(b[1].text, 'She comes back.');
+  assert.equal(onPlan({ ...plan, angle: 'x'.repeat(100000) }, { goes: 'angle', text: 'More.' }), null);
+  assert.equal(onNapkin({ goes: 'logline', text: 'A line.' }), 'Logline: A line.'); assert.equal(onNapkin({ goes: 'idea', text: 'A line.' }), 'A line.'); assert.equal(wentTo('beat', 'plan'), 'Added to your beats');
+});
+
+test('the sample conversation has the same shape as a real answer, and a key never stays in the preview', async () => {
+  const rec = { '/api/me': { user: {} } }; const g = makeGuide({ rec, ok: (d) => d }); assert.equal(rec['/api/me'].user.guideOn, true);
+  for (const item of [{ kind: 'napkin', body: 'A ferry at night' }, { kind: 'script', title: 'The Long Table', body: '' }, { kind: 'napkin', body: 'x' }]) for (let n = 1; n < 7; n++) {
+    const { reply } = g.answer(item, { talk: Array.from({ length: n }, () => ({ me: true, text: 'hm' })) }); const { reminder, ...said } = reply; assert.deepEqual(cleanReply(said), said);
+  }
+  const kept = g.keys('PUT', '/api/me/ai/openai', { key: 'typed-here' }); assert.equal(JSON.stringify(kept).includes('typed'), false); assert.equal(kept.keys.filter((k) => k.inUse).length, 1);
+  assert.equal(g.keys('DELETE', '/api/me/ai/openai').keys[0].inUse, true); assert.equal(g.keys('GET', '/api/studios'), null);
 });

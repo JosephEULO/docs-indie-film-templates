@@ -258,7 +258,7 @@ function Guide({ item, guide, onKeep }) {
   const end = useRef(null);
   const line = useRef(null);
   useEffect(() => { const box = end.current; if (box) box.scrollTop = box.scrollHeight; if (talk.length) line.current?.scrollIntoView({ block: 'nearest' }); }, [talk]);
-  const ready = guide.connected;
+  const ready = Boolean(guide.sample);   // it answers in the React Native app, where people add their own key
   const send = (e) => { e.preventDefault(); const t = text.trim(); if (!t) return; a.run(async () => {
     const mine = [...talk, { me: true, text: t }];
     setTalk(mine); setText('');
@@ -277,7 +277,7 @@ function Guide({ item, guide, onKeep }) {
             {m.keep && <><q>{m.keep}</q>{m.decided ? <p className="muted">{m.decided}</p> : <div className="row"><button type="button" className="btn sm gold" onClick={() => decide(n, true)}>Keep it</button><button type="button" className="btn sm" onClick={() => decide(n, false)}>Not this one</button></div>}</>}
           </div>)))}
       </div>
-      {!ready && <p className="note" style={{ margin: '0 16px 14px' }}>The guide isn't connected yet, so it can't answer. Nothing is sent anywhere.</p>}
+      {!ready && <p className="note" style={{ margin: '0 16px 14px' }}>The guide doesn't answer in this version. Nothing is sent anywhere.</p>}
       <form className="ask" ref={line} onSubmit={send}>
         <textarea rows={1} aria-label="Talk to your guide" placeholder="Type, or press Talk" maxLength={4000} value={text} disabled={!ready} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e); }} />
         <Mic disabled={!ready} onText={(t) => setText((x) => joinWords(x, t))} />

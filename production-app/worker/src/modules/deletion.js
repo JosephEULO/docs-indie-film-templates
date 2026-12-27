@@ -25,6 +25,7 @@ export const GONE_NAME = 'Deleted account';
 export const ERASED = [
   'Your sign-in, your email address and your name on the account.',
   'Your profile and your own gear list.',
+  'Any AI key you added for the story guide.',
   'Your place on every studio team, and any invites waiting for you.',
   'Studios that only you use, with everything in them.',
   'Your comments on scripts.',
@@ -236,12 +237,13 @@ export async function finishDeletion(env, id) {
   try {
     studios = await studioPlan(env, user.id, parseJson(claim.studios, {}));
     // Tables from migrations 0012, 0018 and 0019 may not be there yet.
-    const tables = new Set((await all(env, `select name from sqlite_master where type = 'table' and name in ('user_blocks', 'terms_accepted', 'date_cards', 'activity_seen')`)).map((t) => t.name));
+    const tables = new Set((await all(env, `select name from sqlite_master where type = 'table' and name in ('user_blocks', 'terms_accepted', 'date_cards', 'activity_seen', 'ai_keys')`)).map((t) => t.name));
     await env.DB.batch([
       ...eraseStatements(env, user, studios, finishedAt),
       ...(tables.has('user_blocks') ? [env.DB.prepare('delete from user_blocks where user_id = ?1 or blocked_id = ?1').bind(user.id)] : []),
       ...(tables.has('terms_accepted') ? [env.DB.prepare('delete from terms_accepted where user_id = ?1').bind(user.id)] : []),
       ...(tables.has('date_cards') ? [env.DB.prepare('update date_cards set who_id = null where who_id = ?1').bind(user.id)] : []),
+      ...(tables.has('ai_keys') ? [env.DB.prepare('delete from ai_keys where user_id = ?1').bind(user.id)] : []),
       ...(tables.has('activity_seen') ? [env.DB.prepare('delete from activity_seen where user_id = ?1').bind(user.id)] : []),
       env.DB.prepare(`update account_deletions set status = 'done', finished_at = ?2, studios = '{}' where id = ?1`).bind(id, finishedAt),
       logStatement(env, { actor: approver, action: 'account_deleted', detail: { request: id } }),

@@ -17,6 +17,7 @@ import ListRow from './ListRow';
 import { YouBar } from './PageBar';
 import { AllSchedule } from './Schedule';
 import { NewStudio, RequestAccess } from './StudioForms';
+import { aiLine, useAiKeys } from './AiKeys';
 import { Avatar, Btn, ErrorNote, Fact, Loading, T } from './ui';
 import Workspace from './Workspace';
 
@@ -25,8 +26,9 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 export default function Dash() {
   const { me } = useSession(); const { layout } = useLayout(); const router = useRouter(); const [room, setRoom] = useState(0); const r = useLoad(() => get('/api/me/home'), []); const { reload } = r;
   const own = useLoad(() => (typeof me.hasProfile === 'boolean' ? get('/api/me/profile') : Promise.resolve(null)), [me.hasProfile]); const again = own.reload;
+  const ai = useAiKeys(me.guideOn); const aiAgain = ai.reload;
   // Something may have been signed or confirmed on another screen, so it's read again whenever this one comes back.
-  useFocusEffect(useCallback(() => { reload(); again(); }, [reload, again]));
+  useFocusEffect(useCallback(() => { reload(); again(); aiAgain(); }, [reload, again, aiAgain]));
   const d = r.data; const bar = (x) => <YouBar at="home" {...x} />; const small = !(layout === 'desk' || layout === 'two-pane'); const wide = room >= 780;
   const made = (id) => router.push(`/studio/${id}`);
   if (!d) return <Workspace title="Your dashboard" bar={bar}>{r.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={r.error} /><Btn onPress={r.reload}>Try again</Btn></View> : <Loading />}</Workspace>;
@@ -42,7 +44,7 @@ export default function Dash() {
       </View>
     ),
   };
-  const right = { label: 'You', icon: 'card', body: <You me={me} own={own.data} /> };
+  const right = { label: 'You', icon: 'card', body: <You me={me} own={own.data} ai={me.guideOn ? ai.data?.keys : null} /> };
   const waiting = (
     <View>
       <T kind="title" accessibilityRole="header">{headline(needs.length)}</T>
@@ -103,8 +105,8 @@ function Work({ w }) {
 }
 
 /** Who they are to everyone else in the app: what they do, how to reach them and what they bring. */
-function You({ me, own }) {
-  const router = useRouter(); const p = own?.profile;
+function You({ me, own, ai }) {
+  const router = useRouter(); const p = own?.profile; const line = ai && aiLine(ai);
   return (
     <View>
       <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}><Avatar name={p?.name || me.name} size={52} /><View style={{ flex: 1 }}><T kind="h2">{p?.name || me.name}</T><T kind="small" numberOfLines={1}>{me.email}</T></View></View>
@@ -115,6 +117,7 @@ function You({ me, own }) {
           <Btn small accessibilityRole="link" style={{ marginTop: 16 }} onPress={() => router.push('/profile')}>Change your profile</Btn>
         </View>
       ) : <View style={{ marginTop: 14, gap: 12 }}><T>Say what you do and what gear you bring, once. Every studio and project you're on uses it.</T><Btn main accessibilityRole="link" onPress={() => router.push('/profile')}>Fill in your profile</Btn></View>)}
+      {line && <View style={s.ai}><T kind="strong">Your AI service</T><T color={line.bad ? c.bad : undefined}>{line.say}</T><Btn small accessibilityRole="link" onPress={() => router.push('/account/ai')}>{line.act}</Btn></View>}
     </View>
   );
 }
@@ -123,5 +126,6 @@ const s = StyleSheet.create({
   big: { fontFamily: f.display, fontSize: 68, lineHeight: 74, letterSpacing: -1.5, color: c.gold }, acts: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginTop: 10 }, done: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 9, paddingHorizontal: 10, marginHorizontal: -10, borderBottomWidth: 1, borderBottomColor: c.soft, borderRadius: 4 },
   date: { width: 44, height: 44, borderRadius: 4, backgroundColor: c.shoot, alignItems: 'center', justifyContent: 'center' }, mon: { fontFamily: f.mid, fontSize: 11, lineHeight: 13, color: '#fff' }, num: { fontFamily: f.display, fontSize: 20, lineHeight: 22, color: '#fff' },
+  ai: { marginTop: 22, paddingTop: 16, borderTopWidth: 1, borderTopColor: c.line, gap: 8 },
   gear: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: c.soft },
 });

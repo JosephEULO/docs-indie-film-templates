@@ -58,7 +58,7 @@ export default function Workspace({ title, under, back, left, right, beside = 'l
     <KeyboardAvoidingView enabled={Platform.OS !== 'web'} behavior="padding" style={{ flex: 1, backgroundColor: c.desk }}>
       <View style={[s.top, { paddingTop: insets.top, paddingLeft: insets.left + 6, paddingRight: insets.right + 6 }]}>
         <View style={s.tools}>
-          {back && <Pressable accessibilityRole="button" accessibilityLabel={back.label} onPress={() => router.navigate(back.to)} style={({ hovered }) => [s.tool, hovered && { backgroundColor: c.raised }]}><Icon name="back" size={18} color={c.muted} /></Pressable>}
+          {back && <Pressable accessibilityRole="button" accessibilityLabel={back.label} onPress={back.onPress ?? (() => router.navigate(back.to))} style={({ hovered }) => [s.tool, hovered && { backgroundColor: c.raised }]}><Icon name="back" size={18} color={c.muted} /></Pressable>}
           {left && tool('left', left.icon ?? 'left', left.label)}{schedule && tool('schedule', 'schedule', 'Schedule')}
         </View>
         <View style={[s.names, layout === 'compact' && right?.short && { maxWidth: '34%' }]}><Text numberOfLines={1} style={s.title}>{title}</Text>{under && !small && <Text numberOfLines={1} style={s.under}>{under}</Text>}</View>

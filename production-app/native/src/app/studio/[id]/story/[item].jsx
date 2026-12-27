@@ -3,6 +3,7 @@ import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { get, patch } from '../../../../lib/api';
 import { useAction, useLayout, useLoad } from '../../../../lib/hooks';
+import { onNapkin } from '../../../../lib/guide';
 import { blankOf, nameOf } from '../../../../lib/story';
 import { studioBar } from '../../../../lib/youGot';
 import Flag from '../../../../components/Flag';
@@ -21,7 +22,7 @@ export default function IdeaScreen() {
 
 function Open({ id, data, all }) {
   const { item, studio, canEdit, guide, pagesOn, planOn, visionOn } = data; const router = useRouter(); const { layout } = useLayout(); const a = useAction();
-  const idea = useIdea(item); const g = useGuide(item.id, idea.keep); const script = item.kind === 'script'; const folder = script ? 'scripts' : 'napkins';
+  const idea = useIdea(item); const g = useGuide(item.id, { keep: (x) => idea.keep(onNapkin(x)), settle: idea.flush }); const script = item.kind === 'script'; const folder = script ? 'scripts' : 'napkins';
   const home = `/studio/${id}/story?folder=${folder}`; const others = (all?.[folder] ?? []).filter((i) => i.id === item.id || i !== blankOf(all[folder]));
   const putAway = () => a.run(async () => { await idea.flush(); await patch(`/api/story/${item.id}`, { away: true }); router.replace(home); });
   const helps = guide?.on && canEdit;

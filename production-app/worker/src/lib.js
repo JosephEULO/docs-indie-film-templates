@@ -61,3 +61,19 @@ export const cleanEmail = (e) => String(e ?? '').trim().toLowerCase();
 export const cleanText = (s, max = 200) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, max);
 export const parseJson = (s, fallback) => { try { return s ? JSON.parse(s) : fallback; } catch { return fallback; } };
 export const bool = (v) => (v ? 1 : 0);
+
+// Sealing a secret someone gives us, so a copy of the database alone can't read it. `about` ties it to one row: moved to another, it won't open.
+const b64 = (a) => btoa(String.fromCharCode(...new Uint8Array(a))); const unb64 = (s) => Uint8Array.from(atob(s), (x) => x.charCodeAt(0));
+async function sealKey(env, use) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(authSecret(env)), 'HKDF', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(), info: enc.encode(`ifc:${use}`) }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+export async function seal(env, use, about, secret) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  return `1.${b64(iv)}.${b64(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: enc.encode(about) }, await sealKey(env, use), enc.encode(secret)))}`;
+}
+/** The secret again, or null when it can't be opened (AUTH_SECRET was changed, or the row was moved). */
+export async function unseal(env, use, about, sealed) {
+  const [v, iv, box] = String(sealed ?? '').split('.'); if (v !== '1' || !box) return null; const key = await sealKey(env, use);
+  try { return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(iv), additionalData: enc.encode(about) }, key, unb64(box))); } catch { return null; }
+}

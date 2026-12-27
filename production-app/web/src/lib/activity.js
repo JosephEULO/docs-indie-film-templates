@@ -59,6 +59,7 @@ const SAY = {
     access_requested: () => 'asked to start a studio', access_invited: (d) => `invited ${d.person} to start a studio`, access_invite_cancelled: (d) => `cancelled the invite for ${d.person}`, access_let_in: (d) => `let ${d.person} start a studio`, access_dismiss: (d) => `dismissed ${d.person}'s request to start a studio`, access_remove: (d) => `stopped ${d.person} from starting new studios`,
     app_module: (d, r, names) => `switched ${names[d.module] ?? 'a module'} ${d.enabled ? 'on' : 'off'} for the whole app`,
     user_changed: (d) => ('role' in d ? (d.role === 'super_admin' ? `made ${d.user} a Super Admin` : `took Super Admin away from ${d.user}`) : d.paidUntil ? `let ${d.user} start studios until ${dayYear(d.paidUntil)}` : `ended the date ${d.user} could start studios until`),
+    ai_key_added: (d) => `added their own ${d.service || 'AI'} key for the story guide`, ai_key_removed: (d) => `took out their ${d.service || 'AI'} key`,
     // Written by account deletion, reporting and the terms, which are built beside this.
     account_deletion_requested: () => 'asked to delete their account', account_deletion_cancelled: () => 'took back their request to delete their account', account_deletion_approved: () => 'approved deleting an account',
     deletion_days: (d) => `set how long a deleted account is held to ${many(d.days ?? 0, 'day')}`, report_closed: () => 'closed a report', terms_published: (d) => `put out new terms${d.version ? `, version ${d.version}` : ''}`,

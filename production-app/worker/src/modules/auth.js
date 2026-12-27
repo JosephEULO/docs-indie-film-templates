@@ -145,7 +145,7 @@ async function me({ env, actor }) {
   const entry = await studioEntry(env, actor);
   return json({ user: { id: actor.id, email: actor.email, name: actor.name, source: actor.source, role: actor.role, paidUntil: actor.paid_until,
     canCreateStudios: entry.open, inviteOnly: entry.inviteOnly, accessRequestedAt: entry.requestedAt,
-    hasProfile: await profileState(env, actor.id), homeOn: await moduleOn(env, 'my_dashboard'),
+    hasProfile: await profileState(env, actor.id), homeOn: await moduleOn(env, 'my_dashboard'), guideOn: await moduleOn(env, 'story_guide'),
     ...(actor.role === 'super_admin' ? { accessWaiting: await waitingCount(env), activityNew: (await activityNews(env, actor))?.n ?? null, deletionsWaiting: await deletionsWaiting(env), reportsOpen: await reportsOpen(env) } : {}) } });
 }
 

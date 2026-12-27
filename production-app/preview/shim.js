@@ -15,6 +15,7 @@ import { makeCot } from './cot.js';
 import { makeScripts } from './editor.js';
 import { makeMoney } from './money.js';
 import { makeScenes } from './scenes.js';
+import { makeGuide } from './guide.js';
 
 const { rec, studio, project, other, day1, rhea } = sample;
 window.IFC_PREVIEW = true;
@@ -26,14 +27,8 @@ if (!window.location.hash || window.location.hash === '#') window.location.hash 
 // The Story Department and the switches work for as long as the page is open, so an idea can be written and made a project.
 const copy = (x) => JSON.parse(JSON.stringify(x));
 const items = new Map(Object.keys(rec).filter((k) => k.startsWith('/api/story/')).map((k) => [k.slice(11), copy(rec[k].item)]));
-// What the guide could say, in the order it would say it. Written by hand: no AI service answers here.
-const GUIDE = [
-  { question: 'Good, it\'s out of your head. What kind of movie does it feel like: a comedy, a drama, a horror film? "I don\'t know yet" is a fine answer.' },
-  { source: 'Save the Cat, by Blake Snyder', explain: 'Snyder sorts stories by what they promise. One kind is Monster in the House: a monster, a place that\'s hard to leave, and a wrong someone did that let it in. A ferry nobody gets off could be the house.', question: 'What did someone aboard do?' },
-  { source: 'The Nutshell Technique, by Jill Chamberlain', explain: 'This one looks at the person, not the kind of story. Someone gets what they want, and it comes with a catch.', question: 'If your captain finally gets what they want, what\'s the catch? Here\'s one to start from.', keep: 'The captain wants a full boat again. Now nobody will ever get off it.' },
-  { explain: 'That\'s as far as this sample goes. A connected guide would keep going, toward a logline.' },
-];
-const guide = { on: true, connected: true, sample: true };
+const talks = makeGuide({ rec, ok });
+const guide = talks.state;
 // A new project starts as a copy of the empty one in the sample studio.
 const newProject = (id, { title, type = 'Other', phases = [0, 1, 2, 3, 4], dates = {}, off = [] }) => {
   for (const k of Object.keys(rec)) if (k.startsWith(`/api/projects/${other}`)) rec[k.replace(other, id)] = copy(rec[k]);
@@ -123,7 +118,7 @@ window.fetch = async (input, opts = {}) => {
   if (!calls) path = path.replace(/^\/api\/c\/[^/]+/, '/api/c/sample');
   path = path.replace(/^\/api\/guardian\/[^/]+/, '/api/guardian/sample');
   const body = opts.body ? JSON.parse(opts.body) : {};
-  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') && !path.startsWith('/api/c/') && !path.startsWith('/api/deletion-receipt/') ? null : safety?.(method, path, body) ?? homes?.(method, path + (path.endsWith('/invites') || path === '/api/admin/log' ? url.search : ''), body) ?? binder?.on(method, path, body) ?? dates?.(method, path, body) ?? plans?.on(method, path, body) ?? visions?.on(method, path, body) ?? scripts?.(method, path, body) ?? money?.(method, path, body) ?? calls?.(method, path, body) ?? people?.(method, path, body) ?? scenes?.(method, path, body) ?? cot?.(method, path, body); if (held) return held;
+  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') && !path.startsWith('/api/c/') && !path.startsWith('/api/deletion-receipt/') ? null : talks.keys(method, path, body) ?? safety?.(method, path, body) ?? homes?.(method, path + (path.endsWith('/invites') || path === '/api/admin/log' ? url.search : ''), body) ?? binder?.on(method, path, body) ?? dates?.(method, path, body) ?? plans?.on(method, path, body) ?? visions?.on(method, path, body) ?? scripts?.(method, path, body) ?? money?.(method, path, body) ?? calls?.(method, path, body) ?? people?.(method, path, body) ?? scenes?.(method, path, body) ?? cot?.(method, path, body); if (held) return held;
   if (method === 'GET') {
     if (path === '/api/me' && !localStorage.getItem('ifc_prod_token')) return ok({ user: null });
     if (path === `/api/studios/${studio}/story`) return ok(story.list());
@@ -143,7 +138,7 @@ window.fetch = async (input, opts = {}) => {
   const idea = /^\/api\/story\/([^/]+)(\/project|\/guide)?$/.exec(path);
   if (idea) {
     const i = items.get(idea[1]);
-    if (idea[2] === '/guide') return ok({ reply: i.kind === 'script' ? { explain: 'This sample conversation was written for a napkin idea. With a script, a connected guide would read it, suggest a logline, and say what works and what needs work.' } : GUIDE[Math.min(body.turn || 0, GUIDE.length - 1)] });
+    if (idea[2] === '/guide') return talks.answer(i, body);
     if (idea[2] === '/project') return ok(story.project(i, body));
     if (typeof body.away === 'boolean') i.away = body.away; else Object.assign(i, { title: body.title, body: body.body, version: i.version + 1, updatedAt: new Date().toISOString() });
     return ok({ ok: true, version: i.version });

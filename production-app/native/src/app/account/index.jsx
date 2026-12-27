@@ -1,4 +1,4 @@
-// Your account: how you sign in, the terms you agreed to, who you've blocked, and deleting it.
+// Your account: how you sign in, your AI service, the terms you agreed to, who you've blocked, and deleting it.
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -25,6 +25,7 @@ export default function YourAccount() {
           <View><Fact k="Name" v={me.name} /><Fact k="Email" v={me.email} /><Fact k="How" v={me.source === 'community' ? 'With your collective account' : 'With a code we email you'} /></View>
           <Btn small onPress={signOut}>Sign out</Btn>
         </Part>
+        {me.guideOn && <Part title="Your AI service"><T>Your story guide answers on your own Claude, Gemini or OpenAI account.</T><Btn small onPress={() => router.push('/account/ai')}>See or change it</Btn></Part>}
         {terms && <Part title="Terms and privacy">
           <T><A href={terms.termsUrl}>Terms of use</A> and <A href={terms.privacyUrl}>privacy policy</A></T>
           {mustAccept(terms) ? <><T>You haven't agreed to these yet, so you can read everything but not change it.</T><Btn small main onPress={askTerms}>Read and agree</Btn></> : <T kind="small">You agreed on {dayOf(terms.acceptedAt)}.</T>}

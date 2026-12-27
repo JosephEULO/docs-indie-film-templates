@@ -125,15 +125,13 @@ test('an imported script becomes a project with its scenes and cast tags; with S
   await on('script');
 });
 
-test('the guide has its own switch, says it is not connected, and keeps nothing', async () => {
-  assert.equal((await w.call('POST', `/api/story/${S.idea}/guide`, { text: 'hi' }, S.eli)).data.code, 'module_off');
+test('the guide has its own switch, and without a key of their own nobody is answered (the rest is in guide.test.mjs)', async () => {
+  assert.equal((await w.call('POST', `/api/story/${S.idea}/guide`, { talk: [{ me: true, text: 'hi' }] }, S.eli)).data.code, 'module_off');
   assert.equal((await w.call('GET', `/api/story/${S.idea}`, undefined, S.eli)).data.guide.on, false);
   await on('story_guide');
-  assert.deepEqual((await w.call('GET', `/api/story/${S.idea}`, undefined, S.eli)).data.guide, { on: true, connected: false });
-  const r = await w.call('POST', `/api/story/${S.idea}/guide`, { text: 'a secret idea about lighthouses' }, S.eli);
-  assert.deepEqual([r.status, r.data.code], [503, 'guide_not_connected']);
-  const kept = JSON.stringify([(await w.db.prepare('select * from story_items').all()).results, (await w.db.prepare('select * from activity_log').all()).results]);
-  assert.doesNotMatch(kept, /lighthouses/);
+  assert.deepEqual((await w.call('GET', `/api/story/${S.idea}`, undefined, S.eli)).data.guide, { on: true, connected: false, service: null });
+  const r = await w.call('POST', `/api/story/${S.idea}/guide`, { talk: [{ me: true, text: 'a secret idea about lighthouses' }] }, S.eli);
+  assert.deepEqual([r.status, r.data.code], [409, 'ai_no_key']);
 });
 
 test('too much text is refused, not cut short', async () => {

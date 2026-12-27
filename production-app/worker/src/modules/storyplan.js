@@ -4,6 +4,7 @@
 // links between beats. Its parts are only written while its own switch is on.
 import { json, readJson, HttpError, nowIso, parseJson } from '../lib.js';
 import { needProject, needModule, moduleOn, logStatement, ROLE_RANK } from '../access.js';
+import { guideState } from './aikeys.js';
 import { itemCtx, canEdit, startStory, storyOf } from './story.js';
 import { BOARD, cleanPlan, tooLong, EMPTY, FIELDS, LISTS, NAMES } from '../../../web/src/lib/storyPlan.js';
 
@@ -23,7 +24,7 @@ async function ctxFor(env, actor, itemId, need) {
   await needPlan(env);
   const ctx = await itemCtx(env, actor, itemId, need);
   if (ctx.item.project_id) await needPlan(env, ctx.item.project_id);
-  return { ...ctx, project: await projectOf(env, ctx.item) };
+  return { ...ctx, actor, project: await projectOf(env, ctx.item) };
 }
 /** Which of a project's scripts hold which beats (module 'beat_script'). Null when that's switched off. */
 async function scriptsOf(env, project) {
@@ -31,7 +32,7 @@ async function scriptsOf(env, project) {
   return (await env.DB.prepare('select id, title, beats from editor_docs where project_id = ?1 and archived_at is null order by updated_at desc').bind(project.id).all()).results.map((r) => ({ id: r.id, title: r.title, beats: parseJson(r.beats, []) }));
 }
 async function answer(env, ctx) {
-  const { item, studio, project } = ctx; const guide = { on: await moduleOn(env, 'story_guide', item.project_id), connected: false };
+  const { item, studio, project } = ctx; const guide = await guideState(env, ctx.actor, item.project_id);
   return json({
     item: { id: item.id, kind: item.kind, title: item.title, body: item.body, filename: item.filename, sceneCount: item.scene_count, away: Boolean(item.archived_at) }, project: project ? { id: project.id, title: project.title } : null,
     studio: { id: studio.id, name: studio.name }, plan: view(await read(env, item.id), project), canEdit: canEdit(ctx), canType: !project || ctx.asAdmin || ROLE_RANK[ctx.role] >= ROLE_RANK.producer,
