@@ -17,17 +17,18 @@ const ALL = FOLDERS.map((x) => x.id); const newId = () => `f${Date.now().toStrin
 
 export default function Binder({ x }) {
   const { project, studio, modules, work, kept, isProducer } = x; const spot = `binder:${project.id}`; const [room, setRoom] = useState(0); const a = useAction(); const alive = useRef(true); useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const [pick, setPick] = useState(kept[spot]?.pick ?? ALL); const [open, setOpen] = useState(null); const [step, setStep] = useState(null); const [made, setMade] = useState(kept[spot]?.made ?? null); const [said, say] = useState('');
+  const [pick, setPick] = useState(kept[spot]?.pick ?? ALL); const [open, setOpen] = useState(null); const [step, setStep] = useState(null); const [made1, setMade] = useState(kept[spot]?.made ?? null); const [said, say] = useState('');
   if (!isProducer) return <View style={{ gap: 4 }}><T kind="title" accessibilityRole="header">Production binder</T><T>Only producers can take the binder, because it has pay and personal details in it.</T></View>;
   if (!work.data) return work.error ? <><ErrorNote error={work.error} /><Btn onPress={work.reload}>Try again</Btn></> : <Loading />;
   const d = work.data; const keep = (p) => { kept[spot] = { ...kept[spot], ...p }; }; const wide = room >= 780;
+  const made = made1?.from === d.version ? made1 : null;   // a ZIP packed before the footage list changed is out of date
   const choose = (list) => { setPick(list); keep({ pick: list, made: null }); setMade(null); say(''); };
   const save = async (m) => say(PREVIEW ? `In the real app, this saves ${m.name}.zip.` : await saveFile(`${m.name}.zip`, m.zip, 'application/zip'));
   const make = () => a.run(async () => {
     say(''); setMade(null); setStep({ n: 0, of: pick.length, id: pick[0] });
     try {
       const b = await fill({ project, studio, modules, today: todayIs(), footage: d.footage, pick, api: { get, getFile, getBytes }, step: setStep }); const zip = await pack(b);
-      const m = { name: b.name, zip, left: b.left, files: Object.fromEntries(b.folders.map((o) => [o.id, o.files.map(({ path, pages }) => ({ path, pages }))])) }; keep({ made: m }); if (!alive.current) return;
+      const m = { from: d.version, name: b.name, zip, left: b.left, files: Object.fromEntries(b.folders.map((o) => [o.id, o.files.map(({ path, pages }) => ({ path, pages }))])) }; keep({ made: m }); if (!alive.current) return;
       setMade(m); setStep(null); post(`/api/projects/${project.id}/binder/taken`, { folders: pick }).then(x.changed, () => {}); await save(m);
     } finally { setStep(null); }
   });
