@@ -41,7 +41,7 @@ export const charactersPaper = (c, plan) => [top(c, 'Character bible'), ...plan.
 
 /** `pics` is every picture that could be read: id to { bytes, w, h }. */
 export function visionPaper(c, book, scenes, pics) {
-  const show = (refs) => ({ kind: 'pictures', items: refs.map((r) => ({ id: r.id, note: [r.note.trim(), r.from && `From ${r.from}`].filter(Boolean).join('. '), w: r.w, h: r.h, ...pics.get(r.id) })) }); const links = book.refs.filter(isLink); const loose = book.refs.filter((r) => !isLink(r) && !looksOfRef(book, r.id).length);
+  const show = (refs) => ({ kind: 'pictures', items: refs.map((r) => ({ id: r.id, note: [r.note.trim(), r.from].filter(Boolean).join('\n'), w: r.w, h: r.h, ...pics.get(r.id) })) }); const links = book.refs.filter(isLink); const loose = book.refs.filter((r) => !isLink(r) && !looksOfRef(book, r.id).length);
   return only([top(c, 'Director\'s vision book'), text('What it should feel like', book.feel), text('Director\'s statement', book.statement),
     ...book.looks.flatMap((l, i) => { const mine = picsOf(book, l); const words = [l.feel, l.light && `Light: ${l.light}`, l.camera && `Camera: ${l.camera}`].filter(Boolean).join('\n'); return [{ kind: 'text', title: l.name || `Look ${i + 1}`, text: words || 'A look with no words yet.' }, l.colors.length > 0 && { kind: 'swatches', colors: l.colors }, mine.length > 0 && show(mine)]; }),
     loose.length > 0 && { ...show(loose), title: 'More references' }, links.length > 0 && { kind: 'list', title: 'Links', rows: links.map((r) => ({ name: r.url, note: '', lines: r.note ? [r.note] : [] })) },

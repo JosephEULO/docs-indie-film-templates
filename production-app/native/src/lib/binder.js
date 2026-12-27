@@ -16,6 +16,7 @@ import { paperPdf } from './pdfPaper.js';
 const pad = (n) => String(n ?? 0).padStart(2, '0');
 /** A name any computer will take, for a file or a folder. */
 export function safeName(v, or = 'Untitled') { const t = String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f<>:"/\\|?*]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+|[. ]+$/g, '').slice(0, 80).trim(); return !t || /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(t) ? or : t; }
+const shorter = (t) => (t.length > 48 ? t.slice(0, 48).replace(/\s+\S*$/, '') : t);
 const phrase = (has, list) => list.filter(([k]) => has[k] > 0).map(([k, one, more]) => many(has[k], one, more)).join(', ');
 
 /**
@@ -31,7 +32,7 @@ export const FOLDERS = [
       if (['logline', 'premise', 'angle'].some((k) => plan[k]?.trim()) || plan.beats.length || plan.genres.length) b.paper('Logline, premise and beats', P.planPaper(b.c, plan, board));
       if (board && plan.people.length) b.paper('Character bible', P.charactersPaper(b.c, plan)); const order = board && P.timelinePaper(b.c, plan); if (order) b.paper('The story in the order it happened', order);
     } },
-  { id: 'script', name: '02_SCRIPT', page: 'story', about: 'The script as a PDF and in every format the Script Editor exports.', what: (h) => (h.scripts ? `${many(h.scripts, 'script')}, ${EXPORTS.length} files each` : h.scenes ? `${many(h.scenes, 'scene')}, ${EXPORTS.length} files` : ''),
+  { id: 'script', name: '02_SCRIPT', page: 'story', about: 'The script as a PDF and in every format the Script Editor exports.', what: (h) => (h.scripts ? `${many(h.scripts, 'script')}, ${EXPORTS.length} files${h.scripts > 1 ? ' each' : ''}` : h.scenes ? `${many(h.scenes, 'scene')}, ${EXPORTS.length} files` : ''),
     async make(b) {
       const docs = (await b.ask(['editor'], '/editor', 'The script'))?.docs ?? []; const used = new Set();
       const all = (doc, opts, title) => { let at = safeName(title, 'Script'); while (used.has(at.toLowerCase())) at = `${at} (2)`; used.add(at.toLowerCase()); const dir = docs.length > 1 ? `${at}/` : '';
@@ -47,8 +48,8 @@ export const FOLDERS = [
     async make(b) {
       const d = await b.ask(['story_dept', 'vision_book'], '/vision', 'The vision book'); const book = d?.book; if (!book || !(book.feel || book.statement || book.looks.length || book.refs.length)) return; const pics = new Map(); let n = 0;
       for (const r of book.refs.filter((x) => !isLink(x))) {
-        n += 1; const uri = (await b.read(`/api/story/${d.item.id}/vision/pictures/${r.id}`, `Picture ${n} in the vision book`))?.picture; const m = /^data:image\/(\w+)[^,]*;base64,(.+)$/.exec(uri ?? ''); if (!m) continue;
-        const bytes = fromBase64(m[2]); const size = jpegSize(bytes); b.put(`Pictures/${pad(n)}${r.note.trim() ? ` ${safeName(r.note.trim().split('\n')[0].slice(0, 50), '')}` : ''}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`, bytes); if (size) pics.set(r.id, { bytes, w: size.w, h: size.h });
+        n += 1; const uri = (await b.read(`/api/story/${d.item.id}/vision/pictures/${r.id}`, `Picture ${n} in the vision book`))?.picture; const m = /^data:image\/(\w+)[^,]*?(;base64)?,(.+)$/s.exec(uri ?? ''); if (!m) continue;
+        const bytes = m[2] ? fromBase64(m[3]) : strToU8(decodeURIComponent(m[3])); const size = jpegSize(bytes); b.put(`Pictures/${pad(n)}${r.note.trim() ? ` ${safeName(shorter(r.note.trim().split('\n')[0]), '')}` : ''}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`, bytes); if (size) pics.set(r.id, { bytes, w: size.w, h: size.h });
       }
       b.paper('Vision book', P.visionPaper(b.c, book, d.scenes, pics));
     } },
@@ -112,7 +113,8 @@ export async function fill({ project, studio, modules, today, footage = [], pick
       bytes: (path, what) => once(path, async () => { const f = await api.getBytes(path); if (String.fromCharCode(...f.slice(0, 5)) !== '%PDF-') throw new Error('The file didn\'t come back as a PDF.'); return f; }, what), async sheet(needs, path, name, what) { const t = needs.every(on) && (await once(at + path, () => api.getFile(at + path), what)); if (t) b.put(name, t.text); },
       set letters(v) { letters = letters || v; },
     };
-    await f.make(b); folders.push({ id: f.id, name: f.name, page: f.page, files });
+    try { await f.make(b); } catch (e) { if (e?.status === 401) throw e; left.push({ what: f.name, why: 'Part of this folder couldn\'t be written. Pack it again, and tell support if it happens twice.', status: 0 }); }
+    folders.push({ id: f.id, name: f.name, page: f.page, files });
   }
   step({ n: list.length, of: list.length, id: '' }); const start = paperPdf(`${project.title}, production binder`, P.startPaper(c, folders, { left, letters, shoot: P.shootLine(project.dates) }));
   return { name: binderName(project.title, today), start: { path: 'START HERE.pdf', data: start.bytes, pages: start.pages }, folders, left };
