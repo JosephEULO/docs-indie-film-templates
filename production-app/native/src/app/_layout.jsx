@@ -25,7 +25,7 @@ function Screens() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.desk } }}>
       <Stack.Protected guard={Boolean(me)} redirectTo="sign-in">
-        <Stack.Screen name="index" /><Stack.Screen name="studio/[id]" /><Stack.Screen name="studio/[id]/story/index" /><Stack.Screen name="studio/[id]/story/[item]" /><Stack.Screen name="project/[id]" />
+        <Stack.Screen name="index" /><Stack.Screen name="studio/[id]" /><Stack.Screen name="studio/[id]/story/index" /><Stack.Screen name="studio/[id]/story/[item]" /><Stack.Screen name="studio/[id]/list" /><Stack.Screen name="profile" /><Stack.Screen name="project/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!me}><Stack.Screen name="sign-in" /></Stack.Protected>
     </Stack>

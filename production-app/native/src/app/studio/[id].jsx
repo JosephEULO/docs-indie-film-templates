@@ -42,7 +42,7 @@ export default function Studio() {
         {(list.data?.studios ?? [{ id, name: studio.name }]).map((x) => <ListRow key={x.id} to={`/studio/${x.id}`} on={x.id === id} replace>{x.name}{x.role === 'admin' ? ` (${x.owner_name})` : ''}</ListRow>)}
         {(apps?.story_dept || apps?.studio_list) && <View style={s.group}><T kind="strong">In this studio</T>
           {apps.story_dept && <Btn small accessibilityRole="link" onPress={() => router.push(`/studio/${id}/story`)}>Story Department</Btn>}
-          {apps.studio_list && <OnTheWeb to={`/studio/${id}/list`} small>What You Got</OnTheWeb>}</View>}
+          {apps.studio_list && <Btn small accessibilityRole="link" onPress={() => router.push(`/studio/${id}/list`)}>What You Got</Btn>}</View>}
         <View style={s.group}><T kind="strong">{me.inviteOnly && !me.canCreateStudios ? 'A studio of your own' : 'New studio'}</T>{me.inviteOnly && !me.canCreateStudios ? <RequestAccess /> : <NewStudio onMade={(n) => { list.reload(); router.replace(`/studio/${n}`); }} />}</View>
       </View>
     ),
@@ -59,13 +59,20 @@ export default function Studio() {
       <ScrollView contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, gap: 18 }}>
         {asAdmin && <T kind="small">You're viewing this studio as Super Admin. What you change here is logged.</T>}
         <View style={s.head}><T kind="title" accessibilityRole="header" style={{ flexShrink: 1 }}>{many}</T>{canEdit && <OnTheWeb to={`/studio/${id}/new`} small main={!chooses}>Set up a new project</OnTheWeb>}</View>
-        {!chooses && apps?.story_dept && <Pressable accessibilityRole="link" onPress={() => router.push(`/studio/${id}/story`)} style={({ hovered }) => [s.door, hovered && { borderColor: c.faint }]}><Icon name="ideas" size={26} color={c.gold} /><View style={{ flex: 1 }}><T kind="strong">Story Department</T><T kind="small">Napkin ideas and scripts, before they're projects</T></View></Pressable>}
+        {me.hasProfile === false && st.data.team.some((t) => t.user_id === me.id) && <Door icon="card" to="/profile" title="Fill in your profile" line="Your roles and gear, once, for every studio you're on" />}
+        {!chooses && apps?.story_dept && <Door icon="ideas" to={`/studio/${id}/story`} title="Story Department" line="Napkin ideas and scripts, before they're projects" />}
+        {!chooses && apps?.studio_list && <Door icon="team" to={`/studio/${id}/list`} title="What You Got" line="Your people, places and gear, for every project" />}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -7 }}>
           {projects.map((x) => <View key={x.id} style={{ width: `${100 / cols}%`, padding: 7 }}><Card p={x} narrow={cols === 2 && width < 700} on={chooses && x.id === pick?.id} press={() => (chooses && x.id !== pick?.id ? (choose(x.id), setTab('project')) : router.push(`/project/${x.id}`))} hint={chooses && x.id !== pick?.id ? 'Shows its details' : 'Opens the project'} /></View>)}
         </View>
       </ScrollView>
     </Workspace>
   );
+}
+
+function Door({ icon, to, title, line }) {
+  const router = useRouter();
+  return <Pressable accessibilityRole="link" onPress={() => router.push(to)} style={({ hovered }) => [s.door, hovered && { borderColor: c.faint }]}><Icon name={icon} size={26} color={c.gold} /><View style={{ flex: 1 }}><T kind="strong">{title}</T><T kind="small">{line}</T></View></Pressable>;
 }
 
 /** A title card for the film, tinted by the phase it's in, with how far along it is underneath. */

@@ -1,7 +1,7 @@
 // The form parts every module shares: a list to pick from, a day, a tick, and a link inside a sentence. Drawn here, not by the phone, so
 // they look and work the same on iPhone, Android and a Mac.
 import { useState } from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { MONTHS, stepMonth, todayIs, weeksOf } from '../lib/dates';
 import { day } from '../lib/schedule';
 import { c, f } from '../theme';
@@ -44,7 +44,7 @@ export function Pick({ label, value, options, onChange, disabled, empty = 'Pick 
       <Box label={label} shown={options.find(([v]) => v === value)?.[1]} empty={empty} disabled={disabled} onPress={() => setOpen(true)} style={style} />
       {open && (
         <Pop title={label} onClose={close}>
-          {long && <TextInput autoFocus accessibilityLabel={`Find in ${label}`} placeholder="Find" placeholderTextColor={c.faint} value={q} onChangeText={setQ} onSubmitEditing={() => { if (found.length === 1) { onChange(found[0][0]); close(); } }} style={s.find} />}
+          {long && <TextInput autoFocus={Platform.OS === 'web'} accessibilityLabel={`Find in ${label}`} placeholder="Find" placeholderTextColor={c.faint} value={q} onChangeText={setQ} onSubmitEditing={() => { if (found.length === 1) { onChange(found[0][0]); close(); } }} style={s.find} />}
           <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 6 }}>
             {found.map(([v, l]) => <Pressable key={v} accessibilityRole="radio" aria-checked={v === value} accessibilityState={{ checked: v === value }} onPress={() => { onChange(v); close(); }} style={({ hovered }) => [s.row, (hovered || v === value) && { backgroundColor: v === value ? c.goldWash : c.raised }]}><Text style={[s.boxText, v === value && { color: c.gold, fontFamily: f.bold }]}>{l}</Text></Pressable>)}
             {!found.length && <T kind="small" style={{ padding: 10 }}>Nothing matches "{q}".</T>}
@@ -64,7 +64,7 @@ export function DayField({ label, value, onChange, disabled, style }) {
       <Box label={label} shown={day(value)} empty="Pick a day" disabled={disabled} onPress={open} style={style} />
       {at && (
         <Pop title={label} onClose={() => setAt(null)}>
-          <View style={{ padding: 12, gap: 4 }}>
+          <ScrollView style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 12, gap: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>{move(-1, 'Month before')}<Text accessibilityLiveRegion="polite" style={s.month}>{MONTHS[at[1]]} {at[0]}</Text>{move(1, 'Month after', true)}</View>
             <View style={{ flexDirection: 'row' }}>{['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((x, i) => <Text key={i} accessible={false} style={s.week}>{x}</Text>)}</View>
             {weeksOf(...at).map((w, i) => (
@@ -74,7 +74,7 @@ export function DayField({ label, value, onChange, disabled, style }) {
                 </Pressable>) : <View key={n} style={s.day} />))}</View>
             ))}
             {value !== now && <Btn small quiet onPress={() => { onChange(now); setAt(null); }}>Today</Btn>}
-          </View>
+          </ScrollView>
         </Pop>
       )}
     </>
@@ -91,11 +91,11 @@ export function Check({ label, on, onChange, disabled }) {
 const s = StyleSheet.create({
   label: { fontFamily: f.mid, fontSize: 12.5, color: c.muted, marginBottom: 5 },
   box: { minHeight: 44, borderRadius: 5, borderWidth: 1, borderColor: c.line, backgroundColor: c.desk, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  boxText: { fontFamily: f.body, fontSize: 15, color: c.fg, flex: 1 },
+  boxText: { fontFamily: f.body, fontSize: 16, color: c.fg, flex: 1 },
   over: { flex: 1, backgroundColor: 'rgba(0,0,0,.6)', alignItems: 'center', justifyContent: 'center', padding: 20 },
   pop: { width: '100%', maxWidth: 360, maxHeight: '86%', borderRadius: 8, borderWidth: 1, borderColor: c.line, backgroundColor: c.head, overflow: 'hidden' },
   popHead: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46, paddingHorizontal: 14, borderBottomWidth: 1, borderBottomColor: c.line },
-  find: { height: 44, margin: 10, marginBottom: 4, borderRadius: 5, borderWidth: 1, borderColor: c.line, backgroundColor: c.desk, color: c.fg, paddingHorizontal: 12, fontFamily: f.body, fontSize: 16 },
+  find: { height: 44, flexShrink: 0, margin: 10, marginBottom: 4, borderRadius: 5, borderWidth: 1, borderColor: c.line, backgroundColor: c.desk, color: c.fg, paddingHorizontal: 12, fontFamily: f.body, fontSize: 16 },
   row: { minHeight: 42, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, borderRadius: 4 },
   step: { width: 44, height: 40, alignItems: 'center', justifyContent: 'center' }, month: { flex: 1, textAlign: 'center', fontFamily: f.bold, fontSize: 15, color: c.fg },
   week: { flex: 1, textAlign: 'center', fontFamily: f.mid, fontSize: 12, color: c.faint }, day: { flex: 1, height: 42, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },

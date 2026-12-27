@@ -132,7 +132,7 @@ function Steps({ setup, canEdit, busy, save }) {
               <Pressable accessibilityRole="button" accessibilityLabel={`Step ${i + 1}, ${name}, ${said}`} accessibilityState={{ expanded: isOpen }} aria-expanded={isOpen} onPress={() => setPicked(isOpen ? '' : x.id)} style={s.head}>
                 <T kind="h2" style={{ fontSize: 18, flexShrink: 1 }}>{name}</T><Text style={[s.said, said === 'Next' && { color: c.gold, fontFamily: f.bold }, said === 'Waiting' && { color: c.fg }]}>{said}</Text>
               </Pressable>
-              {x.id === 'llc' && noticeDue(setup) && <T color="#f2b66a" style={{ marginTop: 4 }}>Run the newspaper notice and file its certificate by {day(noticeDue(setup))}, 120 days from the date you entered. Open this step to tick it off.</T>}
+              {x.id === 'llc' && noticeDue(setup) && <T color="#f2b66a" style={{ marginTop: 4 }}>Run the newspaper notice and file its certificate by {day(noticeDue(setup))}, 120 days from the date you entered. {isOpen ? 'Tick it off below once it\'s filed.' : 'Open this step to tick it off.'}</T>}
               {isOpen && (
                 <View style={{ gap: 12, paddingTop: 6 }}>
                   <Guide id={x.id} setup={setup} existing={existing} />
@@ -191,6 +191,6 @@ const s = StyleSheet.create({
   kind: { flexGrow: 1, flexBasis: 240, flexDirection: 'row', gap: 12, padding: 14, borderWidth: 1, borderColor: c.line, borderRadius: 6 },
   radio: { width: 20, height: 20, borderRadius: 10, borderWidth: 1.5, borderColor: c.faint, alignItems: 'center', justifyContent: 'center' }, dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: c.gold },
   num: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: c.line, alignItems: 'center', justifyContent: 'center', marginVertical: 6 }, numText: { fontFamily: f.display, fontSize: 15, color: c.muted },
-  head: { minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12 }, said: { fontFamily: f.mid, fontSize: 13, color: c.muted },
+  head: { minHeight: 44, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', columnGap: 12 }, said: { fontFamily: f.mid, fontSize: 13, color: c.muted },
   guide: { gap: 8 }, bullet: { width: 5, height: 5, borderRadius: 3, backgroundColor: c.faint, marginTop: 8 },
 });

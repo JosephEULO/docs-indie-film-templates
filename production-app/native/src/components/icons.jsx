@@ -14,6 +14,7 @@ const SHAPES = {
   ideas: [<Path key="a" d="M4 4.5h11v11H4z" />, <Path key="b" d="M8.5 15.5v4H20v-11h-5M4 10h11M9.5 4.5v11" />],
   guide: [<Path key="a" d="M4 5h16v11.5h-8L7.5 20v-3.5H4z" />, <Path key="b" d="M8 9h8M8 12.5h5" />],
   mic: [<Rect key="a" x="9" y="3" width="6" height="11" rx="3" />, <Path key="b" d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />],
+  card: [<Rect key="a" x="3.5" y="5.5" width="17" height="13" rx="1.5" />, <Circle key="b" cx="8.5" cy="10.6" r="1.9" />, <Path key="c" d="M5.8 15.6c.3-1.6 1.3-2.4 2.7-2.4s2.4.8 2.7 2.4M14 10h4M14 13.5h4" />],
   back: [<Path key="a" d="M14.5 5.5 8 12l6.5 6.5" />],
   close: [<Path key="a" d="m6 6 12 12M18 6 6 18" />],
   done: [<Path key="a" d="m5 12.5 4.5 4.5L19 7" />],

@@ -1,6 +1,6 @@
 // The frame every signed-in screen sits in. On a Mac: a panel each side of the work, the schedule under it, and the pages along the
 // bottom. On anything smaller the panels fold away behind the same toolbar buttons and slide over the work; the pages stay put.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { docks, startOpen } from '../lib/layout';
@@ -10,6 +10,7 @@ import { c, f, gap } from '../theme';
 import { Icon } from './icons';
 import { Avatar, Btn, OnTheWeb, T } from './ui';
 
+/** A `right` panel opens by itself when something new is put in it (`now`), and hears when it's closed (`onClose`). */
 /** `beside` names the panel this screen keeps next to the work when there's room for one. A panel with `fill` does its own scrolling. */
 export default function Workspace({ title, under, back, left, right, beside = 'left', schedule, bar, children }) {
   const { me } = useSession(); const { layout, height, insets } = useLayout(); const router = useRouter();
@@ -17,12 +18,17 @@ export default function Workspace({ title, under, back, left, right, beside = 'l
   const [mine, setMine] = useState({});
   const open = { ...startOpen(layout, height, beside), ...mine[layout] };
   const small = layout === 'compact' || layout === 'wide' || layout === 'short';
-  const flip = (k) => setMine((m) => {
+  const now = right?.now;
+  useEffect(() => { if (now) setMine((m) => ({ ...m, [layout]: { ...m[layout], ...(docks(layout, 'right', beside) ? {} : { left: false, account: false }), right: true } })); }, [now]);   // eslint-disable-line react-hooks/exhaustive-deps
+  const flip = (k) => {
+    if (k === 'right' && open.right) right?.onClose?.();
+    setMine((m) => {
     const next = { ...m[layout], [k]: !open[k] };
     // Panels that slide over the work open one at a time.
     if (next[k]) for (const o of ['left', 'right', 'account']) if (o !== k && !(docks(layout, o, beside) && docks(layout, k, beside))) { if (!docks(layout, o, beside)) next[o] = false; }
     return { ...m, [layout]: next };
-  });
+    });
+  };
   const tool = (k, icon, label, short) => (
     <Pressable key={k} accessibilityRole="button" accessibilityLabel={`${open[k] ? 'Hide' : 'Show'} ${label}`} accessibilityState={{ expanded: Boolean(open[k]) }} onPress={() => flip(k)} style={({ hovered }) => [s.tool, (open[k] || hovered) && { backgroundColor: c.raised }]}>
       <Icon name={icon} size={18} color={open[k] ? c.gold : c.muted} />{(!small || short) && <Text style={[s.toolText, open[k] && { color: c.fg }]}>{small ? short : label}</Text>}
@@ -81,10 +87,11 @@ function Panel({ title, children, onClose, style, fill }) {
 }
 
 function Account() {
-  const { me, signOut } = useSession();
+  const { me, signOut } = useSession(); const router = useRouter();
   return (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Avatar name={me.name} size={40} /><View style={{ flex: 1 }}><T kind="strong">{me.name}</T><T kind="small" numberOfLines={1}>{me.email}</T></View></View>
+      {typeof me.hasProfile === 'boolean' && <Btn small accessibilityRole="link" onPress={() => router.push('/profile')}>Your profile</Btn>}
       <OnTheWeb to="/work" small>My work</OnTheWeb>
       {me.role === 'super_admin' && <OnTheWeb to="/admin" small>Super Admin</OnTheWeb>}
       <Btn small onPress={() => Linking.openURL('mailto:support@theindiefilmcollective.org')}>Contact us</Btn>

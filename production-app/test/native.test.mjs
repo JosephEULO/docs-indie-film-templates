@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { pickLayout, startOpen, docks } from '../native/src/lib/layout.js';
 import { scheduleOf, day, span } from '../native/src/lib/schedule.js';
 import { openScreens, SCREENS, ABOUT } from '../native/src/lib/screens.js';
+import { callTo, draftOf, foldersOf as gotFolders, fromThem, sourceLine, studioBar } from '../native/src/lib/youGot.js';
 import { stepMonth, todayIs, weeksOf } from '../native/src/lib/dates.js';
 import { PAGES } from '../web/src/lib/pages.js';
 import { blankOf, foldersOf, joinWords, makeSaver, nameOf } from '../native/src/lib/story.js';
@@ -76,4 +77,12 @@ test('a month is laid out in weeks from Sunday, and days stay plain text', () =>
   const w = weeksOf(2027, 1); assert.equal(w.length, 5); assert.deepEqual(w[0], [null, '2027-02-01', '2027-02-02', '2027-02-03', '2027-02-04', '2027-02-05', '2027-02-06']);
   assert.equal(weeksOf(2028, 1).flat().filter(Boolean).length, 29); assert.ok(weeksOf(2026, 11).every((x) => x.length === 7));
   assert.deepEqual(stepMonth([2026, 11], 1), [2027, 0]); assert.deepEqual(stepMonth([2027, 0], -1), [2026, 11]); assert.equal(todayIs(new Date(2026, 11, 27, 23, 59)), '2026-12-27');
+});
+test('What You Got opens a card with their own words, and says plainly what came from somewhere else', () => {
+  assert.deepEqual(draftOf('gear', null).count, '1'); assert.equal(draftOf('gear', { name: 'FX6', count: 2, owner: 'x' }).count, '2');
+  const card = { name: 'Dana', email: 'd@x.co', phone: '555 0100', roles: ['Gaffer'], notes: 'hi', typed: { roles: [], phone: '', imdb: '', available: '' } };
+  assert.deepEqual([draftOf('person', card).phone, draftOf('person', card).roles, draftOf('person', card).notes, fromThem(card, 'phone'), fromThem(card, 'imdb')], ['', [], 'hi', '555 0100 (from them)', undefined]);
+  assert.equal(sourceLine({ source: 'rent', from: 'Lens House' }), 'Rented from Lens House'); assert.equal(sourceLine({ source: 'own' }), ''); assert.equal(callTo('+1 (555) 010-0100'), 'tel:+15550100100');
+  const to = studioBar('s1', { story: true, list: true }); assert.deepEqual(['story', 'prep', 'shoot'].map(to), ['/studio/s1/story', '/studio/s1/list', null]); assert.equal(studioBar('s1', { story: true, list: false })('prep'), null);
+  assert.deepEqual(gotFolders({ people: [1], places: [], gear: [], away: [] }).map((x) => x.id), ['person', 'place', 'gear']);
 });

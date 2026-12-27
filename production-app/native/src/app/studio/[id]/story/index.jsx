@@ -6,6 +6,7 @@ import { get, patch, post, PREVIEW } from '../../../../lib/api';
 import { useAction, useLayout, useLoad } from '../../../../lib/hooks';
 import { pickScript, readScript } from '../../../../lib/pickScript';
 import { blankOf, dayOf, foldersOf, nameOf } from '../../../../lib/story';
+import { studioBar } from '../../../../lib/youGot';
 import { c, f } from '../../../../theme';
 import { paper, useHand } from '../../../../components/Idea';
 import { Btn, ErrorNote, Loading, T } from '../../../../components/ui';
@@ -66,7 +67,7 @@ export default function Shelf() {
   );
   return (
     <Workspace title="Story Department" under={studio.name} back={{ ...back, label: `Back to ${studio.name}` }} left={beside ? { label: 'Folders', body: <View>{rows}</View> } : null}
-      bar={pagesOn ? (x) => <PageBar current="story" to={(p) => (p === 'story' ? `/studio/${id}/story` : null)} {...x} /> : null}>
+      bar={pagesOn ? (x) => <PageBar current="story" to={studioBar(id, { story: true, list: s.data.listOn })} {...x} /> : null}>
       {!beside && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 16, paddingTop: 6 }}>{rows}</ScrollView>}
       <View style={{ flex: 1 }} onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
         {cols > 0 && <FlatList key={`${shown}-${cols}`} data={cards} numColumns={cols} keyExtractor={(i) => i.id} renderItem={card} ListHeaderComponent={top} columnWrapperStyle={cols > 1 ? { gap: 14 } : undefined} contentContainerStyle={{ padding: pad, paddingBottom: 40, gap: 14 }} />}
