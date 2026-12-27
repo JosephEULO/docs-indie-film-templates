@@ -27,17 +27,48 @@ export default function Studios({ me, studioId }) {
         </div>
       )}
       {current ? <StudioView key={current} id={current} me={me} onChanged={list.reload} /> : <FirstStudio me={me} onMade={(id) => { list.reload(); go(`/studio/${id}`); }} />}
-      {current && <NewStudio me={me} onMade={(id) => { list.reload(); go(`/studio/${id}`); }} />}
+      {current && (me.inviteOnly && !me.canCreateStudios ? <RequestAccess me={me} compact /> : <NewStudio me={me} onMade={(id) => { list.reload(); go(`/studio/${id}`); }} />)}
     </main>
   );
 }
 
 function FirstStudio({ me, onMade }) {
+  if (me.inviteOnly && !me.canCreateStudios) return <RequestAccess me={me} />;
   return (
     <div className="stack" style={{ maxWidth: 560 }}>
       <div><p className="eyebrow">Welcome, {me.name}</p><h1>Start your first studio</h1>
         <p className="muted" style={{ marginTop: 8 }}>A studio holds your projects. Only you and the teammates you add can see it.</p></div>
       <NewStudio me={me} onMade={onMade} open />
+    </div>
+  );
+}
+
+/** Invite only: the page for someone who is signed in but hasn't been let in. `compact`: the line under a studio they're a teammate in. */
+function RequestAccess({ me, compact }) {
+  const [askedAt, setAskedAt] = useState(me.accessRequestedAt);
+  const [note, setNote] = useState('');
+  const [show, setShow] = useState(!compact);
+  const a = useAction();
+  const send = (e) => { e.preventDefault(); a.run(async () => { const r = await post('/api/access/request', { note }); if (r.open) window.location.reload(); else setAskedAt(r.requestedAt); }); };
+  const form = askedAt
+    ? <p className="note" role="status">We have your request. You'll be able to start a studio here once you're invited.</p>
+    : (
+      <form className="panel panel-b" onSubmit={send}>
+        <h3>Request access</h3>
+        <div className="field"><label htmlFor="ra">What would you like to make? (optional)</label><textarea id="ra" rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></div>
+        <div className="row"><button className="btn gold" disabled={a.busy}>{a.busy ? 'Sending…' : 'Request access'}</button>{compact && <button className="btn ghost" type="button" onClick={() => setShow(false)}>Cancel</button>}</div>
+        <ErrorNote error={a.error} />
+      </form>
+    );
+  if (compact) {
+    return <div style={{ marginTop: 28, maxWidth: 560 }}>{show || askedAt ? form : <button className="btn ghost sm" type="button" onClick={() => setShow(true)}>Request a studio of your own</button>}</div>;
+  }
+  return (
+    <div className="stack" style={{ maxWidth: 560 }}>
+      <div><p className="eyebrow">Welcome, {me.name}</p><h1>Access is by invitation right now</h1>
+        <p className="muted" style={{ marginTop: 8 }}>Starting a studio isn't open to everyone yet.</p></div>
+      {form}
+      <p className="muted">On a project as cast or crew? Open the link in your invite, or find it under <a href="#/work">My work</a>. If your access changed recently, sign out and back in.</p>
     </div>
   );
 }

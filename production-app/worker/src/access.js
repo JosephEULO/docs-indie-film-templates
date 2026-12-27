@@ -10,7 +10,8 @@ export function requireUser(actor) {
   return actor;
 }
 
-/** Members can create studios. Non-members can once they have paid access (or a Super Admin granted it). */
+/** The rule while Invite only is off (modules/entry.js decides while it is on): members can create studios.
+ * Non-members can once they have paid access (or a Super Admin granted it). */
 export function canCreateStudios(actor) {
   if (!actor) return false;
   if (actor.role === 'super_admin' || actor.source === 'community') return true;

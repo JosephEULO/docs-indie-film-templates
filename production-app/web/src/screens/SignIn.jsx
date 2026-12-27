@@ -38,7 +38,7 @@ export default function SignIn({ config, onSignedIn, invite }) {
           <div className="slate">
             <div><div className="k">Studios</div><div className="v">Private</div></div>
             <div><div className="k">Agreements</div><div className="v">Word for word</div></div>
-            <div><div className="k">Members</div><div className="v">Included</div></div>
+            {config.inviteOnly ? <div><div className="k">Access</div><div className="v">By invitation</div></div> : <div><div className="k">Members</div><div className="v">Included</div></div>}
           </div>
         </div>
         <div>
@@ -94,7 +94,7 @@ function MemberPath({ config, onSignedIn }) {
   const facebook = providerStart(base, 'facebook', window.location.origin);
   return (
     <>
-      <CodeForm title="Sign in with your Collective account" intro="Same email and sign-in as the Collective site. Members get studios free."
+      <CodeForm title="Sign in with your Collective account" intro={config.inviteOnly ? 'Same email and sign-in as the Collective site. Starting a studio is by invitation right now; you can request access once you sign in.' : 'Same email and sign-in as the Collective site. Members get studios free.'}
         sendCode={(email) => community(base, '/auth/email/start', { email }).then(() => ({}))}
         verify={async (email, code) => {
           const data = await community(base, '/auth/email/verify', { email, code });
@@ -117,11 +117,11 @@ function GuestPath({ config, onSignedIn, invite }) {
   return (
     <>
       <CodeForm title={invite ? 'Sign in to see your invite' : 'Sign in with your email'}
-        intro={invite ? 'Use the email address your invite was sent to.' : 'Invited cast and crew sign in here. Non-members can start their own studio with paid access.'}
+        intro={invite ? 'Use the email address your invite was sent to.' : config.inviteOnly ? 'Invited cast, crew and teammates sign in here. Starting a studio is by invitation right now.' : 'Invited cast and crew sign in here. Non-members can start their own studio with paid access.'}
         sendCode={(email) => post('/api/auth/email/start', { email })}
         verify={async (email, code) => { const r = await post('/api/auth/email/verify', { email, code }); await onSignedIn(r.token); }}
         devHint=" (shown only on a test copy of the app)" />
-      {!invite && <p className="note">{config.paidAccess ? 'Studios for non-members are a paid plan.' : 'Studios for non-members are a paid plan. Checkout is switched off for now; a Super Admin can give access.'}</p>}
+      {!invite && !config.inviteOnly && <p className="note">{config.paidAccess ? 'Studios for non-members are a paid plan.' : 'Studios for non-members are a paid plan. Checkout is switched off for now; a Super Admin can give access.'}</p>}
     </>
   );
 }

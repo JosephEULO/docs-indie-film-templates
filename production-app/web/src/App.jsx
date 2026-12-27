@@ -59,7 +59,7 @@ export default function App() {
   else if (seg[0] === 'invite') page = <InvitePage token={seg[1]} me={me} onSignOut={signOut} />;
   else if (seg[0] === 'work' && seg[1]) page = <WorkPage id={seg[1]} />;
   else if (seg[0] === 'work') page = <WorkList />;
-  else if (seg[0] === 'admin') page = <Admin me={me} />;
+  else if (seg[0] === 'admin') page = <Admin me={me} onAccessChange={loadMe} />;
   else if (seg[0] === 'studio' && seg[2] === 'new') page = <Wizard studioId={seg[1]} />;
   else if (seg[0] === 'project') page = <Project id={seg[1]} tab={seg[2] || 'cast'} sub={seg[3]} me={me} />;
   else page = <Studios me={me} studioId={seg[0] === 'studio' ? seg[1] : null} />;
@@ -75,7 +75,7 @@ function TopBar({ me, onSignOut, plain }) {
         <span className="spacer" />
         {me && !plain && <>
           <a className="btn ghost sm" href="#/work">My work</a>
-          {me.role === 'super_admin' && <a className="btn ghost sm" href="#/admin">Super Admin</a>}
+          {me.role === 'super_admin' && <a className="btn ghost sm" href="#/admin">Super Admin{me.accessWaiting > 0 ? ` (${me.accessWaiting})` : ''}</a>}
           <span className="select" title={me.email}><Avatar name={me.name} size="sm" /> <span>{me.name}</span>{me.source === 'community' && <span className="tag member">Member</span>}</span>
           <button className="btn ghost sm" type="button" onClick={onSignOut}>Sign out</button>
         </>}
