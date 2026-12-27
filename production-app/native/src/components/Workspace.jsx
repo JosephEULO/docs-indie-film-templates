@@ -11,12 +11,13 @@ import { Icon } from './icons';
 import { Avatar, Btn, OnTheWeb, T } from './ui';
 
 /** A `right` panel opens by itself when something new is put in it (`now`), and hears when it's closed (`onClose`). */
+/** `putAway` starts the schedule closed, on a screen that has a timeline of its own. */
 /** `beside` names the panel this screen keeps next to the work when there's room for one. A panel with `fill` does its own scrolling. */
-export default function Workspace({ title, under, back, left, right, beside = 'left', schedule, bar, children }) {
+export default function Workspace({ title, under, back, left, right, beside = 'left', schedule, putAway, bar, children }) {
   const { me } = useSession(); const { layout, height, insets } = useLayout(); const router = useRouter(); const typing = useKeyboardUp();
   // What the person opened or closed by hand is remembered for each layout, so unfolding a phone doesn't undo it.
   const [mine, setMine] = useState({});
-  const open = { ...startOpen(layout, height, beside), ...mine[layout] };
+  const start = startOpen(layout, height, beside); const open = { ...start, schedule: start.schedule && !putAway, ...mine[layout] };
   const small = layout === 'compact' || layout === 'wide' || layout === 'short';
   const now = right?.now; const had = useRef(null);
   useEffect(() => { if (now) setMine((m) => ({ ...m, [layout]: { ...m[layout], ...(docks(layout, 'right', beside) ? {} : { left: false, account: false }), right: true } })); }, [now, layout]);   // eslint-disable-line react-hooks/exhaustive-deps

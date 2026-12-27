@@ -12,18 +12,20 @@ export const PARK = '~parked';
 const web = Platform.OS === 'web';
 
 /**
- * Picks a card up and follows it. `grab(card)` is called as a card is touched and `arm()` once it's been held. `move` is told how far
- * it's gone and says where it would land; `drop` gets the last answer. Near an edge, `edge` scrolls the board along.
+ * Picks a card up and follows it. `hold(card)` goes on each card, so it's known which one was touched and whether it's been held.
+ * `begin` hears which card, `move` how far it's gone, and `drop` whether it was let go or taken away. Near an edge, `edge` scrolls.
  */
 function useDrag({ on, begin, move, drop, edge, setHeld }) {
   const f0 = useRef({}); f0.current = { on, begin, move, drop, edge, setHeld }; const st = useRef({ card: null, armed: false, going: false, ended: 0 }).current; const spot = useRef(null); const timer = useRef(null);
   const pan = useMemo(() => {
+    // Once the board takes over, the distance starts again from nothing, so what was already covered is kept in `first`.
+    const follow = (g) => { st.g = { dx: st.first.dx + g.dx, dy: st.first.dy + g.dy, x: g.moveX, y: g.moveY }; f0.current.move(st.g); };
     const stop = (land) => { clearInterval(timer.current); if (!st.going) return; st.going = false; st.armed = false; st.card = null; st.ended = Date.now(); f0.current.setHeld(false); f0.current.drop(land); };
     return PanResponder.create({
-      onMoveShouldSetPanResponderCapture: (e, g) => { if (!f0.current.on || !st.card) return false; return String(e.nativeEvent.type ?? '').startsWith('mouse') ? Math.abs(g.dx) + Math.abs(g.dy) > 5 : st.armed; },
-      onPanResponderGrant: () => { st.going = true; f0.current.begin(st.card); timer.current = setInterval(() => f0.current.edge?.(st.g), 30); },
-      onPanResponderMove: (_e, g) => { st.g = { dx: g.dx, dy: g.dy, x: g.moveX, y: g.moveY }; f0.current.move(st.g); },
-      onPanResponderRelease: () => stop(true), onPanResponderTerminate: () => stop(false), onPanResponderTerminationRequest: () => false, onShouldBlockNativeResponder: () => true,
+      onMoveShouldSetPanResponderCapture: (e, g) => { if (!f0.current.on || !st.card) return false; st.first = { dx: g.dx, dy: g.dy }; return String(e.nativeEvent.type ?? '').startsWith('mouse') ? Math.abs(g.dx) + Math.abs(g.dy) > 5 : st.armed; },
+      onPanResponderGrant: (_e, g) => { st.going = true; f0.current.begin(st.card); follow(g); timer.current = setInterval(() => f0.current.edge?.(st.g), 30); },
+      onPanResponderMove: (_e, g) => follow(g),
+      onPanResponderRelease: (_e, g) => { follow(g); stop(true); }, onPanResponderTerminate: () => stop(false), onPanResponderTerminationRequest: () => false, onShouldBlockNativeResponder: () => true,
     });
   }, [st]);
   useEffect(() => {
@@ -45,12 +47,12 @@ function Card({ b, beats, name, first, on, held, ghost, style, tall = 3, ...p })
   const blank = !stack && !x.text.trim(); const who = stack ? [] : b.now.people.filter((y) => x.who?.includes(y.id));
   const words = stack ? name || 'A sequence' : wordsOf(x);
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`${stack ? `Sequence, ${words}, ${more(beats.length)}` : `Beat ${first}, ${words}`}${home ? `, ${storyName(b.now.stories, home)}` : ''}${bad ? ', something doesn\'t add up' : ''}`} accessibilityState={{ selected: Boolean(on) }} aria-current={on ? 'true' : undefined} {...p}
+    <Pressable accessibilityRole="button" accessibilityLabel={`${stack ? `Sequence, ${words}, ${more(beats.length)}` : `${first ? `Beat ${first}` : 'Parked beat'}, ${words}`}${home ? `, ${storyName(b.now.stories, home)}` : ''}${bad ? ', something doesn\'t add up' : ''}`} accessibilityState={{ selected: Boolean(on) }} aria-current={on ? 'true' : undefined} {...p}
       style={[s.card, blank && s.blank, on && s.on, held && { opacity: 0.35 }, ghost && s.ghost, web && { cursor: b.canEdit ? 'grab' : 'pointer', userSelect: 'none' }, style]}>
       {stack && !ghost && <><View pointerEvents="none" style={[s.under, { bottom: -4, left: 5, right: 5 }]} /><View pointerEvents="none" style={[s.under, { bottom: -7, left: 10, right: 10, opacity: 0.5 }]} /></>}
       <View style={[s.edge, { backgroundColor: tint }]} />
       <View style={s.cardIn}>
-        <Text numberOfLines={tall} maxFontSizeMultiplier={1.25} style={[s.words, stack && { fontFamily: f.bold }, blank && { color: c.muted }]}>{words}</Text>
+        <View style={{ flex: 1, overflow: 'hidden' }}><Text numberOfLines={tall} maxFontSizeMultiplier={1.25} style={[s.words, stack && { fontFamily: f.bold }, blank && { color: c.muted }]}>{words}</Text></View>
         <View style={s.foot}>
           <Text maxFontSizeMultiplier={1.25} style={[s.num, blank && { color: c.muted }]}>{first}{stack && beats.length > 1 ? ` to ${first + beats.length - 1}` : ''}</Text>
           <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'flex-end', gap: 3, overflow: 'hidden' }}>
@@ -185,7 +187,7 @@ const s = StyleSheet.create({
   under: { position: 'absolute', height: 8, borderBottomLeftRadius: 4, borderBottomRightRadius: 4, backgroundColor: '#cfc7b2', zIndex: -1 },
   edge: { width: 6, borderTopLeftRadius: 4, borderBottomLeftRadius: 4 },
   cardIn: { flex: 1, minWidth: 0, paddingHorizontal: 9, paddingTop: 8, paddingBottom: 6 },
-  words: { flex: 1, fontFamily: f.mid, fontSize: 13.5, lineHeight: 18, color: paper.ink },
+  words: { fontFamily: f.mid, fontSize: 13.5, lineHeight: 18, color: paper.ink },
   foot: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 22 },
   num: { fontFamily: f.display, fontSize: 15, color: paper.soft },
   dot: { width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' }, dotText: { fontFamily: f.bold, fontSize: 11, color: '#fff' },

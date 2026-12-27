@@ -42,7 +42,7 @@ export default function Board({ p, sel, pick, onPlan }) {
       {canEdit && <T kind="small" accessibilityLiveRegion="polite" style={{ minWidth: 44 }}>{clash ? 'Not saved' : savedWord(p)}</T>}
     </View>
   );
-  const order = n > 1 ? <Choice label="Which order" value={b.order} onChange={(x) => look({ order: x })} options={[['seen', phone ? 'On screen' : 'As we see it'], ['happened', phone ? 'As it happened' : 'As it happened']]} /> : null;
+  const order = n > 1 ? <Choice wrap label="Which order" value={b.order} onChange={(x) => look({ order: x })} options={[['seen', 'As we see it'], ['happened', 'As it happened']]} /> : null;
   const which = series ? <Pick bare label="Which part of the series" value={b.ep ?? 0} onChange={(x) => { look({ ep: x || null }); pick(null); }} options={[[0, 'The whole season'], ...Array.from({ length: now.episodes }, (_, i) => [i + 1, `Episode ${i + 1}`])]} style={{ marginTop: 0, width: 190 }} /> : null;
   const notes = (
     <>
@@ -52,14 +52,14 @@ export default function Board({ p, sel, pick, onPlan }) {
       {crowded && <View style={s.note}><T kind="small" style={{ flexShrink: 1 }}>At this length there's usually time for {fits(fit)}. You have {now.stories.length}. Park what can wait, or keep them if it works.</T><Btn small onPress={() => look({ kept: true })}>Keep them</Btn></View>}
     </>
   );
-  const facts = <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}><T kind="small" style={{ flexGrow: 1, flexShrink: 1 }}>{say}{b.order === 'happened' ? '. Moving a card here changes what happened first, not the script' : ''}</T>{which}{order}</View>;
+  const add = canEdit && now.stories.length < 8 ? <Btn small onPress={() => { const r = addStory(now); b.act(r.change, 'adding the story'); pick({ id: r.id, kind: 'story', fresh: true }); }}>{now.stories.length ? `Add a ${LETTERS[now.stories.length]} story` : 'Make this the A story'}</Btn> : null;
+  const facts = <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}><T kind="small" style={{ flexGrow: 1, flexShrink: 1 }}>{say}{b.order === 'happened' ? '. Moving a card here changes what happened first, not the script' : ''}</T>{!phone && add}{which}{order}</View>;
   const start = (
     <View style={{ gap: 10, alignItems: 'flex-start', maxWidth: 540 }}>
       <T kind="title" accessibilityRole="header">{b.ep ? `Episode ${b.ep}` : 'Story board'}</T><T>Each beat is a card. Give each story its own row and you can see where one goes quiet and where they cross.</T>
       {canEdit && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Btn main onPress={first}>Write the first beat</Btn>{onPlan && none && <Btn onPress={onPlan}>Start with the logline</Btn>}{!now.people.length && <Btn onPress={() => look({ view: 'people' })}>Start with a character</Btn>}</View>}
     </View>
   );
-  const story = canEdit && now.stories.length < 8 ? <Btn small onPress={() => { const r = addStory(now); b.act(r.change, 'adding the story'); pick({ id: r.id, kind: 'story', fresh: true }); }}>{now.stories.length ? `Add a ${LETTERS[now.stories.length]} story` : 'Make this the A story'}</Btn> : null;
 
   if (view === 'people') return <View style={{ flex: 1 }}>{top}<Characters b={b} onBeat={(id) => { look({ view: 'board' }); pick({ id }); }} /></View>;
   if (!n && !b.parked.length) return <View style={{ flex: 1 }}>{top}<ScrollView contentContainerStyle={{ padding: pad, gap: 14 }}>{which}{notes}{start}</ScrollView></View>;
@@ -72,7 +72,7 @@ export default function Board({ p, sel, pick, onPlan }) {
         <View style={{ paddingHorizontal: pad, paddingBottom: 6 }}><Timeline thin b={b} sel={sel} pick={pick} /></View>
         <List b={b} sel={sel} pick={pick} row={at}
           head={<View style={{ gap: 10, paddingTop: 4 }}>{facts}{notes}{chips.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -pad }} contentContainerStyle={{ paddingHorizontal: pad, gap: 6 }}>{chips.map(([v, l]) => <Pressable key={v} accessibilityRole="radio" aria-checked={v === at} accessibilityState={{ checked: v === at }} onPress={() => setRow(v)} style={[s.chip, v === at && { backgroundColor: c.goldWash, borderColor: c.gold }]}><Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[s.tabText, v === at && { color: c.gold }]}>{l}</Text></Pressable>)}</ScrollView>}</View>}
-          foot={canEdit && at !== PARK ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Btn small onPress={() => { const last = b.beats.filter((x) => !at || x.in?.includes(at)).at(-1); const r = addBeat(now, { after: last?.id ?? '', row: at || undefined, ep: b.ep }); b.act(r.change, 'adding the beat'); pick({ id: r.id, fresh: true }); }}>Add a beat</Btn>{story}{at && at !== PARK ? <Btn small onPress={() => pick({ id: at, kind: 'story' })}>About this story</Btn> : null}</View> : null} />
+          foot={canEdit && at !== PARK ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Btn small onPress={() => { const last = b.beats.filter((x) => !at || x.in?.includes(at)).at(-1); const r = addBeat(now, { after: last?.id ?? '', row: at || undefined, ep: b.ep }); b.act(r.change, 'adding the beat'); pick({ id: r.id, fresh: true }); }}>Add a beat</Btn>{add}{at && at !== PARK ? <Btn small onPress={() => pick({ id: at, kind: 'story' })}>About this story</Btn> : null}</View> : null} />
       </View>
     );
   }
@@ -81,8 +81,7 @@ export default function Board({ p, sel, pick, onPlan }) {
       {top}
       <View style={{ paddingHorizontal: pad, paddingBottom: 8, gap: 8 }}>{layout === 'short' ? null : facts}{notes}</View>
       <View style={{ flex: 1, minHeight: 120 }}><Lanes key={b.ep ?? 0} b={b} sel={sel} pick={pick} /></View>
-      {story && layout !== 'short' && <View style={{ paddingHorizontal: 8, paddingVertical: 6, flexDirection: 'row' }}>{story}</View>}
-      {layout !== 'short' && <View style={{ borderTopWidth: 2, borderTopColor: c.desk }}><Timeline b={b} sel={sel} pick={pick} maxHeight={Math.max(120, Math.round(height * (layout === 'wide' ? 0.34 : 0.25)))} /></View>}
+      {layout !== 'short' && <View style={{ borderTopWidth: 2, borderTopColor: c.desk }}><Timeline b={b} sel={sel} pick={pick} maxHeight={Math.max(120, Math.round(height * (layout === 'wide' ? 0.34 : 0.3)))} /></View>}
     </View>
   );
 }
