@@ -1,18 +1,18 @@
 // Cast & Crew: who's on the project, where each person is in onboarding and delivery, and the producer's actions.
 import { useState, Fragment } from 'react';
 import { get, post, patch, del } from '../api.js';
-import { Avatar, Pill, Toggle, ErrorNote, Loading, useAction, useLoad, useToast, fmtDate } from '../ui.jsx';
+import { Avatar, Pill, Toggle, ErrorNote, Loading, useAction, useLoad, useToast, fmtDate, deliveryText } from '../ui.jsx';
 import { DeliveryFields } from './Project.jsx';
 
 export const STAGES = ['Invite', 'Profile', 'Deal memo', 'Signing', 'Production', 'Delivery clock', 'Delivery', 'Credit', 'Complete'];
-const EVENTS = [['scene_cut', 'Scenes cut'], ['picture_lock', 'Picture lock'], ['festival', 'First festival screening'], ['release', 'Public release'], ['not_releasing', 'Not releasing'], ['wrap', 'Wrap']];
+const EVENTS = [['scene_cut', 'Scenes cut'], ['picture_lock', 'Picture lock'], ['festival', 'First festival screening'], ['release', 'Public release'], ['not_releasing', 'Not releasing'], ['wrap', 'Shoot wrapped (last day of principal photography)']];
 const COMP = [['ownership_equity', 'Ownership equity'], ['credit', 'Credit'], ['deferred', 'Deferred pay'], ['profit', 'Profit share'], ['work_exchange', 'Work exchange'], ['investment', 'Investment'], ['day_rate', 'Day rate']];
 const CREW_ROLES = ['Writer', 'Director', 'Producer', 'Cinematographer', 'Editor/Colorist', 'Sound Designer', 'Actor', 'PA', '1st AD', 'Grip/Electric', 'Sound Mixer', 'Boom Op', 'HMU', '1st AC', 'Craft Services', 'Script Supervisor', 'Other'];
 
 export function nextDue(p) {
   const i = p.delivery.items.filter((x) => x.due && !x.deliveredAt).sort((a, b) => (a.due < b.due ? -1 : 1))[0];
   if (!i) return p.delivery.items.every((x) => x.deliveredAt) && p.delivery.items.length ? 'Delivered' : '—';
-  return `${i.label}: ${fmtDate(i.due)}${i.late ? ' (late)' : i.daysLeft !== null ? ` (${i.daysLeft} days)` : ''}`;
+  return `${i.label.replace(' (your footage and scenes)', '')}: ${i.expected ? 'expected ' : ''}${fmtDate(i.due)}${i.late ? ' (late)' : i.daysLeft >= 0 && !i.expected ? ` (${i.daysLeft} days)` : ''}`;
 }
 
 export default function Cast({ project, canEdit, isProducer }) {
@@ -21,12 +21,15 @@ export default function Cast({ project, canEdit, isProducer }) {
   const [adding, setAdding] = useState(false);
   if (data.loading) return <Loading />;
   if (data.error) return <ErrorNote error={data.error} />;
-  const { people, counts, events, emailReady } = data.data;
+  const { people, counts, events, shoot, today, emailReady } = data.data;
+  const actorsWaiting = people.some((p) => p.delivery.setting.fromShootEnd);
   const stats = [['To sign', counts.toSign], ['Awaiting guardian', counts.awaitingGuardian], ['Delivery due in 30 days', counts.due30], ['Overdue', counts.overdue, true], ['Credits pending', counts.creditsPending]];
   return (
     <>
       <div className="strip">{stats.map(([l, n, alert]) => <div key={l} className={`stat${alert && n ? ' alert' : ''}`}><div className="n">{n}</div><div className="l">{l}</div></div>)}</div>
       {!emailReady && <p className="note" style={{ marginBottom: 14 }}>Email is off, so invites aren't sent automatically. After you add someone, copy their invite link and send it yourself.</p>}
+      {actorsWaiting && !shoot.wrapped && !shoot.scheduled && <p className="flag" style={{ marginBottom: 14 }}>Add the last shoot day in Settings, under Key dates. Actors' delivery dates count from it, and their deal memos can't go out until it's there.</p>}
+      {actorsWaiting && !shoot.wrapped && shoot.scheduled && shoot.scheduled < today && <p className="flag" style={{ marginBottom: 14 }}>The last scheduled shoot day was {fmtDate(shoot.scheduled)}. If the shoot has wrapped, log it below so actors' delivery dates are final.</p>}
       <div className="stack">
         <section className="panel">
           <div className="panel-h"><h3>Cast & Crew</h3>{canEdit && <button className="btn gold sm" type="button" onClick={() => setAdding(true)}>+ Add person</button>}</div>
@@ -135,7 +138,7 @@ function DealMemo({ person, document, locked, onSave }) {
       </>}
       {!crew && document.version < '2026-12-23' && t('workCopyTimeframe', 'Work copy timeframe (as printed on the memo)')}
       {!crew && document.version >= '2026-12-23' && <>
-        {t('workCopyDays', 'Work copy: days after principal photography is completed', { inputMode: 'numeric', placeholder: 'For example 30, 60 or 90' })}
+        {t('workCopyDays', 'Work copy: days after principal photography is completed', { inputMode: 'numeric', placeholder: '90' })}
         <div className="field"><label>Work copy link sent by</label><select className="inp" disabled={locked} value={d.deliverBy || ''} onChange={(e) => set('deliverBy', e.target.value)}><option value="">Pick one</option><option value="email">Email</option><option value="portal">Film portal</option></select></div>
         {t('fileQuality', 'Work copy video quality', { placeholder: 'For example HD 1080p or higher' })}
         {t('linkOpenDays', 'Download link stays open (days)', { inputMode: 'numeric', placeholder: 'For example 30' })}
@@ -192,10 +195,10 @@ function PersonDrawer({ id, firstLink, isProducer, canEdit, onClose, onChange })
         {['Signed', 'Wrapped'].includes(p.storedStatus) && isProducer && (
           <form onSubmit={(e) => { e.preventDefault(); act(() => post(`/api/people/${id}/deliveries`, deliv), 'Delivery recorded'); }}>
             <div className="field"><label>Deliver a copy (paste the link to the files)</label>
-              <div className="seg">{[['scenes', 'Scenes'], ['full', 'Full copy'], ['unfinished', 'Unfinished cut']].map(([k, l]) => <button key={k} type="button" aria-selected={deliv.kind === k} onClick={() => setDeliv({ ...deliv, kind: k })}>{l}</button>)}</div></div>
+              <div className="seg">{(p.delivery.setting.fromShootEnd ? [['scenes', 'Footage and scenes'], ['full', 'Final film'], ['unfinished', 'Unfinished cut']] : [['scenes', 'Scenes'], ['full', 'Full copy'], ['unfinished', 'Unfinished cut']]).map(([k, l]) => <button key={k} type="button" aria-selected={deliv.kind === k} onClick={() => setDeliv({ ...deliv, kind: k })}>{l}</button>)}</div></div>
             <div className="field"><input type="text" placeholder="https://" value={deliv.link} onChange={(e) => setDeliv({ ...deliv, link: e.target.value })} aria-label="Link to the files" /></div>
             <div className="row"><button className="btn sm">Record delivery</button>
-              {!p.delivery.extensionUsed && <button className="btn ghost sm" type="button" onClick={() => act(() => post(`/api/people/${id}/extension`), 'Extension granted; written notice sent')}>Use the one extension</button>}
+              {!p.delivery.extensionUsed && <button className="btn ghost sm" type="button" onClick={() => act(() => post(`/api/people/${id}/extension`), 'Extension recorded, with written notice on their page')}>Use the one extension</button>}
               {p.status === 'Received' && <button className="btn ghost sm" type="button" onClick={() => act(() => post(`/api/people/${id}/credit-submitted`), 'Credit marked submitted')}>Credit submitted</button>}
             </div>
           </form>
@@ -206,9 +209,11 @@ function PersonDrawer({ id, firstLink, isProducer, canEdit, onClose, onChange })
 
       <div className="dsec">
         <h3>Delivery</h3>
-        <dl className="kv">{p.delivery.items.map((i) => <Fragment key={i.kind}><dt>{i.label}</dt><dd>{i.deliveredAt ? `Delivered ${fmtDate(i.deliveredAt.slice(0, 10))}${i.receivedAt ? ', received' : ''}` : i.due ? `Due ${fmtDate(i.due)}${i.late ? ' (late)' : ` (${i.daysLeft} days)`}` : `Clock starts at ${i.triggerLabel}`}</dd></Fragment>)}</dl>
+        <dl className="kv">{p.delivery.items.map((i) => <Fragment key={i.kind}><dt>{i.label.replace('your', 'their')}</dt><dd>{deliveryText(i)}{p.delivery.setting.fromShootEnd && !i.deliveredAt && <div className="muted">{i.terms}</div>}</dd></Fragment>)}</dl>
+        {p.delivery.extensionNotice && <p className="note">Extended by {p.delivery.extensionNotice.days} days, once. Written notice given {fmtDate(p.delivery.extensionNotice.at?.slice(0, 10))}; it's on their page too.</p>}
+        {p.delivery.setting.fromShootEnd && <p className="muted" style={{ fontSize: 12.5 }}>The days are on their deal memo below. Dates are expected until you log that the shoot wrapped.</p>}
         {!locked && canEdit && (delivSetting ? <div className="sw-list">
-          <DeliveryFields kind={p.kind} value={delivSetting} onChange={setDelivSetting} />
+          <DeliveryFields kind={p.kind} person fromShootEnd={p.delivery.setting.fromShootEnd} value={delivSetting} onChange={setDelivSetting} />
           <div className="row"><button className="btn sm" type="button" onClick={() => act(() => patch(`/api/people/${id}`, { delivery: delivSetting }), 'Delivery setting saved')}>Save delivery setting</button></div>
         </div> : <div className="row"><button className="btn ghost sm" type="button" onClick={() => setDelivSetting(p.delivery.setting)}>Change for this person</button></div>)}
       </div>

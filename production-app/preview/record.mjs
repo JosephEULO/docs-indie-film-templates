@@ -42,7 +42,7 @@ async function person(name, kind, role, extra, upTo, profile = {}) {
   await ok(call('POST', `/api/invite/${a.inviteLink.split('/invite/')[1]}/accept`, {}, tok));
   await ok(call('POST', `/api/me/work/${id}/profile`, { legalName: name, noImdb: true, phone: extra.phone || '', ...profile }, tok));
   const deal = kind === 'actor'
-    ? { compensation: ['credit', 'deferred'], deferredAmount: 750, productionCompany: 'First Frame Films', producerName: 'Joseph Eulo', ipOwner: 'First Frame Films', jurisdictionState: 'New York', jurisdictionCounty: 'New York', workCopyDays: 60, deliverBy: 'email', fileQuality: 'HD 1080p', linkOpenDays: 30, finalFilmDays: 30 }
+    ? { compensation: ['credit', 'deferred'], deferredAmount: 750, productionCompany: 'First Frame Films', producerName: 'Joseph Eulo', ipOwner: 'First Frame Films', jurisdictionState: 'New York', jurisdictionCounty: 'New York', workCopyDays: 90, deliverBy: 'email', fileQuality: 'HD 1080p', linkOpenDays: 30, finalFilmDays: 30 }
     : { compensation: ['credit', 'ownership_equity'], equityPct: 1.5, roles: [role === 'Sound Mixer' ? 'Sound Mixer' : role === 'Gaffer' ? 'Grip/Electric' : 'Cinematographer'], scopeOfWork: `${role} for the shoot and prep days`, laborValue: 1200, kitValue: 400, productionCompany: 'First Frame Films', producerName: 'Joseph Eulo', ipOwner: 'First Frame Films', jurisdictionState: 'New York', jurisdictionCounty: 'New York', terminationDays: 14, arbitrationRules: 'AAA' };
   if (extra.dealOverride) Object.assign(deal, extra.dealOverride);
   await ok(call('PATCH', `/api/people/${id}`, { deal, callOffset: extra.callOffset || 0 }, joey));

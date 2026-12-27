@@ -5,7 +5,7 @@
 import { json, readJson, HttpError, newId, nowIso, today, randomToken, sha256Hex, keyedHash, cleanText, cleanEmail, EMAIL_RE, parseJson, clientIp } from '../lib.js';
 import { requireUser, needProject, needModule, logStatement, moduleOn } from '../access.js';
 import { queueMail, flushOutbox, appLink, emailReady } from '../mail.js';
-import { deliveryPlan, personState, SIGNED_STATUSES } from '../delivery.js';
+import { ACTOR_STANDARD, actorStandard, countsFromShootEnd, deliveryPlan, loadEvents, personState, shootEnd, SIGNED_STATUSES } from '../delivery.js';
 import { cleanDelivery } from './studios.js';
 import { cotGate, loadDefaults } from './cot.js';
 import { DOCUMENTS, documentFor } from '../agreements.js';
@@ -38,9 +38,10 @@ export function cleanDeal(kind, d) {
     out.investmentPayout = Math.round(out.totalContribution * 1.3 * 100) / 100;
   } else {
     out.workCopyTimeframe = t('workCopyTimeframe', 80); // April 8, 2025 version only
-    // Blanks added in the December 23, 2026 version (memo, and sections 1.1, 1.5 and 1.6).
-    Object.assign(out, { workCopyDays: num('workCopyDays'), deliverBy: ['email', 'portal'].includes(d?.deliverBy) ? d.deliverBy : '',
-      fileQuality: t('fileQuality', 80), linkOpenDays: num('linkOpenDays'), finalFilmDays: num('finalFilmDays') });
+    // The December 23, 2026 version's blanks (memo, and sections 1.1, 1.5 and 1.6).
+    for (const k of Object.keys(ACTOR_STANDARD)) { const n = num(k); out[k] = n === null ? null : Math.max(1, Math.min(3650, Math.round(n))); }
+    Object.assign(out, { deliverBy: ['email', 'portal'].includes(d?.deliverBy) ? d.deliverBy : '',
+      fileQuality: t('fileQuality', 80) });
     out.dayRateLine = 'SAG-AFTRA Current Minimum Day Rate'; // as the memo prints it
   }
   return out;
@@ -54,7 +55,7 @@ async function loadContext(env, personId) {
 }
 
 async function enrich(env, person, project, eventsCache) {
-  const events = eventsCache ?? (await env.DB.prepare('select kind, happened_on from project_events where project_id = ?1').bind(project.id).all()).results;
+  const events = eventsCache ?? await loadEvents(env, project.id);
   const deliveries = (await env.DB.prepare('select * from deliveries where person_id = ?1 order by id').bind(person.id).all()).results;
   const plan = deliveryPlan(person, project, events, deliveries, today());
   const state = personState(person, plan);
@@ -73,7 +74,7 @@ async function listPeople({ env, actor, params }) {
   const { project } = await needProject(env, actor, params.id);
   await needModule(env, 'cast', project.id);
   const rows = (await env.DB.prepare('select * from people where project_id = ?1 order by kind, created_at').bind(project.id).all()).results;
-  const events = (await env.DB.prepare('select kind, happened_on from project_events where project_id = ?1').bind(project.id).all()).results;
+  const events = await loadEvents(env, project.id);
   const people = [];
   for (const r of rows) people.push(await enrich(env, r, project, events));
   const counts = {
@@ -84,7 +85,7 @@ async function listPeople({ env, actor, params }) {
     creditsPending: people.filter((p) => ['Received', 'Credit submitted'].includes(p.status)).length,
   };
   const allEvents = (await env.DB.prepare('select e.*, u.name as by_name from project_events e left join users u on u.id = e.created_by where project_id = ?1 order by happened_on').bind(project.id).all()).results;
-  return json({ people, counts, events: allEvents, emailReady: await emailReady(env), documents: DOCUMENTS });
+  return json({ people, counts, events: allEvents, shoot: shootEnd(project, events), today: today(), emailReady: await emailReady(env), documents: DOCUMENTS });
 }
 
 async function addPerson({ env, request, actor, params }) {
@@ -103,7 +104,9 @@ async function addPerson({ env, request, actor, params }) {
   const member = await env.DB.prepare(`select 1 from users where email = ?1 and source = 'community'`).bind(email).first();
   const roleType = ROLE_TYPES.includes(b.roleType) ? b.roleType : '';
   // With Chain of Title on, the project's shared details (company, producer, governing law...) start the deal memo.
-  const deal = (await moduleOn(env, 'cot', project.id)) ? JSON.stringify(cleanDeal(kind, await loadDefaults(env, project.id))) : '{}';
+  // An actor's memo also starts with the project's standard delivery days.
+  const start = { ...(kind === 'actor' ? actorStandard(project) : {}), ...((await moduleOn(env, 'cot', project.id)) ? await loadDefaults(env, project.id) : {}) };
+  const deal = Object.keys(start).length ? JSON.stringify(cleanDeal(kind, start)) : '{}';
   await env.DB.batch([
     env.DB.prepare(`insert into people (id, project_id, kind, name, email, role, role_type, department, union_status, is_member, invite_token_hash, deal)
       values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`).bind(id, project.id, kind, name, email, cleanText(b.role, 80), roleType,
@@ -143,7 +146,9 @@ async function updatePerson({ env, request, actor, params }) {
   if ('callOffset' in b) set('call_offset', Math.max(-600, Math.min(600, Math.round(Number(b.callOffset) || 0))));
   if ('deal' in b) {
     if (signed) return json({ error: 'The deal memo is signed. Changes after signing go to the person as a request (coming with Agreements).' }, 400);
-    set('deal', JSON.stringify(cleanDeal(person.kind, { ...b.deal, agreement: parseJson(person.deal, {}).agreement })));
+    const deal = cleanDeal(person.kind, { ...b.deal, agreement: parseJson(person.deal, {}).agreement });
+    if (countsFromShootEnd(person)) deal.workCopyDays ??= actorStandard(project).workCopyDays; // the agreement's deadline is never left blank
+    set('deal', JSON.stringify(deal));
   }
   if ('delivery' in b) {
     const cur = parseJson(person.delivery, {});
@@ -171,10 +176,16 @@ async function sendMemo({ env, actor, params }) {
   if (!['Profile complete', 'Memo sent'].includes(person.status)) return json({ error: 'The deal memo goes out once their profile is complete.' }, 400);
   const deal = parseJson(person.deal, {});
   if (!deal.compensation?.length) return json({ error: 'Fill in the compensation on the deal memo first.' }, 400);
+  if (countsFromShootEnd(person)) {
+    const { wrapped, scheduled } = shootEnd(project, await loadEvents(env, project.id));
+    if (!wrapped && !scheduled) return json({ error: 'Add the last shoot day first (project Settings, Key dates). Their delivery date counts from it, and they need to see a real date before they agree.', code: 'no_shoot_end' }, 400);
+  }
   const gate = await cotGate(env, person, project);
   if (gate) return json({ error: gate, code: 'cot_blocked' }, 400);
   // The version they're sent is theirs from here on: a newer agreement later doesn't change it.
   const doc = documentFor(person);
+  // A delivery blank left empty goes out as the project's standard, so the memo and the app's dates always say the same.
+  if (countsFromShootEnd(person)) for (const [k, v] of Object.entries(actorStandard(project))) deal[k] ??= v;
   await env.DB.prepare('update people set deal = ?2 where id = ?1').bind(person.id, JSON.stringify({ ...deal, agreement: doc.version })).run();
   await transition(env, actor, person, project, asAdmin, 'Memo sent', 'memo_sent', { agreement: doc.version });
   if (person.user_id) {
@@ -239,12 +250,13 @@ async function addDelivery({ env, request, actor, params }) {
 
 async function grantExtension({ env, actor, params }) {
   const { person, project, asAdmin } = await needPerson(env, actor, params.id, 'producer');
-  const events = (await env.DB.prepare('select kind, happened_on from project_events where project_id = ?1').bind(project.id).all()).results;
+  const events = await loadEvents(env, project.id);
   const plan = deliveryPlan(person, project, events, [], today());
-  const full = plan.items.find((i) => i.kind === 'full');
+  const item = plan.items.find((i) => i.kind === (plan.setting.fromShootEnd ? 'scenes' : 'full'));
   if (plan.extensionUsed) return json({ error: 'The one extension has already been used.' }, 400);
-  if (!full?.due) return json({ error: 'There\'s no deadline to extend yet.' }, 400);
-  if (full.daysLeft === null || full.daysLeft < 7) return json({ error: 'The extension had to be requested at least 7 days before the deadline.' }, 400);
+  if (!item?.due) return json({ error: 'There\'s no deadline to extend yet.' }, 400);
+  if (item.releaseCap && item.due >= item.releaseCap) return json({ error: 'They have to get their copy before the release, and an extension can\'t move it past that.' }, 400);
+  if (item.daysLeft === null || item.daysLeft < 7) return json({ error: 'The extension had to be requested at least 7 days before the deadline.' }, 400);
   const d = parseJson(person.delivery, {});
   d.extensionUsedDays = plan.setting.extensionDays;
   d.extensionNoticeAt = nowIso();
@@ -252,8 +264,9 @@ async function grantExtension({ env, actor, params }) {
     env.DB.prepare('update people set delivery = ?2, updated_at = ?3 where id = ?1').bind(person.id, JSON.stringify(d), nowIso()),
     logStatement(env, { actor, studioId: project.studio_id, projectId: project.id, action: asAdmin ? 'admin_extension' : 'extension', detail: { person: person.name, days: d.extensionUsedDays } }),
   ]);
+  const moved = deliveryPlan({ ...person, delivery: JSON.stringify(d) }, project, events, [], today()).items.find((i) => i.kind === item.kind);
   await queueMail(env, { to: person.email, kind: 'extension', subject: `Written notice: delivery extension for ${project.title}`,
-    body: `This is written notice that the delivery deadline for your copy from ${project.title} is extended by ${d.extensionUsedDays} days, as your agreement allows once.` });
+    body: `This is written notice that the delivery deadline for your copy from ${project.title} is extended by ${plan.setting.fromShootEnd ? 'up to ' : ''}${d.extensionUsedDays} days, as your agreement allows once.${plan.setting.fromShootEnd ? ` The ${moved.expected ? 'expected ' : ''}date is now ${moved.due}. It can't move past the release.` : ''}` });
   await flushOutbox(env, 5);
   return json({ ok: true });
 }
@@ -420,10 +433,10 @@ async function confirmReceipt({ env, request, actor, params }) {
 async function restoreImageUse({ env, actor, params }) {
   const { person, project } = await mine(env, actor, params.id);
   if (person.kind !== 'actor') return json({ error: 'Only actors have this button.' }, 400);
-  const events = (await env.DB.prepare('select kind, happened_on from project_events where project_id = ?1').bind(project.id).all()).results;
+  const events = await loadEvents(env, project.id);
   const deliveries = (await env.DB.prepare('select * from deliveries where person_id = ?1').bind(person.id).all()).results;
   const plan = deliveryPlan(person, project, events, deliveries, today());
-  if (!plan.items.some((i) => i.deliveredLate) || plan.items.some((i) => i.late)) return json({ error: 'This button works once a late copy has arrived.' }, 400);
+  if (!plan.items.some((i) => i.revokes && i.deliveredLate) || plan.items.some((i) => i.revokes && i.late)) return json({ error: 'This button works once a late copy has arrived.' }, 400);
   await env.DB.batch([
     env.DB.prepare(`update people set side_status = 'Image use restored', updated_at = ?2 where id = ?1`).bind(person.id, nowIso()),
     logStatement(env, { actor, studioId: project.studio_id, projectId: project.id, action: 'image_use_restored', detail: { person: person.name } }),

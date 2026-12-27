@@ -3,7 +3,7 @@
 import { json, readJson, HttpError, nowIso, today, parseJson } from '../lib.js';
 import { requireUser, log } from '../access.js';
 import { queueMail, flushOutbox, appLink } from '../mail.js';
-import { deliveryPlan, PRODUCER_CHECKPOINTS, PERSON_CHECKPOINTS } from '../delivery.js';
+import { deliveryPlan, loadEvents, PRODUCER_CHECKPOINTS, PERSON_CHECKPOINTS } from '../delivery.js';
 
 function needAdmin(actor) {
   requireUser(actor);
@@ -51,13 +51,15 @@ async function updateUser({ env, request, actor, params }) {
   return json({ ok: true });
 }
 
+const what = (it) => (it.label.startsWith('Work copy') ? 'footage and scenes' : it.label === 'Final film' ? 'final film' : it.kind === 'scenes' ? 'scenes' : 'copy');
+
 /** Daily: queue reminders that are due today, then send what's waiting (if email is on). */
 export async function runReminders(env) {
   const day = today();
   const projects = (await env.DB.prepare('select * from projects where archived_at is null').all()).results;
   let queued = 0;
   for (const project of projects) {
-    const events = (await env.DB.prepare('select kind, happened_on from project_events where project_id = ?1').bind(project.id).all()).results;
+    const events = await loadEvents(env, project.id);
     const people = (await env.DB.prepare(`select * from people where project_id = ?1 and status in ('Signed', 'Wrapped')`).bind(project.id).all()).results;
     const producers = (await env.DB.prepare(`select u.email from studio_members m join users u on u.id = m.user_id where m.studio_id = ?1 and m.role in ('owner', 'producer')`).bind(project.studio_id).all()).results;
     for (const p of people) {
@@ -69,14 +71,15 @@ export async function runReminders(env) {
         if (PRODUCER_CHECKPOINTS.includes(left)) {
           for (const pr of producers) {
             await queueMail(env, { to: pr.email, kind: 'reminder', dedupeKey: `due:${p.id}:${it.kind}:${it.due}:${left}:${pr.email}`,
-              subject: `${left === 0 ? 'Due today' : `Due in ${left} days`}: ${p.name}'s ${it.kind === 'scenes' ? 'scenes' : 'copy'} (${project.title})`,
-              body: `${p.name}'s ${it.label.toLowerCase()} for ${project.title} is due ${it.due}. Upload it from Cast & Crew: ${appLink(env, `/p/${project.id}/cast`)}` });
+              subject: `${left === 0 ? 'Due today' : `Due in ${left} days`}: ${p.name}'s ${what(it)} (${project.title})`,
+              body: `${p.name}'s ${what(it)} for ${project.title} is ${it.expected ? 'expected to be ' : ''}due ${it.due}. Upload it from Cast & Crew: ${appLink(env, `/p/${project.id}/cast`)}` });
             queued++;
           }
         }
-        if (PERSON_CHECKPOINTS.includes(left)) {
+        // An expected date can still move, so the person only hears about a firm one.
+        if (!it.expected && PERSON_CHECKPOINTS.includes(left)) {
           await queueMail(env, { to: p.email, kind: 'reminder', dedupeKey: `due-person:${p.id}:${it.kind}:${it.due}:${left}`,
-            subject: `Your copy from ${project.title} is due ${left === 0 ? 'today' : `in ${left} days`}`, body: `The producer's deadline to send you your ${it.kind === 'scenes' ? 'scenes' : 'copy'} is ${it.due}.` });
+            subject: `Your ${what(it)} from ${project.title} is due ${left === 0 ? 'today' : `in ${left} days`}`, body: `The producer's deadline to send you your ${what(it)} is ${it.due}.` });
           queued++;
         }
         // Crew: weekly reminders to the producer while a delivery is overdue (no revocation for crew).

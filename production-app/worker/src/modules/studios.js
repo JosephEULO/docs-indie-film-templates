@@ -1,4 +1,5 @@
 // Studios, their teams, projects and the "Set up your project" wizard.
+import { ACTOR_STANDARD } from '../delivery.js';
 import { DOCUMENTS } from '../agreements.js';
 import { json, readJson, HttpError, newId, cleanText, cleanEmail, EMAIL_RE, parseJson } from '../lib.js';
 import { requireUser, needStudio, needProject, logStatement, log, ROLE_RANK } from '../access.js';
@@ -107,7 +108,7 @@ async function createProject({ env, request, actor, params }) {
     signing: b.settings?.signing === 'docusign' ? 'docusign' : 'in_app',
     agreements: { actor: b.settings?.agreements?.actor !== false, crew: b.settings?.agreements?.crew !== false },
     delivery: {
-      actor: { scenesOn: true, scenesDays: 14, fullTrigger: 'picture_lock', fullDays: 30, extensionDays: 30 },
+      actor: { ...ACTOR_STANDARD, extensionDays: 30 },
       crew: { scenesOn: false, scenesDays: 14, fullTrigger: 'festival_or_release', fullDays: 60, extensionDays: 30 },
     },
   };
@@ -174,6 +175,8 @@ export function cleanDelivery(d) {
   const out = {};
   if ('scenesOn' in d) out.scenesOn = Boolean(d.scenesOn);
   for (const k of ['scenesDays', 'fullDays', 'extensionDays']) if (k in d) out[k] = Math.max(0, Math.min(3650, Math.round(Number(d[k]) || 0)));
+  // A blank keeps the number that was there.
+  for (const k of ['workCopyDays', 'finalFilmDays', 'linkOpenDays']) if (Number(d[k]) > 0) out[k] = Math.max(1, Math.min(3650, Math.round(Number(d[k]))));
   if (TRIGGERS.includes(d.fullTrigger)) out.fullTrigger = d.fullTrigger;
   for (const k of ['fixedDate', 'backstop']) if (k in d) out[k] = /^\d{4}-\d{2}-\d{2}$/.test(d[k] ?? '') ? d[k] : null;
   return out;

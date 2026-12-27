@@ -86,7 +86,7 @@ export async function seedProduction(w, { modules = [] } = {}) {
     const r = await w.call('PUT', `/api/admin/modules/${m}`, { enabled: true }, S.dana);
     assert.equal(r.status, 200, `switching on ${m}: ${JSON.stringify(r.data)}`);
   }
-  const p = await w.call('POST', `/api/studios/${S.studio}/projects`, { title: 'Static Bloom', type: 'Short', phases: [1, 2, 3, 4], modules: {}, settings: { signing: 'in_app' }, dates: { shootStart: '2026-12-01' } }, S.joey);
+  const p = await w.call('POST', `/api/studios/${S.studio}/projects`, { title: 'Static Bloom', type: 'Short', phases: [1, 2, 3, 4], modules: {}, settings: { signing: 'in_app' }, dates: { shootStart: '2026-12-01', shootEnd: '2027-01-31' } }, S.joey);
   assert.equal(p.status, 200, JSON.stringify(p.data));
   S.project = p.data.id;
   async function signed(kind, name, email, role, extra = {}) {

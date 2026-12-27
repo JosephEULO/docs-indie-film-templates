@@ -99,7 +99,7 @@ test('studios are private to the owner and teammates; Super Admins see everythin
 
 test('setup wizard creates a project with its module switches', async () => {
   const p = await call('POST', `/api/studios/${S.studio}/projects`, { title: 'Static Bloom', type: 'Short', phases: [1, 2, 3, 4],
-    modules: { shots: true, calls: true }, settings: { signing: 'in_app' }, dates: { shootStart: '2026-12-01' } }, S.joey);
+    modules: { shots: true, calls: true }, settings: { signing: 'in_app' }, dates: { shootStart: '2026-12-01', shootEnd: '2027-01-31' } }, S.joey);
   assert.equal(p.status, 200);
   S.project = p.data.id;
   const got = await call('GET', `/api/projects/${S.project}`, undefined, S.joey);
@@ -160,15 +160,15 @@ test('onboarding: minor actor with guardian, crew, memo, signing, call sheet onl
 
 test('delivery: late actor copy shows Deadline missed; one-click restore after the late copy arrives', async () => {
   assert.equal((await call('POST', `/api/people/${S.ava}/wrap`, {}, S.joey)).status, 200);
-  await call('POST', `/api/projects/${S.project}/events`, { kind: 'picture_lock', date: daysAgo(40) }, S.joey);
+  await call('POST', `/api/projects/${S.project}/events`, { kind: 'wrap', date: daysAgo(100) }, S.joey);
   let p = (await call('GET', `/api/people/${S.ava}`, undefined, S.joey)).data.person;
   assert.equal(p.side, 'Deadline missed');
-  const full = p.delivery.items.find((i) => i.kind === 'full');
-  assert.equal(full.due, daysAgo(10));
+  const full = p.delivery.items.find((i) => i.kind === 'scenes');
+  assert.equal(full.due, daysAgo(10), '90 days after the shoot wrapped');
   assert.equal((await call('POST', `/api/people/${S.ava}/extension`, {}, S.joey)).status, 400, 'too late for the extension');
   assert.equal((await call('POST', `/api/me/work/${S.ava}/restore`, {}, S.avaTok)).status, 400, 'nothing delivered yet');
-  await call('POST', `/api/people/${S.ava}/deliveries`, { kind: 'full', link: 'https://drive.example.com/ava-final' }, S.joey);
-  // Scenes are on by default for actors; with no scene cut logged they have no deadline yet.
+  await call('POST', `/api/people/${S.ava}/deliveries`, { kind: 'scenes', link: 'https://drive.example.com/ava-scenes' }, S.joey);
+  // The final film isn't due until the release, and it never revokes anything.
   p = (await call('GET', `/api/people/${S.ava}`, undefined, S.joey)).data.person;
   assert.equal(p.side, 'Deadline missed', 'still flagged until the actor restores');
   assert.equal((await call('POST', `/api/me/work/${S.ava}/restore`, {}, S.avaTok)).status, 200);

@@ -2,7 +2,7 @@
 // confirm their copy arrived and their credit is live.
 import { useState, Fragment } from 'react';
 import { get, post } from '../api.js';
-import { Pill, ErrorNote, Loading, useAction, useLoad, useToast, fmtDate } from '../ui.jsx';
+import { Pill, ErrorNote, Loading, useAction, useLoad, useToast, fmtDate, deliveryText } from '../ui.jsx';
 import { STAGES } from './Cast.jsx';
 import { go } from '../App.jsx';
 import MyPay from './MyPay.jsx';
@@ -123,7 +123,8 @@ function Memo({ p, document }) {
       <h2>Your deal memo</h2>
       <dl className="kv">{rows.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd>{v || '—'}</dd></Fragment>)}</dl>
       <h3 style={{ marginTop: 16 }}>When you get your copy</h3>
-      <ul style={{ paddingLeft: 18 }}>{items.map((i) => <li key={i.kind}>{i.label}: {i.due ? `due ${fmtDate(i.due)}` : `${i.kind === 'scenes' ? p.delivery.setting.scenesDays : p.delivery.setting.fullDays} days after ${i.triggerLabel}`}</li>)}</ul>
+      <ul style={{ paddingLeft: 18 }}>{items.map((i) => <li key={i.kind}>{i.label}: {i.due ? <><b>{i.expected ? 'expected by ' : 'due by '}{fmtDate(i.due)}</b>{p.delivery.setting.fromShootEnd && `. That's ${i.terms}.`}</> : i.terms}</li>)}</ul>
+      {items.some((i) => i.expected) && <p className="note">"Expected" means the date is worked out from the planned schedule. It becomes final once the shoot wraps or the film is released.</p>}
       <p className="note">The memo is part of the {document.title}. The agreement is the original, word for word; read it before you agree.</p>
     </section>
   );
@@ -157,14 +158,15 @@ function Sign({ p, document, onSign }) {
 
 function Delivery({ p, id, act }) {
   const [problem, setProblem] = useState('');
-  const late = p.delivery.items.some((i) => i.deliveredLate) && !p.delivery.items.some((i) => i.late);
+  const late = p.delivery.items.some((i) => i.revokes && i.deliveredLate) && !p.delivery.items.some((i) => i.revokes && i.late);
   return (
     <section className="panel panel-b" style={{ marginTop: 16 }}>
       <h2>Your copy</h2>
-      <dl className="kv">{p.delivery.items.map((i) => <Fragment key={i.kind}><dt>{i.label}</dt><dd>{i.deliveredAt ? `Delivered ${fmtDate(i.deliveredAt.slice(0, 10))}` : i.due ? `Due ${fmtDate(i.due)}${i.late ? ' (late)' : ''}` : `Clock starts at ${i.triggerLabel}`}</dd></Fragment>)}</dl>
+      <dl className="kv">{p.delivery.items.map((i) => <Fragment key={i.kind}><dt>{i.label}</dt><dd>{deliveryText(i)}</dd></Fragment>)}</dl>
+      {p.delivery.extensionNotice && <p className="note">Written notice, {fmtDate(p.delivery.extensionNotice.at?.slice(0, 10))}: the producer extended your delivery date by up to {p.delivery.extensionNotice.days} days, as your agreement allows once.</p>}
       {p.deliveries.map((d) => (
         <div key={d.id} className="rec-row">
-          <span style={{ flex: 1 }}><a href={d.link} target="_blank" rel="noreferrer">{d.kind === 'scenes' ? 'Your scenes' : d.kind === 'unfinished' ? 'Unfinished cut' : 'Your copy'}</a> <span className="muted">{d.delivered_at?.slice(0, 10)}</span></span>
+          <span style={{ flex: 1 }}><a href={d.link} target="_blank" rel="noreferrer">{d.kind === 'unfinished' ? 'Unfinished cut' : p.delivery.setting.fromShootEnd ? (d.kind === 'scenes' ? 'Your footage and scenes' : 'Final film') : d.kind === 'scenes' ? 'Your scenes' : 'Your copy'}</a> <span className="muted">{d.delivered_at?.slice(0, 10)}</span></span>
           {d.received_at ? <Pill tone="ok">Received</Pill> : <>
             <button className="btn sm" type="button" onClick={() => act(() => post(`/api/me/work/${id}/receipt`, { deliveryId: d.id }), 'Thanks, marked received')}>I got it</button>
             <input type="text" placeholder="Problem with the link?" value={problem} onChange={(e) => setProblem(e.target.value)} style={{ width: 200 }} />

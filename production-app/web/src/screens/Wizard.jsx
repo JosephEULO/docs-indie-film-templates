@@ -54,11 +54,11 @@ export default function Wizard({ studioId }) {
           </>}
           {step === 2 && <>
             <h2>Key dates</h2>
-            <p className="muted" style={{ marginTop: 6 }}>All optional. You can change them later.</p>
+            <p className="muted" style={{ marginTop: 6 }}>All optional, and you can change them later. Actors' delivery dates count from the last shoot day, so it has to be in before their deal memos go out.</p>
             {[['prep', 'Prep starts'], ['shootStart', 'First shoot day'], ['shootEnd', 'Last shoot day'], ['lock', 'Picture lock (planned)'], ['release', 'Release (planned)']].map(([k, l]) => (
               <div className="field" key={k}><label htmlFor={k}>{l}</label><input id={k} type="date" value={f.dates[k] || ''} onChange={(e) => set({ dates: { ...f.dates, [k]: e.target.value } })} /></div>
             ))}
-            <p className="note">Delivery clocks start from what actually happens (scenes cut, picture lock, first festival or release), which you log on the Cast & Crew tab.</p>
+            <p className="note">Delivery clocks start from what actually happens (the shoot wraps, the first festival screening, the release), which you log on the Cast & Crew tab.</p>
           </>}
           {step === 3 && <>
             <h2>Agreements and signing</h2>
@@ -71,7 +71,7 @@ export default function Wizard({ studioId }) {
               <button type="button" className="choice" aria-pressed={f.signing === 'in_app'} onClick={() => set({ signing: 'in_app' })}><b>In the app</b><span>Typed name, tick box, recorded with the exact file</span></button>
               <button type="button" className="choice" aria-pressed={f.signing === 'docusign'} onClick={() => set({ signing: 'docusign' })}><b>DocuSign</b><span>Needs the DocuSign switch, which is off for now</span></button>
             </div>
-            <p className="note">Defaults: actors get their scenes 14 days after they're cut and their full copy 30 days after picture lock. Crew get theirs 60 days after the first festival screening or release. You can change it per person before they sign.</p>
+            <p className="note">Defaults: actors get their footage and scenes 90 days after the shoot ends or before the release, whichever comes first, and the final film 30 days after its release. Crew get theirs 60 days after the first festival screening or release. You can change it per person before they sign.</p>
           </>}
           {step === 4 && <>
             <h2>Modules</h2>

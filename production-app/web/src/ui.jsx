@@ -40,6 +40,14 @@ export function fmtTime(m) {
 export const toInput = (m) => { m = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 export function fromInput(v, ref) { const [h, mi] = v.split(':').map(Number); let m = h * 60 + mi; if (ref != null && m < 12 * 60 && ref >= 12 * 60) m += 1440; return m; }
 export const eighthsLabel = (e) => { const p = Math.floor(e / 8), r = e % 8; return p && r ? `${p} ${r}/8` : p ? `${p}` : `${r}/8`; };
+/** One line for a delivery item: delivered, due, expected (until the shoot wraps), or what its clock waits for. */
+export function deliveryText(i) {
+  if (i.deliveredAt) return `Delivered ${fmtDate(i.deliveredAt.slice(0, 10))}${i.receivedAt ? ', received' : ''}`;
+  if (!i.due) return `Clock starts at ${i.triggerLabel}`;
+  if (i.late) return `Due ${fmtDate(i.firmDue)} (late)`;
+  if (i.expected) return `Expected by ${fmtDate(i.due)}`;
+  return `Due by ${fmtDate(i.due)}${i.daysLeft === 0 ? ' (today)' : ` (${i.daysLeft} ${i.daysLeft === 1 ? 'day' : 'days'})`}`;
+}
 export const fmtDate = (ymd) => (ymd ? new Date(ymd + (ymd.length === 10 ? 'T12:00:00Z' : '')).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '');
 
 /** Runs an async action, shows its error, and tells the caller it's busy. */

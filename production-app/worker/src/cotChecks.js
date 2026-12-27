@@ -3,7 +3,7 @@
 // from the project's shared details. They only ever touch the filled-in fields: the agreements themselves are the
 // Collective's PDFs, word for word, and nothing here changes their wording.
 import { parseJson } from './lib.js';
-import { deliverySetting, SIGNED_STATUSES } from './delivery.js';
+import { actorStandard, deliverySetting, SIGNED_STATUSES } from './delivery.js';
 
 /** Details entered once per project and reused on every deal memo. */
 export const DEFAULT_FIELDS = [
@@ -43,10 +43,10 @@ export function checkPerson({ person, project, defaults = {}, signatures = [], d
   const kind = person.kind;
   const issues = [];
   const add = (key, level, text, extra = {}) => issues.push({ key, level, text, overridable: level !== 'blocker' || extra.overridable !== false, ...extra });
-  const need = (field, label, level = 'blocker', fallback) => {
+  const need = (field, label, level = 'blocker', fallback, source = 'their delivery setting') => {
     if (!blank(deal[field])) return;
     const value = fallback ?? defaults[field];
-    add(`missing:${field}`, level, `${label} is empty on the deal memo.`, blank(value) ? {} : { fix: { field, value, source: fallback ? 'their delivery setting' : 'the project\'s shared details' } });
+    add(`missing:${field}`, level, `${label} is empty on the deal memo.`, blank(value) ? {} : { fix: { field, value, source: fallback ? source : 'the project\'s shared details' } });
   };
 
   // Filled-in fields (pre-send check).
@@ -63,11 +63,12 @@ export function checkPerson({ person, project, defaults = {}, signatures = [], d
   need('jurisdictionCounty', 'Governing law (county)', 'warning');
   if (kind === 'actor') {
     if (doc.version >= '2026-12-23') {
-      if (blank(deal.workCopyDays)) add('missing:workCopyDays', 'blocker', 'The work copy days are empty, so the actor has no delivery deadline on paper. The agreement counts them from the end of principal photography.');
+      const std = actorStandard(project); const from = 'the project\'s standard';
+      need('workCopyDays', 'Days after the shoot ends to send their footage and scenes', 'blocker', std.workCopyDays, from);
       need('deliverBy', 'How the work copy is delivered', 'warning');
       need('fileQuality', 'The video quality of the work copy', 'warning');
-      need('linkOpenDays', 'How long the download link stays open', 'warning');
-      need('finalFilmDays', 'Days after release to send the final film', 'warning');
+      need('linkOpenDays', 'How long the download link stays open', 'warning', std.linkOpenDays, from);
+      need('finalFilmDays', 'Days after release to send the final film', 'warning', std.finalFilmDays, from);
     } else if (blank(deal.workCopyTimeframe) && blank(deal.workCopyDate)) {
       const line = workCopyLine(person, project);
       add('missing:workCopyTimeframe', 'blocker', 'The work copy timeframe is empty, so the actor has no delivery promise on paper.',

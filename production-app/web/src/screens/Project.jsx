@@ -79,9 +79,21 @@ function Modules({ project, modules, isProducer, reload }) {
 }
 
 const TRIGGERS = [['scene_cut', 'their scenes are cut'], ['picture_lock', 'picture lock'], ['festival', 'first festival screening'], ['release', 'public release'], ['festival_or_release', 'festival or release, whichever is first'], ['fixed_date', 'a fixed date']];
-export function DeliveryFields({ value, onChange, kind }) {
+export function DeliveryFields({ value, onChange, kind, person = false, fromShootEnd = kind === 'actor' }) {
   const v = value || {};
   const set = (k, x) => onChange({ ...v, [k]: x });
+  const days = (k, label, standard) => <div className="field"><label>{label}</label><input type="text" inputMode="numeric" placeholder={String(standard)} value={v[k] ?? standard} onChange={(e) => set(k, e.target.value)} /></div>;
+  // Actors on the December 23, 2026 agreement. One person's own numbers are on their deal memo.
+  if (fromShootEnd) return (
+    <>
+      {!person && <>
+        {days('workCopyDays', 'Footage and scenes: days after the shoot ends (or before the release, whichever comes first)', 90)}
+        {days('finalFilmDays', 'Final film: days after the release', 30)}
+        {days('linkOpenDays', 'Download link stays open (days)', 30)}
+      </>}
+      {days('extensionDays', 'One extension of up to (days), never past the release', 30)}
+    </>
+  );
   return (
     <>
       <div className="sw"><div className="t"><b>Scenes before the full copy</b><span>{kind === 'actor' ? 'Actors usually get these sooner' : 'Usually off for crew'}</span></div><Toggle label="Scenes first" on={v.scenesOn} onChange={(x) => set('scenesOn', x)} /></div>
