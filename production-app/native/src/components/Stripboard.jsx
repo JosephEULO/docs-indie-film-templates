@@ -7,7 +7,7 @@ import { get, post, put } from '../lib/api';
 import { many } from '../lib/calls';
 import { savedWord } from '../lib/draft';
 import { useAction, useDraft, useLayout } from '../lib/hooks';
-import { pagesOf } from '../lib/scenes';
+import { pagesOf, stripOf } from '../lib/scenes';
 import { span } from '../lib/schedule';
 import { boardOf, dateOf, dropAt, lengthOf, lineOf, makeShoot, newDayId, rowsFor } from '../lib/shoot';
 import { c, f, paper } from '../theme';
@@ -112,7 +112,7 @@ function Strips({ p, b, canEdit, width, pad, sel, pick, head }) {
     </View>
   );
 }
-const COLORS = (w, t) => boardOf({ days: [] }, [{ number: '1', heading: 'X', int_ext: w, time_of_day: t }]).tint({ int_ext: w, time_of_day: t });
+const COLORS = (w, t) => stripOf({ int_ext: w, time_of_day: t });
 
 function Strip({ r, tint, roomy, on, held, ghost, canEdit, style, ...q }) {
   const { s: z } = r; const cast = z.cast.join(', ');
