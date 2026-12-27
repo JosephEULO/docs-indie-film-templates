@@ -15,5 +15,5 @@ export const startOpen = (layout, height) => ({
   schedule: (layout === 'desk' && height >= 640) || (layout === 'two-pane' && height >= 760),
 });
 
-/** On these layouts a panel sits beside the work. On the others it slides over it, one at a time. */
-export const docks = (layout, side) => layout === 'desk' || (layout === 'two-pane' && side === 'left');
+/** On these layouts a panel sits beside the work. On the others it slides over it, one at a time. The account panel always slides over. */
+export const docks = (layout, side) => (layout === 'desk' && side !== 'account') || (layout === 'two-pane' && side === 'left');

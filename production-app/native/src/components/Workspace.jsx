@@ -1,7 +1,7 @@
 // The frame every signed-in screen sits in. On a Mac: a panel each side of the work, the schedule under it, and the pages along the
 // bottom. On anything smaller the panels fold away behind the same toolbar buttons and slide over the work; the pages stay put.
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { docks, startOpen } from '../lib/layout';
 import { useLayout } from '../lib/hooks';
@@ -83,6 +83,7 @@ function Account() {
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Avatar name={me.name} size={40} /><View style={{ flex: 1 }}><T kind="strong">{me.name}</T><T kind="small" numberOfLines={1}>{me.email}</T></View></View>
       <OnTheWeb to="/work" small>My work</OnTheWeb>
       {me.role === 'super_admin' && <OnTheWeb to="/admin" small>Super Admin</OnTheWeb>}
+      <Btn small onPress={() => Linking.openURL('mailto:support@theindiefilmcollective.org')}>Contact us</Btn>
       <Btn small onPress={signOut}>Sign out</Btn>
     </View>
   );

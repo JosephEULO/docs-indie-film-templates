@@ -15,6 +15,7 @@ test('panels start open only where they fit beside the work', () => {
   assert.deepEqual(startOpen('desk', 800), { left: true, right: true, schedule: true });
   assert.deepEqual(startOpen('compact', 900), { left: false, right: false, schedule: false });
   assert.equal(docks('two-pane', 'left'), true); assert.equal(docks('two-pane', 'right'), false); assert.equal(docks('compact', 'left'), false);
+  assert.equal(docks('desk', 'right'), true); assert.equal(docks('desk', 'account'), false);
 });
 const film = { created_at: '2026-12-27T17:04:34Z', dates: { shootStart: '2027-01-15', shootEnd: '2027-01-17', lock: '2027-03-15' }, settings: { delivery: { actor: { fullTrigger: 'picture_lock', fullDays: 30 } } } };
 test('the schedule is made only from the project\'s own dates', () => {

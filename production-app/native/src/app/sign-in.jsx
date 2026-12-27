@@ -32,16 +32,16 @@ export default function SignIn() {
   const beside = layout === 'desk' || layout === 'two-pane' || layout === 'short';
   const form = (
     <View style={s.form}>
-      <Choice label="How you sign in" value={path} onChange={setPath} options={[['member', 'Collective member'], ['guest', 'I was invited']]} />
-      {handoff.busy && <T kind="small" style={{ marginTop: 12 }}>Finishing your Collective sign-in…</T>}
+      <Choice label="How you sign in" value={path} onChange={setPath} options={[['member', 'I\'m a member'], ['guest', 'I was invited']]} />
+      {handoff.busy && <T kind="small" style={{ marginTop: 12 }}>Finishing your collective sign-in…</T>}
       <ErrorNote error={handoff.error} />
-      {member && !base ? <T style={{ marginTop: 18 }}>Collective sign-in isn't connected yet. Choose "I was invited" for now.</T> : (
+      {member && !base ? <T style={{ marginTop: 18 }}>Signing in with the collective isn't connected yet. Choose "I was invited" for now.</T> : (
         <Code key={path}
           intro={member ? 'Use the same email as the community site.' : 'Use the email address your invite was sent to.'}
           send={member ? (email) => community(base, '/auth/email/start', { email }) : (email) => post('/api/auth/email/start', { email })}
           check={async (email, code) => {
             if (!member) return signIn((await post('/api/auth/email/verify', { email, code })).token);
-            const t = communityToken(await community(base, '/auth/email/verify', { email, code })); if (!t) throw new Error('The Collective sign-in didn\'t finish. Try again.');
+            const t = communityToken(await community(base, '/auth/email/verify', { email, code })); if (!t) throw new Error('The collective sign-in didn\'t finish. Try again.');
             return signIn((await post('/api/auth/community', { token: t })).token);
           }} />
       )}
