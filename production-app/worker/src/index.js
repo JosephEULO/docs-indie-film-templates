@@ -13,8 +13,9 @@ import { entryRoutes } from './modules/entry.js';
 import { storyRoutes } from './modules/story.js';
 import { bizSetupRoutes } from './modules/bizsetup.js';
 import { studioListRoutes } from './modules/studiolist.js';
+import { deletionRoutes, runDeletions } from './modules/deletion.js';
 
-const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...bizSetupRoutes, ...studioListRoutes].map((r) => {
+const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...bizSetupRoutes, ...studioListRoutes, ...deletionRoutes].map((r) => {
   const keys = [];
   const re = new RegExp('^' + r.path.replace(/:([a-zA-Z]+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
   return { ...r, re, keys };
@@ -53,5 +54,6 @@ export default {
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(runReminders(env));
+    ctx.waitUntil(runDeletions(env));
   },
 };

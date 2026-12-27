@@ -8,6 +8,7 @@ import { moduleOn } from '../access.js';
 import { studioEntry, inviteOnly, rememberLevel, claimAccessInvite, waitingCount } from './entry.js';
 import { queueMail, flushOutbox, emailReady } from '../mail.js';
 import { profileState } from './studiolist.js';
+import { deletionsWaiting } from './deletion.js';
 
 const SESSION_DAYS = 30, CODE_MINUTES = 10, CODE_TRIES = 5;
 
@@ -143,7 +144,7 @@ async function me({ env, actor }) {
   return json({ user: { id: actor.id, email: actor.email, name: actor.name, source: actor.source, role: actor.role, paidUntil: actor.paid_until,
     canCreateStudios: entry.open, inviteOnly: entry.inviteOnly, accessRequestedAt: entry.requestedAt,
     hasProfile: await profileState(env, actor.id),
-    ...(actor.role === 'super_admin' ? { accessWaiting: await waitingCount(env) } : {}) } });
+    ...(actor.role === 'super_admin' ? { accessWaiting: await waitingCount(env), deletionsWaiting: await deletionsWaiting(env) } : {}) } });
 }
 
 async function config({ env }) {
@@ -153,6 +154,7 @@ async function config({ env }) {
     emailReady: await emailReady(env),
     paidAccess: await moduleOn(env, 'paid_access'),
     inviteOnly: await inviteOnly(env),
+    accountDelete: await moduleOn(env, 'account_delete'),
     devCodes: env.DEV_SHOW_CODES === '1',
   });
 }
