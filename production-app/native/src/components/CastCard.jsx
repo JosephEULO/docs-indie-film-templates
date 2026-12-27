@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { departmentFor, joinRoles, kitLine, matches, splitRoles } from '../../../web/src/lib/studioList.js';
 import { del, get, patch, post } from '../lib/api';
-import { COMP, COPIES, CREW_ROLES, doing, memoLines, offsetLine, offsets, PAYOUTS, ROLE_TYPES, totalLine, TRIGGERS } from '../lib/cast';
+import { afterWrap, COMP, COPIES, CREW_ROLES, doing, memoLines, offsetLine, offsets, PAYOUTS, ROLE_TYPES, totalLine, TRIGGERS } from '../lib/cast';
 import { useAction, useLoad } from '../lib/hooks';
 import { callTo } from '../lib/youGot';
 import { c } from '../theme';
@@ -137,13 +137,13 @@ function Next({ p, id, act, busy, sure, setSure, isProducer, canEdit, setLink, d
       </View>
     );
   }
-  if (!isProducer) return <View style={s.next}>{say(at === 'Signed' ? 'They\'re signed. A producer marks them wrapped and sends their copies.' : 'They\'ve wrapped. A producer sends their copies.')}</View>;
+  if (!isProducer) return <View style={s.next}>{say(at === 'Signed' ? 'They\'re signed. A producer marks them wrapped and sends their copies.' : afterWrap(p, false))}</View>;
   return (
     <View style={s.next}>
       {at === 'Signed' && <>{say('They\'re signed. Mark them wrapped when their work is done.')}<Btn disabled={busy} onPress={() => act(() => post(`/api/people/${id}/wrap`), 'Marked wrapped')}>Mark wrapped</Btn></>}
-      {p.status === 'Received' && <>{say('They have everything. Submit their credit next.')}<Btn main disabled={busy} onPress={() => act(() => post(`/api/people/${id}/credit-submitted`), 'Credit marked submitted')}>Credit submitted</Btn></>}
-      {at === 'Wrapped' && p.status === 'Delivery due' && say('They\'ve wrapped. Send their copy before it\'s due.')}
-      <Fold key={p.status} title="Send them a copy" lead="Paste a link to their files" start={p.status === 'Delivery due' || Boolean(p.delivery.items.some((i) => i.late))}>
+      {at !== 'Signed' && say(afterWrap(p, true))}
+      {p.status === 'Received' && <Btn main disabled={busy} onPress={() => act(() => post(`/api/people/${id}/credit-submitted`), 'Credit marked submitted')}>Credit submitted</Btn>}
+      <Fold key={p.status} title={p.delivery.items.every((i) => i.deliveredAt) ? 'Send another copy' : 'Send them a copy'} lead="Paste a link to their files" start={p.status === 'Delivery due' || Boolean(p.delivery.items.some((i) => i.late))}>
         <Choice label="Which copy" value={d.kind} onChange={(kind) => setD({ ...d, kind })} options={COPIES} />
         <Field label="Link to the files" placeholder="https://" value={d.link} onChangeText={(v) => setD({ ...d, link: v })} keyboardType="url" autoCapitalize="none" autoCorrect={false} />
         <Btn style={{ marginTop: 12 }} disabled={busy || !d.link.trim()} onPress={() => act(async () => { await post(`/api/people/${id}/deliveries`, d); setD({ ...d, link: '' }); }, 'Delivery recorded')}>Record delivery</Btn>

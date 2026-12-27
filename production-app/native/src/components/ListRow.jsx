@@ -6,9 +6,10 @@ import { c, f } from '../theme';
 const InStrip = createContext(null);
 /** The same lines as a side panel, laid along the top where there's no room for one. It slides so the one you're on is always in view. */
 export function Strip({ children }) {
-  const bar = useRef(null); const width = useRef(0);
-  const reveal = useRef(({ x, width: w }) => { bar.current?.scrollTo({ x: Math.max(0, x + w / 2 - width.current / 2), animated: false }); }).current;
-  return <InStrip.Provider value={reveal}><ScrollView ref={bar} horizontal showsHorizontalScrollIndicator={false} onLayout={(e) => { width.current = e.nativeEvent.layout.width; }} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 16, paddingTop: 6 }}>{children}</ScrollView></InStrip.Provider>;
+  const bar = useRef(null); const width = useRef(0); const lit = useRef(null);
+  // The lines are measured before the strip is, so whichever comes second does the sliding.
+  const reveal = useRef((at) => { lit.current = at; if (at && width.current) bar.current?.scrollTo({ x: Math.max(0, at.x + at.width / 2 - width.current / 2), animated: false }); }).current;
+  return <InStrip.Provider value={reveal}><ScrollView ref={bar} horizontal showsHorizontalScrollIndicator={false} onLayout={(e) => { width.current = e.nativeEvent.layout.width; reveal(lit.current); }} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 16, paddingTop: 6 }}>{children}</ScrollView></InStrip.Provider>;
 }
 
 /** One line in a side panel. The one you're on is lit. */

@@ -31,7 +31,7 @@ export default function Work() {
       {at === 'Memo agreed' && <Sign {...x} onSign={async (f) => { const out = await act('sign', f, 'Signed'); if (out?.guardianLink) setGuardian(out.guardianLink); }} />}
       {guardian && <SendLink intro="Email is off, so send this signing link to your guardian yourself." link={guardian} />}
       {at === 'Awaiting guardian' && <T>You signed. Your guardian, {p.guardianName}, signs next. Nothing counts as signed until they do.</T>}
-      {at === 'Awaiting countersign' && <T>You signed. The producer countersigns next, and then you'll have your copy.</T>}
+      {at === 'Awaiting countersign' && <T>You signed. The producer countersigns next, and then the agreement counts for both of you.</T>}
       {['Signed', 'Wrapped'].includes(at) && <Copies {...x} />}
     </View>
   );
@@ -43,12 +43,13 @@ export default function Work() {
       <View style={{ gap: 6 }}><T kind="small">Hours and pay are in the web version for now.</T><OnTheWeb small to={`/work/${id}`}>Open on the web</OnTheWeb></View>
     </View>
   );
+  const readFirst = !wide && ['Memo sent', 'Memo agreed'].includes(at); // one column: the memo and agreement come before the button that agrees to them
   return (
     <Workspace title={project.title} under="My work" back={back}>
       <ScrollView keyboardShouldPersistTaps="handled" onLayout={(e) => setRoom(e.nativeEvent.layout.width)} contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 48, gap: 22, width: '100%', maxWidth: 1040 }}>
         <View style={{ gap: 10, maxWidth: 620 }}><View><T kind="title" accessibilityRole="header">{project.title}</T><T>{doing(p)}, {project.type.toLowerCase()}</T></View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14 }}><Tag tone={p.tone}>{p.status}</Tag>{p.side && <Tag tone={p.sideTone}>{p.side}</Tag>}</View><Track stage={p.stage} named /></View>
-        <View style={wide ? { flexDirection: 'row', gap: 40, alignItems: 'flex-start' } : { gap: 28 }}><View style={wide && { flex: 1.25 }}>{now}</View><View style={wide && { flex: 1 }}>{papers}</View></View>
+        <View style={wide ? { flexDirection: 'row', gap: 40, alignItems: 'flex-start' } : { gap: 28 }}>{readFirst ? papers : <View style={wide && { flex: 1.25 }}>{now}</View>}{readFirst ? now : <View style={wide && { flex: 1 }}>{papers}</View>}</View>
       </ScrollView>
     </Workspace>
   );

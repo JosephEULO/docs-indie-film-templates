@@ -105,7 +105,9 @@ test('what is owed is said in words, soonest first', () => {
   assert.deepEqual(cast.nextDue(on('2027-02-14', cut)), { what: 'Scenes', when: 'Feb 15, 2027, tomorrow', late: false }); assert.equal(cast.nextDue(on('2027-02-16', cut)).late, true);
   const late = on('2027-02-16', cut); assert.equal(cast.FILTERS.find((f) => f.id === 'late').of(late), true); assert.equal(cast.owedLine(late.delivery.items[0]), 'Was due Feb 15, 2027');
   const given = [{ kind: 'scenes', delivered_at: '2027-02-10T10:00:00Z', received_at: '2027-02-11T10:00:00Z' }, { kind: 'full', delivered_at: '2027-02-10T10:00:00Z' }];
-  assert.deepEqual(cast.nextDue(on('2027-02-16', cut, given)), { what: 'Delivered', when: '' }); assert.equal(cast.owedLine(on('2027-02-16', cut, given).delivery.items[0]), 'Delivered Feb 10, 2027, and they have it');
+  const got = on('2027-02-16', cut, given); assert.equal(got.status, 'Delivered'); assert.equal(cast.nextDue(got), null); assert.deepEqual(cast.nextDue({ ...got, status: 'Signed' }), { what: 'Delivered', when: '' });
+  const after = ['Awaiting release', 'Delivery due', 'Delivered', 'Received', 'Credit submitted', 'Complete']; assert.equal(new Set(after.map((status) => cast.afterWrap({ status }, true))).size, after.length); assert.match(cast.afterWrap({ status: 'Received' }, false), /producer/);
+  assert.equal(cast.owedLine(on('2027-02-16', cut, given).delivery.items[0]), 'Delivered Feb 10, 2027, and they have it');
   assert.equal(cast.offsetLine(-90), '1 hr 30 min earlier'); assert.equal(cast.offsetLine(0), 'With the general call'); assert.ok(cast.offsets(-20).some(([m]) => m === -20)); assert.equal(cast.offsets().length, 33);
   assert.deepEqual(cast.memoLines({ kind: 'crew', deal: { compensation: ['credit', 'deferred'], deferredAmount: 750, jurisdictionState: 'New York' } }), [['Pay and terms', 'Credit, Deferred pay'], ['Deferred', '$750'], ['Law', 'New York']]);
 });

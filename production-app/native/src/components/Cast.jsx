@@ -56,7 +56,7 @@ function Events({ projectId, events, isProducer, changed }) {
       {events.map((e) => <View key={e.id} style={s.event}><T kind="small" style={{ width: 96 }}>{day(e.happened_on)}</T><T style={{ flex: 1 }}>{EVENTS.find(([k]) => k === e.kind)?.[1]}{e.note ? ` (${e.note})` : ''}</T><T kind="small">{e.by_name}</T></View>)}
       {!events.length && <T kind="small">Nothing logged yet.</T>}
       {isProducer && <View style={s.log}>
-        <Pick label="What happened" value={kind} options={EVENTS} onChange={setKind} style={{ flexGrow: 1, flexBasis: 180, maxWidth: 260 }} /><DayField label="When" value={date} onChange={setDate} style={{ flexGrow: 1, flexBasis: 140, maxWidth: 180 }} />
+        <Pick label="What happened" value={kind} options={EVENTS} onChange={setKind} style={{ flexGrow: 1, flexBasis: 236, maxWidth: 260 }} /><DayField label="When" value={date} onChange={setDate} style={{ flexGrow: 1, flexBasis: 146, maxWidth: 180 }} />
         <Btn style={{ alignSelf: 'flex-end' }} disabled={a.busy} onPress={() => a.run(async () => { await post(`/api/projects/${projectId}/events`, { kind, date }); changed(); })}>Log it</Btn>
       </View>}
       <ErrorNote error={a.error} />

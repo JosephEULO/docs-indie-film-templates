@@ -18,11 +18,23 @@ const days = (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
 export function nextDue(p) {
   const { items } = p.delivery; const next = items.filter((x) => x.due && !x.deliveredAt).sort((a, b) => (a.due < b.due ? -1 : 1))[0];
   if (next) return { what: next.label, when: next.late ? `${day(next.due)}, late` : `${day(next.due)}, ${days(next.daysLeft)}`, late: next.late };
-  return items.length && items.every((x) => x.deliveredAt) ? { what: 'Delivered', when: '' } : null;
+  return p.status === 'Signed' && items.length && items.every((x) => x.deliveredAt) ? { what: 'Delivered', when: '' } : null; // after wrap, the status says it
 }
 export function owedLine(i) {
   if (i.deliveredAt) return `Delivered ${day(i.deliveredAt)}${i.receivedAt ? ', and they have it' : ''}`;
   return i.due ? (i.late ? `Was due ${day(i.due)}` : `Due ${day(i.due)}, ${days(i.daysLeft)}`) : `Clock starts at ${i.triggerLabel}`;
+}
+/** Where things stand once someone has wrapped. `producer` is whoever sends the copies and submits the credit. */
+export function afterWrap(p, producer) {
+  const says = {
+    'Awaiting release': 'They\'ve wrapped. Their date starts once what it counts from is logged.',
+    'Delivery due': producer ? 'They\'ve wrapped. Send their copy before it\'s due.' : 'They\'ve wrapped. A producer sends their copies.',
+    Delivered: 'Their copy is with them. They say they have it on their own page, and then their credit is next.',
+    Received: producer ? 'They have everything. Submit their credit next.' : 'They have everything. A producer submits their credit next.',
+    'Credit submitted': 'Their credit is submitted. They say when it\'s live.',
+    Complete: 'All done. They have their copy, and their credit is live.',
+  };
+  return says[p.status] || (producer ? 'They\'ve wrapped.' : says['Delivery due']);
 }
 /** The counts at the top are filters too, so each one is worked out the way the server counts it. */
 export const FILTERS = [
