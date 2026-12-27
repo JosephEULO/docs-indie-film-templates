@@ -30,21 +30,24 @@ export default function Guide({ item, guide, g, style }) {
   // They may have just added a key, changed it or taken it out on the other screen.
   useFocusEffect(useCallback(() => { let on = true; get('/api/me/ai').then((r) => on && setService(r.keys.find((k) => k.inUse)?.service ?? null), () => {}); return () => { on = false; }; }, []));
   const toKeys = () => router.push('/account/ai'); const code = g.error?.data?.code; const fresh = !g.talk.length;
+  // An answer is read from its start, so what they just said goes to the top. Keeping a suggestion doesn't move anything.
+  const said = useRef(0); const seen = useRef(g.talk.length); const mine = g.talk.reduce((at, m, n) => (m.me ? n : at), -1);
+  const follow = () => { if (seen.current === g.talk.length) return; seen.current = g.talk.length; box.current?.scrollTo({ y: Math.max(0, said.current - 9), animated: true }); };
   return (
     <View style={[{ flex: 1 }, style]}>
-      <ScrollView ref={box} style={{ flex: 1 }} contentContainerStyle={{ padding: 12, gap: 9 }} keyboardShouldPersistTaps="handled" onContentSizeChange={() => !fresh && box.current?.scrollToEnd({ animated: true })} aria-live="polite">
+      <ScrollView ref={box} style={{ flex: 1 }} contentContainerStyle={{ padding: 12, gap: 9 }} keyboardShouldPersistTaps="handled" onContentSizeChange={follow} aria-live="polite">
         {guide.sample && <T kind="small">This is a sample conversation, written by hand.</T>}
         <View style={s.say}><T>{script ? 'What would you like to look at in this script first?' : g.place === 'plan' ? 'Where are you with this story?' : 'What do you want to make a story about?'}</T><T>Tell me any way you like. The {script || g.place === 'plan' ? 'story' : 'idea'} is yours. I explain, I suggest, and you decide what goes on the page.</T></View>
         {!ready && <View style={[s.say, { borderWidth: 1, borderColor: c.gold, backgroundColor: 'transparent' }]}><T kind="strong">The guide answers on your own AI account</T><T>Add a key from Claude, Gemini or OpenAI, whichever you use. Until then it can't answer, and nothing you write is sent anywhere.</T><Btn main onPress={toKeys}>Add your AI key</Btn></View>}
         {ready && fresh && <View style={{ gap: 7 }}>{openers({ script, place: g.place }).map((o) => <Btn key={o} small disabled={g.busy} onPress={() => g.say(o)} style={{ maxWidth: '100%', paddingVertical: 7 }}>{o}</Btn>)}</View>}
-        {g.talk.map((m, n) => (m.me ? <View key={n} style={[s.say, s.me]}><T>{m.text}</T></View> : <Reply key={n} m={m} last={n === g.talk.length - 1 && !g.busy} place={g.place} onPick={(x) => g.say(`Let's go with "${x}".`)} onDecide={(i, kept) => g.decide(n, i, kept)} />))}
+        {g.talk.map((m, n) => (m.me ? <View key={n} style={[s.say, s.me]} onLayout={n === mine ? (e) => { said.current = e.nativeEvent.layout.y; } : undefined}><T>{m.text}</T></View> : <Reply key={n} m={m} last={n === g.talk.length - 1 && !g.busy} place={g.place} onPick={(x) => g.say(`Let's go with "${x}".`)} onDecide={(i, kept) => g.decide(n, i, kept)} />))}
         {g.busy && <View style={[s.say, { flexDirection: 'row', alignItems: 'center' }]} accessibilityLabel="Your guide is reading"><ActivityIndicator size="small" color={c.gold} /><T kind="small">Reading and thinking. This can take a minute.</T></View>}
       </ScrollView>
       <View style={s.ask}>
         {g.error && !g.busy && <View style={{ gap: 6 }}><ErrorNote error={g.error} />{['ai_key', 'ai_rights', 'ai_no_key', 'ai_credit', 'ai_model'].includes(code) && <Btn small onPress={toKeys}>Look at your AI key</Btn>}</View>}
         <TextInput accessibilityLabel="Talk to your guide" placeholder={ready ? 'Tell your guide' : 'Add a key first'} placeholderTextColor={c.faint} multiline maxLength={4000} editable={ready} value={g.text} onChangeText={g.setText}
           onKeyPress={(e) => { const k = e.nativeEvent; if (k.key === 'Enter' && k.shiftKey === false && !k.isComposing) { e.preventDefault(); g.send(); } }} style={s.input} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Talk disabled={!ready} color={c.fg} line={c.line} onText={(t) => g.setText((x) => joinWords(x, t))} /><View style={{ flex: 1 }} />{!fresh && !g.busy && <Btn quiet small onPress={g.again}>Start over</Btn>}<Btn main disabled={!ready || g.busy || !g.text.trim()} onPress={g.send}>Send</Btn></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Talk disabled={!ready} color={c.fg} line={c.line} onText={(t) => g.setText((x) => joinWords(x, t))} /><View style={{ flex: 1 }} />{!fresh && !g.busy && <Btn quiet small onPress={g.again} style={{ alignSelf: 'center' }}>Start over</Btn>}<Btn main disabled={!ready || g.busy || !g.text.trim()} onPress={g.send}>Send</Btn></View>
         {ready && <T kind="small">{name && !guide.sample ? `Answers come from ${name}, on your account. ` : ''}The app doesn't keep this conversation, only what you put on your page.</T>}
       </View>
     </View>
