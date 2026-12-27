@@ -5,6 +5,7 @@ import { looksLikeNumber } from '../web/src/lib/bizSetup.js';
 import { mergeRoles, splitRoles } from '../web/src/lib/studioList.js';
 import { makePeople } from './people.js';
 import { makeCalls } from './calls.js';
+import { makeCot } from './cot.js';
 import { makeScenes } from './scenes.js';
 
 const { rec, studio, project, other, day1, rhea } = sample;
@@ -85,6 +86,7 @@ const onList = (body, email = body.email) => { const roles = body.kind === 'acto
 const people = window.IFC_NATIVE ? makePeople({ rec, project, other, ok, copy, addToList: onList }) : null;
 const scenes = window.IFC_NATIVE ? makeScenes({ rec, ok, copy }) : null;
 const calls = window.IFC_NATIVE ? makeCalls({ rec, ok, copy, people: people.on }) : null;
+const cot = window.IFC_NATIVE ? makeCot({ rec, project, ok, copy, people }) : null;
 const realFetch = window.fetch?.bind(window);
 window.fetch = async (input, opts = {}) => {
   const url = new URL(typeof input === 'string' ? input : input.url, window.location.href);
@@ -97,7 +99,7 @@ window.fetch = async (input, opts = {}) => {
   if (!calls) path = path.replace(/^\/api\/c\/[^/]+/, '/api/c/sample');
   path = path.replace(/^\/api\/guardian\/[^/]+/, '/api/guardian/sample');
   const body = opts.body ? JSON.parse(opts.body) : {};
-  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') && !path.startsWith('/api/c/') ? null : calls?.(method, path, body) ?? people?.(method, path, body) ?? scenes?.(method, path, body); if (held) return held;
+  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') && !path.startsWith('/api/c/') ? null : calls?.(method, path, body) ?? people?.(method, path, body) ?? scenes?.(method, path, body) ?? cot?.(method, path, body); if (held) return held;
   if (method === 'GET') {
     if (path === '/api/me' && !localStorage.getItem('ifc_prod_token')) return ok({ user: null });
     if (path === `/api/studios/${studio}/story`) return ok(story.list());

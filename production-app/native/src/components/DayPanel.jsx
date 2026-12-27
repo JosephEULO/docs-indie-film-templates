@@ -40,7 +40,7 @@ function Details({ d, now, data, set, all }) {
       {time('general', 'General crew call')}<View style={[s.two, s.wrap]}><View style={s.roomy}>{time('shooting', 'First shot', data.general)}</View><View style={s.roomy}>{time('wrap', 'Estimated wrap', data.general)}</View></View>
       <Field label="Banner, for a safety note or a reminder" value={data.banner} maxLength={400} onChangeText={(banner) => set({ banner })} placeholder="Closed set. No guests." />
       <T kind="h2" accessibilityRole="header" style={s.part}>Schedule</T>
-      {!rows.length && <T kind="small">{all.setups.length ? `Until you write one, the sheet lists the day's ${many(all.setups.length, 'setup')} from the Shot List.` : 'Add a scene from the script, or a row of your own.'}</T>}
+      {!rows.length && <T kind="small">{all.setups.length ? `Until you write one, the sheet lists the day's ${many(all.setups.length, 'setup')} from the Shot List.` : all.scenes.length ? 'Add a scene from the script, or a row of your own.' : 'Add a row for each thing that happens, in order.'}</T>}
       {rows.map((r, i) => (
         <View key={i} style={[s.block, r.meal && { backgroundColor: c.head }]}>
           <View style={s.cells}>

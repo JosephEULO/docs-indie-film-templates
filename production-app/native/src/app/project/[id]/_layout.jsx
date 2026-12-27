@@ -1,7 +1,7 @@
 // A project: the frame, its data and the pages stay put while the work in the middle changes.
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
-import { Slot, useGlobalSearchParams, useLocalSearchParams } from 'expo-router';
+import { Slot, useGlobalSearchParams, useLocalSearchParams, useRouter } from 'expo-router';
 import { OFF_PAGE, PAGES, placeFor, roomsOf } from '../../../../../web/src/lib/pages.js';
 import { get } from '../../../lib/api';
 import { useLayout, useLoad } from '../../../lib/hooks';
@@ -9,6 +9,7 @@ import { ProjectCtx } from '../../../lib/project';
 import { labelOf, openScreens } from '../../../lib/screens';
 import { Btn, ErrorNote, Loading, T } from '../../../components/ui';
 import CastCard from '../../../components/CastCard';
+import CotCard, { cotTitle } from '../../../components/CotCard';
 import DayPanel from '../../../components/DayPanel';
 import SceneCard from '../../../components/SceneCard';
 import ShotCard, { shotTitle } from '../../../components/ShotCard';
@@ -22,13 +23,14 @@ import Workspace from '../../../components/Workspace';
 const PANELS = {
   cast: { Card: CastCard, title: (o) => (o.id ? 'Card' : 'Add a person') },
   calls: { Card: DayPanel, title: (o) => o.name },
+  cot: { Card: CotCard, title: cotTitle },
   script: { Card: SceneCard, title: (o) => `Scene ${o.number}` },
   shots: { Card: ShotCard, title: shotTitle },
 };
-const SHARED = ['script', 'shots'];   // here the screen and its panel read the same answer
+const SHARED = ['script', 'shots', 'cot'];   // here the screen and its panel read the same answer
 
 export default function ProjectFrame() {
-  const { id } = useLocalSearchParams(); const { at = '' } = useGlobalSearchParams(); const { layout } = useLayout(); const last = useRef('');
+  const { id } = useLocalSearchParams(); const { at = '' } = useGlobalSearchParams(); const { layout } = useLayout(); const router = useRouter(); const last = useRef('');
   // What's open in the panel (someone's card, a scene, a shot), words typed there and not saved yet, and a count that reloads the list.
   const [open1, show] = useState(null); const kept = useRef({}); const [tick, setTick] = useState(0); useEffect(() => { show((o) => (o?.at === at ? o : null)); }, [at]);
   const p = useLoad(() => get(`/api/projects/${id}`), [id]);
@@ -54,7 +56,7 @@ export default function ProjectFrame() {
       </View>
     ),
   } : null;
-  const x = { ...p.data, page, rooms, isProducer, canEdit, to, reload: p.reload, kept: kept.current, tick, changed: () => setTick((n) => n + 1), card: { open: card, show: (o) => show(o && { ...o, at }) }, work: { data: w.data?.at === at ? w.data : null, loading: w.loading, error: w.error, reload: w.reload } };
+  const x = { ...p.data, page, rooms, isProducer, canEdit, to, reload: p.reload, kept: kept.current, tick, changed: () => setTick((n) => n + 1), card: { open: card, show: (o) => show(o && { ...o, at }) }, has: (r) => open.includes(r), go: (r, o) => { show(o && { ...o, at: r }); router.navigate(to(r)); }, work: { data: w.data?.at === at ? w.data : null, loading: w.loading, error: w.error, reload: w.reload } };
   const facts = { label: 'Inspector', body: <ProjectFacts project={project} role={asAdmin ? 'Super Admin' : role} /> };
   return (
     <ProjectCtx.Provider value={x}>

@@ -9,7 +9,7 @@ export function makePeople({ rec, project, other, ok, copy, addToList }) {
   const rows = new Map(); const signed = new Map(); const events = new Map(); let n = 0;
   const film = (id) => rec[`/api/projects/${id}`]?.project; const docs = rec[`/api/projects/${project}/people`].documents;
   const add = (projectId, p) => { rows.set(p.id, { deliveries: [], delivery: '{}', profile: {}, deal: {}, credit: {}, side_status: null, memoComment: '', callOffset: 0, guardianName: '', guardianEmail: '', phone: '', isMember: false, isMinor: false, linked: false, ...p, project_id: projectId }); signed.set(p.id, p.signatures ?? []); return p.id; };
-  for (const p of rec[`/api/projects/${project}/people`].people) add(project, { ...copy(p), status: p.storedStatus, delivery: '{}', deliveries: [], signatures: copy(rec[`/api/people/${p.id}`]?.signatures ?? []) });
+  for (const p of rec[`/api/projects/${project}/people`].people) add(project, { ...copy(p), status: p.storedStatus, delivery: '{}', deliveries: [], signatures: copy(rec[`/api/people/${p.id}`]?.signatures ?? []).map((x) => ({ doc_sha256: docs[p.kind].sha256, ...x })) });
   const me = rec['/api/me'].user;
   add(other, { id: 'sam-directs', kind: 'crew', name: me.name, email: me.email, role: 'Director', roleType: '', department: 'Production', unionStatus: 'Non-Union', isMember: true, linked: true, status: 'Invited', user: me.id });
   const count = (id) => { for (const s of Object.keys(rec)) if (/^\/api\/studios\/[^/]+$/.test(s)) { const p = rec[s].projects?.find((x) => x.id === id); if (p) p.people = [...rows.values()].filter((r) => r.project_id === id).length; } };
@@ -22,7 +22,7 @@ export function makePeople({ rec, project, other, ok, copy, addToList }) {
   };
   const byKind = (a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0);
   const card = (r) => ({ person: full(r), signatures: copy(signed.get(r.id)), document: docs[r.kind], crewAddendumOn: false });
-  const sign = (r, signer, name) => signed.get(r.id).push({ document: docs[r.kind].key, signer, signer_name: name, method: 'in_app', signed_at: now() });
+  const sign = (r, signer, name) => signed.get(r.id).push({ document: docs[r.kind].key, doc_sha256: docs[r.kind].sha256, signer, signer_name: name, method: 'in_app', signed_at: now() });
   const no = (error) => ok({ error }, 400);
 
   const answer = function answer(method, path, b) {
@@ -48,7 +48,7 @@ export function makePeople({ rec, project, other, ok, copy, addToList }) {
         if ('callOffset' in b) r.callOffset = b.callOffset; return ok(card(r));
       }
       if (m[2] === 'resend-invite') return ok({ ok: true, inviteLink: LINK });
-      if (m[2] === 'send-memo') { if (!r.deal.compensation?.length) return no('Fill in the compensation on the deal memo first.'); r.status = 'Memo sent'; r.memoComment = ''; }
+      if (m[2] === 'send-memo') { if (!r.deal.compensation?.length) return no('Fill in the compensation on the deal memo first.'); const stop = answer.gate?.(r); if (stop) return no(stop); r.status = 'Memo sent'; r.memoComment = ''; }
       if (m[2] === 'countersign') { sign(r, 'producer', b.typedName); r.status = 'Signed'; }
       if (m[2] === 'wrap') r.status = 'Wrapped';
       if (m[2] === 'deliveries') { if (!/^https:\/\/\S{4,}$/.test(b.link)) return no('Paste a full https:// link to the files.'); r.deliveries.push({ id: ++n, kind: b.kind, link: b.link, note: '', delivered_at: now(), received_at: null, problem: null }); }
@@ -71,6 +71,7 @@ export function makePeople({ rec, project, other, ok, copy, addToList }) {
     if (m[2] === 'credit-live') r.credit = { ...r.credit, live: now() };
     return ok({ ok: true });
   };
-  answer.on = (projectId) => [...rows.values()].filter((r) => r.project_id === projectId).sort(byKind);   // for the call sheets
+  answer.on = (projectId) => [...rows.values()].filter((r) => r.project_id === projectId).sort(byKind);   // for the call sheets and Chain of Title
+  answer.signatures = (id) => copy(signed.get(id) ?? []);
   return answer;
 }

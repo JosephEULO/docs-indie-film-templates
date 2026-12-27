@@ -13,6 +13,8 @@ import * as cast from '../native/src/lib/cast.js';
 import { CATS, draftLine, GROUPS, pageOf, pagesOf, stripOf, withCamera, withGroup } from '../native/src/lib/scenes.js';
 import * as calls from '../native/src/lib/calls.js';
 import { makeDraft, savedWord } from '../native/src/lib/draft.js';
+import * as cot from '../native/src/lib/cot.js';
+import { checkPerson, ITEM_STATUSES, ITEM_CATEGORIES } from '../worker/src/cotChecks.js';
 import { reportBlocks, sheetBlocks } from '../native/src/lib/paper.js';
 import { pageHtml } from '../native/src/lib/paperHtml.js';
 import { DEFAULT_DATA, SECTIONS as SERVER_SECTIONS } from '../worker/src/modules/production.js';
@@ -172,4 +174,29 @@ test('a day saves a moment after the last change, keeps what is typed meanwhile,
   assert.deepEqual(sent, [{ n: 3 }]); assert.equal(d.get().dirty, true); const second = d.save(); release(); await second; assert.deepEqual(sent.at(-1), { n: 4 }); assert.equal(savedWord(d.get()), 'Saved');
   fail = true; d.change({ n: 5 }); await d.save(); assert.equal(savedWord(d.get()), 'Not saved'); await d.reload(); assert.equal(d.get().now.n, 5);   // a fresh load never wipes what isn't saved
   fail = false; const third = d.save(); release(); await third; assert.equal(savedWord(d.get()), 'Saved');
+});
+
+const DOCS = { crew: { key: 'sweat_equity', title: 'Sweat Equity', sha256: 'abcdef1234567890' } };
+const crewCheck = (deal, more = {}) => ({ id: 'd', name: 'Dev', kind: 'crew', role: 'Sound Mixer', signatures: more.signatures ?? [], ...more, ...checkPerson({ person: { kind: 'crew', name: 'Dev', status: more.status ?? 'Profile complete', deal: JSON.stringify(deal), profile: '{"legalName":"Dev Shah"}' }, project: { settings: '{}', dates: '{}' }, defaults: { arbitrationRules: 'AAA' }, documents: DOCS, signatures: more.signatures, overrides: more.overrides }) });
+const DEAL = { compensation: ['credit'], productionCompany: 'Lantern', producerName: 'Sam', ipOwner: 'Lantern', jurisdictionState: 'NY', jurisdictionCounty: 'NY', roles: ['Sound Mixer'], scopeOfWork: 'Sound', laborValue: 1, terminationDays: 14, arbitrationRules: 'AAA' };
+test('Chain of Title says where each agreement stands, and offers a fix only while the memo can still change', () => {
+  assert.deepEqual(cot.agreementState(crewCheck(DEAL)), ['Memo ready to send', 'info']); assert.deepEqual(cot.agreementState(crewCheck(DEAL, { status: 'Memo sent' })), ['Memo sent', 'info']);
+  const gap = crewCheck({ ...DEAL, arbitrationRules: '', scopeOfWork: '' }); assert.deepEqual(cot.agreementState(gap), ['Memo has gaps', 'warn']); assert.match(cot.leadLine(gap), /scope of work.* And 1 more\.$/);
+  const fix = gap.issues.find((i) => i.fix); assert.equal(cot.canFill(gap, fix), true); assert.equal(cot.canFill({ ...gap, stage: 'signed' }, fix), false);
+  const settled = crewCheck({ ...DEAL, scopeOfWork: '' }, { overrides: [{ check_key: 'missing:scopeOfWork', reason: 'On the call sheet', by_name: 'Sam', at: '' }] }); assert.equal(cot.openIssues(settled).length, 0);
+  const minor = { stage: 'signing', waitingOn: ['guardian', 'producer'], guardianName: 'Sun Park' }; assert.equal(cot.waitingFor(minor), 'Waiting for their guardian, Sun Park, to sign and a producer to countersign.'); assert.equal(cot.waitingFor({ ...minor, stage: 'signed' }), '');
+});
+test('what stands between the film and its delivery reads as one sentence', () => {
+  assert.equal(cot.readiness({ people: 6, notSigned: 4, gaps: 0, openItems: 1, expiringSoon: 1 }), '4 people haven\'t signed, 1 outside right is still open and 1 right expires within 60 days.');
+  assert.equal(cot.readiness({ people: 0 }), 'Nobody is on the project yet.'); assert.match(cot.readiness({ people: 1, readyForDelivery: true }), /every outside right is in hand\.$/);
+});
+test('the packet lists who signed which file, what is open, and can\'t be broken by what people type', () => {
+  const signatures = [{ document: 'sweat_equity', doc_sha256: 'abcdef1234567890', signer: 'person', signer_name: 'Dev Shah', signed_at: '2027-01-02T10:00:00Z', method: 'docusign' }];
+  const d = { defaults: {}, project: { title: 'Static <Bloom>' }, generatedAt: '2027-01-15T10:00:00Z', documents: DOCS, categories: ITEM_CATEGORIES, statuses: ITEM_STATUSES, summary: { people: 1, clear: 0, notSigned: 1, items: 1, openItems: 1 },
+    people: [{ ...crewCheck(DEAL, { status: 'Awaiting countersign', signatures }), legalName: 'Dev Shah' }], items: [{ title: 'Song: "Night Bus"', category: 'music', party: 'The Late Shifts', terms: '', status: 'signed', state: 'no_copy', signed_on: '2026-11-12', expires_on: null, link: '' }] };
+  const html = pageHtml('x', cot.packetBlocks(d)); assert.ok(!html.includes('<Bloom>')); for (const w of ['Not filled in yet', 'Signed: Dev Shah, Jan 2, 2027, in DocuSign. File abcdef123456', 'Being signed', 'No copy linked', 'SHA-256 abcdef1234567890', '&quot;Night Bus&quot;']) assert.ok(html.includes(w), w);
+  assert.ok(pageHtml('x', cot.packetBlocks({ ...d, people: [], items: [] })).includes('None listed yet.'));
+});
+test('starting a right from a template keeps the words already typed', () => {
+  const t = { id: 't', name: 'Location release', category: 'location' }; assert.equal(cot.fromTemplate(cot.itemDraft(), t).title, 'Location release'); assert.equal(cot.fromTemplate({ ...cot.itemDraft(), title: 'Diner' }, t).title, 'Diner'); assert.equal(cot.fromTemplate({ ...cot.itemDraft(), templateId: 't' }, undefined).templateId, '');
 });

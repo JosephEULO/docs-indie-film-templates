@@ -11,16 +11,19 @@ export const useTokenFor = (t, signedOut) => { token = t; if (signedOut) onSigne
 export class ApiError extends Error {
   constructor(status, data) { super(data?.error || data?.message || 'Something went wrong. Please try again.'); this.status = status; this.data = data; }
 }
-async function send(url, method, body, auth) {
+async function send(url, method, body, auth, asFile) {
   let res;
   try {
     res = await fetch(url, { method, headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(auth && token ? { Authorization: `Bearer ${token}` } : {}) }, body: body !== undefined ? JSON.stringify(body) : undefined });
   } catch { throw new ApiError(0, { error: 'Can\'t reach the app right now. Check your connection and try again.' }); }
+  if (asFile && res.ok) return { name: /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1], text: await res.text() };
   const data = await res.json().catch(() => ({}));
   if (!res.ok) { if (auth && res.status === 401 && token) { token = null; await writeToken(null); onSignedOut(); } throw new ApiError(res.status, data); }
   return data;
 }
 export const get = (p) => send(BASE + p, 'GET', undefined, true);
+/** A file the server makes, like a spreadsheet: its name and what's in it. */
+export const getFile = (p) => send(BASE + p, 'GET', undefined, true, true);
 export const post = (p, b = {}) => send(BASE + p, 'POST', b, true);
 export const put = (p, b) => send(BASE + p, 'PUT', b, true);
 export const patch = (p, b) => send(BASE + p, 'PATCH', b, true);
