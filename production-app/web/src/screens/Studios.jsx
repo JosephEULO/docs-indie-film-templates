@@ -95,7 +95,7 @@ function StudioView({ id, me, onChanged }) {
   const s = useLoad(() => get(`/api/studios/${id}`), [id]);
   if (s.loading) return <Loading />;
   if (s.error) return <ErrorNote error={s.error} />;
-  const { studio, role, asAdmin, team, invites, projects } = s.data;
+  const { studio, role, asAdmin, team, invites, projects, apps } = s.data;
   const canEdit = ['owner', 'producer', 'editor', 'admin'].includes(role);
   return (
     <>
@@ -105,7 +105,9 @@ function StudioView({ id, me, onChanged }) {
           <h1>{studio.name}</h1>
           <div className="meta"><span>Owner: {studio.ownerName}</span><span>Your role: {asAdmin ? 'Super Admin' : role}</span><span>{projects.length} project{projects.length === 1 ? '' : 's'}</span></div>
         </div>
-        {canEdit && <a className="btn gold" href={`#/studio/${id}/new`}>Set up a new project</a>}
+        {apps?.story_dept
+          ? <div className="row" style={{ marginTop: 0 }}><a className="btn gold" href={`#/studio/${id}/story`}>Story Department</a>{canEdit && <a className="btn" href={`#/studio/${id}/new`}>Set up a new project</a>}</div>
+          : canEdit && <a className="btn gold" href={`#/studio/${id}/new`}>Set up a new project</a>}
       </div>
       {asAdmin && <p className="note" style={{ marginBottom: 14 }}>You're viewing this studio as Super Admin. What you change here is logged.</p>}
       <div className="studio-grid">

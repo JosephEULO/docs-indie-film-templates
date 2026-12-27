@@ -9,6 +9,7 @@ import Project from './screens/Project.jsx';
 import { WorkList, WorkPage, InvitePage } from './screens/Work.jsx';
 import Guardian from './screens/Guardian.jsx';
 import PublicSheet from './screens/PublicSheet.jsx';
+import StoryDepartment from './screens/Story.jsx';
 import Admin from './screens/Admin.jsx';
 
 export const go = (path) => { window.location.hash = path; };
@@ -61,7 +62,8 @@ export default function App() {
   else if (seg[0] === 'work') page = <WorkList />;
   else if (seg[0] === 'admin') page = <Admin me={me} onAccessChange={loadMe} />;
   else if (seg[0] === 'studio' && seg[2] === 'new') page = <Wizard studioId={seg[1]} />;
-  else if (seg[0] === 'project') page = <Project id={seg[1]} tab={seg[2] || 'cast'} sub={seg[3]} me={me} />;
+  else if (seg[0] === 'studio' && seg[2] === 'story') page = <StoryDepartment key={seg[1]} studioId={seg[1]} itemId={seg[3]} />;
+  else if (seg[0] === 'project') page = <Project id={seg[1]} tab={seg[2] || ''} sub={seg[3]} me={me} />;
   else page = <Studios me={me} studioId={seg[0] === 'studio' ? seg[1] : null} />;
 
   return <><TopBar me={me} onSignOut={signOut} plain={isPublic && !me} />{page}</>;

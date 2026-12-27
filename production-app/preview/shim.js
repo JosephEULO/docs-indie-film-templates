@@ -2,10 +2,34 @@
 // local test copy of the app; changes are accepted on screen but nothing is saved.
 import sample from './sample-data.json';
 
-const { rec, studio, project, day1, rhea } = sample;
+const { rec, studio, project, other, day1, rhea } = sample;
 window.IFC_PREVIEW = true;
 try { localStorage.setItem('ifc_prod_token', 'preview-session-token-000000'); } catch { /* storage blocked */ }
-if (!window.location.hash || window.location.hash === '#') window.location.hash = `/studio/${studio}`;
+if (!window.location.hash || window.location.hash === '#') window.location.hash = `/project/${project}/story`;
+
+// The Story Department and the switches work for as long as the page is open, so an idea can be written and made a project.
+const copy = (x) => JSON.parse(JSON.stringify(x));
+const items = new Map(Object.keys(rec).filter((k) => k.startsWith('/api/story/')).map((k) => [k.slice(11), copy(rec[k].item)]));
+// What the guide could say, in the order it would say it. Written by hand: no AI service answers here.
+const GUIDE = [
+  { question: 'Good, it\'s out of your head. What kind of movie does it feel like: a comedy, a drama, a horror film? "I don\'t know yet" is a fine answer.' },
+  { source: 'Save the Cat, by Blake Snyder', explain: 'Snyder sorts stories by what they promise. One kind is Monster in the House: a monster, a place that\'s hard to leave, and a wrong someone did that let it in. A ferry nobody gets off could be the house.', question: 'What did someone aboard do?' },
+  { source: 'The Nutshell Technique, by Jill Chamberlain', explain: 'This one looks at the person, not the kind of story. Someone gets what they want, and it comes with a catch.', question: 'If your captain finally gets what they want, what\'s the catch? Here\'s one to start from.', keep: 'The captain wants a full boat again. Now nobody will ever get off it.' },
+  { explain: 'That\'s as far as this sample goes. A connected guide would keep going, toward a logline.' },
+];
+const guide = { on: true, connected: true, sample: true };
+const story = {
+  list() { const all = [...items.values()].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)); const of = (k) => all.filter((i) => i.kind === k && !i.away); return { ...rec[`/api/studios/${studio}/story`], guide, napkins: of('napkin'), scripts: of('script'), away: all.filter((i) => i.away) }; },
+  one(id) { return { ...rec[Object.keys(rec).find((k) => k.startsWith('/api/story/'))], guide, item: items.get(id) }; },
+  add(b) { const now = new Date().toISOString(); const id = `new-${items.size + 1}`; const script = b.kind === 'script';
+    items.set(id, { id, studioId: studio, kind: script ? 'script' : 'napkin', title: script ? b.filename.replace(/\.[a-z0-9]+$/i, '') : '', body: '', filename: b.filename || '', format: b.format || '', pageCount: b.pageCount || null, sceneCount: b.scenes?.length || 0, scenes: b.scenes || [], warnings: b.warnings || [], version: 1, project: null, createdAt: now, updatedAt: now, updatedByName: 'Sam Rivera', away: false }); return id; },
+  project(i, b) { const id = `made-${i.id}`; const title = b.title?.trim() || i.title || 'Untitled idea';
+    for (const k of Object.keys(rec)) if (k.startsWith(`/api/projects/${other}`)) rec[k.replace(other, id)] = copy(rec[k]);
+    Object.assign(rec[`/api/projects/${id}`].project, { id, title, type: b.type || 'Other', status: 'Development', dates: {} });
+    rec[`/api/studios/${studio}`].projects.push({ id, title, type: b.type || 'Other', status: 'Development', phases: [0, 1, 2, 3, 4], people: 0 });
+    if (i.kind === 'script') rec[`/api/projects/${id}/script`] = { script: { filename: i.filename, scene_count: i.sceneCount, page_count: i.pageCount, warnings: i.warnings }, scenes: i.scenes.map((s, n) => ({ ...s, id: `${id}-${n}`, items: s.characters.map((label, c) => ({ id: `${n}-${c}`, category: 'cast', label })) })) };
+    i.project = { id, title }; return { id, scenes: i.sceneCount }; },
+};
 
 const ok = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }));
 const realFetch = window.fetch?.bind(window);
@@ -21,13 +45,34 @@ window.fetch = async (input, opts = {}) => {
   const body = opts.body ? JSON.parse(opts.body) : {};
   if (method === 'GET') {
     if (path === '/api/me' && !localStorage.getItem('ifc_prod_token')) return ok({ user: null });
-    return rec[path] ? ok(rec[path]) : ok({ error: 'That isn\'t part of the sample production.' }, 404);
+    if (path === `/api/studios/${studio}/story`) return ok(story.list());
+    if (items.has(path.slice(11)) && path.startsWith('/api/story/')) return ok(story.one(path.slice(11)));
+    const own = /^\/api\/projects\/([^/]+)\/story$/.exec(path);
+    if (own) return ok({ items: [...items.values()].filter((i) => i.project?.id === own[1] && !i.away), canEdit: true, guide });
+    return rec[path] ? ok(copy(rec[path])) : ok({ error: 'That isn\'t part of the sample production.' }, 404);
   }
   window.dispatchEvent(new CustomEvent('ifc-preview-write'));
   if (path === '/api/auth/email/start') return ok({ result: 'sent', devCode: '123456' });
   if (path === '/api/auth/email/verify') return ok({ result: 'ok', token: 'preview-session-token-000000' });
   if (path === '/api/auth/community') return ok({ message: 'Collective sign-in works once the app is live.' }, 503);
+  const idea = /^\/api\/story\/([^/]+)(\/project|\/guide)?$/.exec(path);
+  if (idea) {
+    const i = items.get(idea[1]);
+    if (idea[2] === '/guide') return ok({ reply: GUIDE[Math.min(body.turn || 0, GUIDE.length - 1)] });
+    if (idea[2] === '/project') return ok(story.project(i, body));
+    if (typeof body.away === 'boolean') i.away = body.away; else Object.assign(i, { title: body.title, body: body.body, version: i.version + 1, updatedAt: new Date().toISOString() });
+    return ok({ ok: true, version: i.version });
+  }
+  if (path === `/api/studios/${studio}/story`) return ok({ id: story.add(body), version: 1 });
+  const sw = /^\/api\/(?:projects\/([^/]+)\/modules|admin\/modules\/([^/]+))$/.exec(path);
+  if (sw && method === 'PUT') {
+    const id = sw[1] ? body.module : sw[2]; const flip = (list, key) => { const m = list?.find((x) => x.id === id); if (m) { m[key] = body.enabled; if (key === 'on' && !sw[1]) m.appOn = body.enabled; } };
+    if (sw[2]) { flip(rec['/api/admin']?.modules, 'enabled'); const apps = rec[`/api/studios/${studio}`].apps; if (id in apps) apps[id] = body.enabled; }
+    for (const k of Object.keys(rec)) if (/^\/api\/projects\/[^/]+$/.test(k) && (!sw[1] || k.endsWith(sw[1]))) flip(rec[k].modules, 'on');
+    return ok({ ok: true, modules: rec[`/api/projects/${sw[1]}`]?.modules });
+  }
   if (path === '/api/studios') return ok({ id: studio });
+  if (method === 'PATCH' && rec[path] && /^\/api\/projects\/[^/]+$/.test(path)) { if (body.title) rec[path].project.title = body.title; return ok({ ok: true }); }
   if (/^\/api\/studios\/[^/]+\/projects$/.test(path)) return ok({ id: project });
   if (/^\/api\/projects\/[^/]+\/callsheets$/.test(path)) return ok({ id: day1 });
   if (/^\/api\/projects\/[^/]+\/people$/.test(path)) return ok({ id: rhea, inviteLink: 'https://ifc-production.example/#/invite/sample' });
@@ -35,7 +80,6 @@ window.fetch = async (input, opts = {}) => {
   if (/^\/api\/people\/[^/]+$/.test(path) && method === 'PATCH') return ok(rec[path] || {});
   if (/^\/api\/callsheets\/[^/]+$/.test(path) && method === 'PATCH') return ok({ ok: true, data: body.data });
   if (/^\/api\/callsheets\/[^/]+\/publish$/.test(path)) return ok({ ok: true, version: 2, sent: 4, emailed: false, links: [{ name: 'Rhea Vance', email: 'rhea@example.test', link: 'https://ifc-production.example/#/c/sample' }], leftOff: 4 });
-  if (/^\/api\/projects\/[^/]+\/modules$/.test(path)) return ok({ ok: true, modules: rec[`/api/projects/${project}`]?.modules });
   if (/^\/api\/editor\/[^/]+\/presence$/.test(path)) return ok({ ok: true, others: [] });
   if (/^\/api\/editor\/[^/]+$/.test(path) && method === 'PUT') return ok({ ok: true, version: (body.baseVersion || 1) + 1, updatedAt: new Date().toISOString(), marks: [] });
   return ok({ ok: true, id: 'preview', code: 'A-1', letter: 'C' });

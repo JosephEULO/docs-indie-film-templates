@@ -1,6 +1,6 @@
 // Studios, their teams, projects and the "Set up your project" wizard.
 import { json, readJson, HttpError, newId, cleanText, cleanEmail, EMAIL_RE, parseJson } from '../lib.js';
-import { requireUser, needStudio, needProject, logStatement, log, ROLE_RANK } from '../access.js';
+import { requireUser, needStudio, needProject, logStatement, log, ROLE_RANK, moduleOn } from '../access.js';
 import { queueMail, flushOutbox, appLink } from '../mail.js';
 import { studioEntry } from './entry.js';
 
@@ -53,7 +53,8 @@ async function getStudio({ env, actor, params }) {
      from projects p where p.studio_id = ?1 and p.archived_at is null order by p.created_at`,
   ).bind(studio.id).all()).results.map((p) => ({ ...p, phases: parseJson(p.phases, []) }));
   const owner = await env.DB.prepare('select name from users where id = ?1').bind(studio.owner_id).first();
-  return json({ studio: { id: studio.id, name: studio.name, ownerName: owner?.name ?? '' }, role, asAdmin, team, invites, projects });
+  const apps = { pages: await moduleOn(env, 'pages'), story_dept: await moduleOn(env, 'story_dept') };
+  return json({ studio: { id: studio.id, name: studio.name, ownerName: owner?.name ?? '' }, role, asAdmin, team, invites, projects, apps });
 }
 
 async function addTeammate({ env, request, actor, params }) {
@@ -93,12 +94,8 @@ async function removeInvite({ env, actor, params, url }) {
   return json({ ok: true });
 }
 
-/** The "Set up your project" wizard's final step. */
-async function createProject({ env, request, actor, params }) {
-  const { studio, asAdmin } = await needStudio(env, actor, params.id, 'editor');
-  const b = await readJson(request);
-  const title = cleanText(b.title, 120);
-  if (title.length < 1) return json({ error: 'Give the project a title.' }, 400);
+/** What it takes to make a project: its id and the statements to run. The wizard and the Story Department share it. */
+export function newProject(env, { studio, actor, asAdmin, title, b = {} }) {
   const type = PROJECT_TYPES.includes(b.type) ? b.type : 'Other';
   const phases = (Array.isArray(b.phases) ? b.phases : [0, 1, 2, 3, 4]).filter((n) => Number.isInteger(n) && n >= 0 && n < 5);
   const status = PHASES[Math.min(...(phases.length ? phases : [0]))];
@@ -122,6 +119,16 @@ async function createProject({ env, request, actor, params }) {
   for (const [m, on] of Object.entries(mods)) {
     if (/^[a-z_]{2,20}$/.test(m)) stmts.push(env.DB.prepare('insert or ignore into project_modules (project_id, module_id, enabled) select ?1, id, ?3 from app_modules where id = ?2').bind(id, m, on ? 1 : 0));
   }
+  return { id, stmts };
+}
+
+/** The "Set up your project" wizard's final step. */
+async function createProject({ env, request, actor, params }) {
+  const { studio, asAdmin } = await needStudio(env, actor, params.id, 'editor');
+  const b = await readJson(request);
+  const title = cleanText(b.title, 120);
+  if (title.length < 1) return json({ error: 'Give the project a title.' }, 400);
+  const { id, stmts } = newProject(env, { studio, actor, asAdmin, title, b });
   await env.DB.batch(stmts);
   return json({ id });
 }

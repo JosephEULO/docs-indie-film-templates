@@ -28,8 +28,13 @@ async function importScript({ env, request, actor, params }) {
   const { project, asAdmin } = await needProject(env, actor, params.id, 'editor');
   await needModule(env, 'script', project.id);
   const b = await readJson(request, 4 * 1024 * 1024);
-  const scenes = Array.isArray(b.scenes) ? b.scenes.slice(0, 2000) : [];
-  if (!scenes.length) return json({ error: 'No scenes were found in that file. Check that it has scene headings like INT. KITCHEN - NIGHT.' }, 400);
+  if (!Array.isArray(b.scenes) || !b.scenes.length) return json({ error: 'No scenes were found in that file. Check that it has scene headings like INT. KITCHEN - NIGHT.' }, 400);
+  return json({ ok: true, scenes: await saveScript(env, { project, actor, asAdmin, b }) });
+}
+
+/** Saves parsed scenes as the project's current draft. Also used when an imported script becomes a project. */
+export async function saveScript(env, { project, actor, asAdmin, b }) {
+  const scenes = b.scenes.slice(0, 2000);
   const old = (await env.DB.prepare('select id, number from scenes where project_id = ?1').bind(project.id).all()).results;
   const oldItems = (await env.DB.prepare('select b.category, b.label, s.number from breakdown_items b join scenes s on s.id = b.scene_id where s.project_id = ?1').bind(project.id).all()).results;
   const scriptId = newId();
@@ -54,7 +59,7 @@ async function importScript({ env, request, actor, params }) {
   });
   stmts.push(logStatement(env, { actor, studioId: project.studio_id, projectId: project.id, action: asAdmin ? 'admin_imported_script' : 'script_imported', detail: { filename: b.filename, scenes: scenes.length } }));
   for (let i = 0; i < stmts.length; i += 90) await env.DB.batch(stmts.slice(i, i + 90));
-  return json({ ok: true, scenes: scenes.length });
+  return scenes.length;
 }
 
 async function sceneProject(env, actor, sceneId, need) {

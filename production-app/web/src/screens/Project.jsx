@@ -8,11 +8,14 @@ import CallSheets from './CallSheets.jsx';
 import ChainOfTitle from './ChainOfTitle.jsx';
 import ScriptEditor from './ScriptEditor.jsx';
 import { RatesTimecards, Expenses, BudgetReport } from './Money.jsx';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ProjectStory } from './Story.jsx';
+import PageBar from '../components/PageBar.jsx';
+import { PAGES, placeFor, roomsOf } from '../lib/pages.js';
 
 // [tab, label, module or modules that show it]. Phase 2 tabs appear only when their module is on.
 const TABS = [['cast', 'Cast & Crew', 'cast'], ['editor', 'Script Editor', 'editor'], ['script', 'Script & Breakdown', 'script'], ['shots', 'Shot List', 'shots'], ['calls', 'Call Sheets', 'calls'],
-  ['cot', 'Chain of Title', 'cot'], ['pay', 'Rates & Timecards', ['rates', 'timecards']], ['expenses', 'Expenses', 'expenses'], ['budget', 'Budget Report', 'budget_report']];
+  ['cot', 'Chain of Title', 'cot'], ['pay', 'Rates & Timecards', ['rates', 'timecards']], ['expenses', 'Expenses', 'expenses'], ['budget', 'Budget Report', 'budget_report'], ['idea', 'Idea', 'story_dept']];
 
 export default function Project({ id, tab, sub, me }) {
   const p = useLoad(() => get(`/api/projects/${id}`), [id]);
@@ -23,8 +26,9 @@ export default function Project({ id, tab, sub, me }) {
   const isProducer = asAdmin || ['owner', 'producer'].includes(role);
   const canEdit = isProducer || role === 'editor';
   const tabs = [...TABS.filter(([, , m]) => (Array.isArray(m) ? m.some(on) : on(m))), ['modules', 'Modules'], ...(isProducer ? [['settings', 'Settings & activity']] : [])];
-  const active = tabs.some(([t]) => t === tab) ? tab : tabs[0][0];
   const ctx = { project, role, asAdmin, isProducer, canEdit, modules, me, reload: p.reload, sub };
+  if (on('pages')) return <PagedProject ctx={ctx} studio={studio} tabs={tabs} tab={tab} />;
+  const active = tabs.some(([t]) => t === tab) ? tab : tabs[0][0];
 
   return (
     <main className="wrap">
@@ -41,6 +45,14 @@ export default function Project({ id, tab, sub, me }) {
         </div>
       </div>
       <nav className="tabs">{tabs.map(([t, l]) => <a key={t} href={`#/project/${id}/${t}`} aria-current={t === active ? 'page' : undefined}>{l}</a>)}</nav>
+      <Screen active={active} ctx={ctx} />
+    </main>
+  );
+}
+
+function Screen({ active, ctx }) {
+  return (
+    <>
       {active === 'cast' && <Cast {...ctx} />}
       {active === 'script' && <Script {...ctx} />}
       {active === 'shots' && <Shots {...ctx} />}
@@ -50,9 +62,38 @@ export default function Project({ id, tab, sub, me }) {
       {active === 'pay' && <RatesTimecards {...ctx} />}
       {active === 'expenses' && <Expenses {...ctx} />}
       {active === 'budget' && <BudgetReport {...ctx} />}
+      {active === 'idea' && <ProjectStory {...ctx} />}
       {active === 'modules' && <Modules {...ctx} />}
       {active === 'settings' && <Settings {...ctx} />}
-    </main>
+    </>
+  );
+}
+
+/** The same screens under five pages along the bottom (module 'pages'). */
+function PagedProject({ ctx, studio, tabs, tab }) {
+  const { project, asAdmin } = ctx;
+  const key = `ifc_page_${project.id}`;
+  const last = useRef(null);
+  if (last.current === null) { try { last.current = sessionStorage.getItem(key) || ''; } catch { last.current = ''; } }
+  const label = Object.fromEntries(tabs);
+  const open = tabs.map(([t]) => t);
+  const place = placeFor({ tab, last: last.current, open, status: project.status });
+  useEffect(() => { if (place.page) { last.current = place.page; try { sessionStorage.setItem(key, place.page); } catch { /* private window */ } } }, [place.page, key]);
+  const rooms = place.page ? roomsOf(place.page, open) : [];
+  const page = PAGES.find((p) => p.id === place.page);
+  return (
+    <>
+      <main className="wrap">
+        <nav className="crumbs"><a href={`#/studio/${studio.id}`}>{studio.name}</a><span>/</span><span>{project.type} · {project.status}</span>{asAdmin && <span className="tag">Super Admin view</span>}</nav>
+        <div className="phead">
+          <h1>{project.title}</h1>
+          <nav aria-label="Project">{['modules', 'settings'].filter((t) => open.includes(t)).map((t) => <a key={t} href={`#/project/${project.id}/${t}`} aria-current={place.tab === t ? 'page' : undefined}>{label[t]}</a>)}</nav>
+        </div>
+        {rooms.length > 0 && <nav className="rooms" aria-label={page.label}>{rooms.map((t) => <a key={t} href={`#/project/${project.id}/${t}`} aria-current={t === place.tab ? 'page' : undefined}>{label[t]}</a>)}</nav>}
+        {place.tab ? <Screen active={place.tab} ctx={ctx} /> : <section className="pempty"><h2>Nothing is open on {page.label} yet</h2><p>{page.next}</p></section>}
+      </main>
+      <PageBar current={place.page} href={(id) => `#/project/${project.id}/${id}`} />
+    </>
   );
 }
 

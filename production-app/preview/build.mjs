@@ -19,7 +19,7 @@ writeFileSync('preview/ifc-production-preview.html', `<title>IFC Production Prev
 ${css}
 ${bar}
 </style>
-<div class="preview-bar"><div class="wrap"><span>Preview of the real app with a sample production. You can click through everything; changes aren't saved.</span></div></div>
+<div class="preview-bar"><div class="wrap"><span>Preview of the real app with an invented production. Click through anything; it all resets when you reload.</span></div></div>
 <div id="root"></div>
 <script>
 ${js}

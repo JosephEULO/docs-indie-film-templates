@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { startWorker } from '../test/harness.mjs';
 import { fromFountain } from '../web/src/lib/screenplay.js';
 
-const ALL_MODULES = ['cot', 'rates', 'timecards', 'expenses', 'budget_report', 'editor', 'cs_confirm', 'cs_sms', 'cs_report', 'cs_weather', 'cs_templates'];
+const ALL_MODULES = ['cot', 'rates', 'timecards', 'expenses', 'budget_report', 'editor', 'cs_confirm', 'cs_sms', 'cs_report', 'cs_weather', 'cs_templates', 'pages', 'story_dept', 'story_guide'];
 const extraSteps = []; // module seeds add themselves here: async (ctx) => {}
 const extraReads = []; // and the reads their screens make: (ctx) => ['/api/...']
 
@@ -15,21 +15,26 @@ const w = await startWorker('record', {
   outbound: async (req) => {
     const u = new URL(req.url);
     if (u.host === 'geocoding-api.open-meteo.com') return Response.json({ results: [{ name: 'New York', latitude: 40.7194, longitude: -73.9935, country: 'United States', admin1: 'New York', timezone: 'America/New_York' }] });
-    if (u.host === 'api.open-meteo.com') return Response.json({ timezone: 'America/New_York', daily: { time: ['2026-12-05'], weathercode: [61], weather_code: [61], temperature_2m_max: [44], temperature_2m_min: [37], precipitation_probability_max: [70], sunrise: ['2026-12-05T07:05'], sunset: ['2026-12-05T16:29'] } });
+    if (u.host === 'api.open-meteo.com') return Response.json({ timezone: 'America/New_York', daily: { time: ['2027-01-15'], weathercode: [61], weather_code: [61], temperature_2m_max: [44], temperature_2m_min: [37], precipitation_probability_max: [70], sunrise: ['2027-01-15T07:16'], sunset: ['2027-01-15T16:54'] } });
     return undefined;
   },
 });
 const { call, emailSignIn } = w;
 const ok = async (p) => { const r = await p; assert.ok(r.status < 300, JSON.stringify(r.data)); return r.data; };
 
-const joey = await emailSignIn('admin@example.test', 'Joseph Eulo');
+const joey = await emailSignIn('admin@example.test', 'Sam Rivera');
 for (const m of ALL_MODULES) await ok(call('PUT', `/api/admin/modules/${m}`, { enabled: true }, joey));
-const studio = (await ok(call('POST', '/api/studios', { name: 'First Frame Films' }, joey))).id;
+const studio = (await ok(call('POST', '/api/studios', { name: 'Lantern Street Films' }, joey))).id;
 await ok(call('POST', `/api/studios/${studio}/team`, { email: 'ana@example.test', role: 'producer', title: '1st AD' }, joey));
-const project = (await ok(call('POST', `/api/studios/${studio}/projects`, { title: 'Static Bloom', type: 'Short', phases: [1, 2, 3, 4], modules: {},
-  settings: { signing: 'in_app' }, dates: { shootStart: '2026-12-05', shootEnd: '2026-12-07', lock: '2027-02-15' } }, joey))).id;
-const other = (await ok(call('POST', `/api/studios/${studio}/projects`, { title: 'Tráfico', type: 'Feature', phases: [0, 1], modules: {}, settings: { signing: 'in_app' }, dates: {} }, joey))).id;
-await ok(call('PUT', `/api/projects/${project}/cot/defaults`, { defaults: { productionCompany: 'First Frame Films', producerName: 'Joseph Eulo', ipOwner: 'First Frame Films',
+// Story Department: the sample production grew out of a napkin idea; three more ideas and a script wait beside it.
+const napkin = async (title, body) => { const id = (await ok(call('POST', `/api/studios/${studio}/story`, {}, joey))).id; await ok(call('PATCH', `/api/story/${id}`, { title, body, baseVersion: 1 }, joey)); return id; };
+const ideas = [await napkin('', 'A cook who remembers every order anyone ever placed'), await napkin('', 'What if the lighthouse keeper is the one who is lost?'), await napkin('', 'Two sisters. One voicemail.')];
+const bloom = await napkin('Static Bloom', 'A woman knows the order the city lights come on.\n\nOne night they come on wrong.');
+const ferry = await napkin('', 'A ferry that only runs at night, and nobody gets off');
+const project = (await ok(call('POST', `/api/story/${bloom}/project`, { type: 'Short' }, joey))).id;
+await ok(call('PATCH', `/api/projects/${project}`, { status: 'Pre-production', dates: { shootStart: '2027-01-15', shootEnd: '2027-01-17', lock: '2027-03-15' } }, joey));
+const other = (await ok(call('POST', `/api/studios/${studio}/projects`, { title: 'Paper Boats', type: 'Feature', phases: [0, 1], modules: {}, settings: { signing: 'in_app' }, dates: {} }, joey))).id;
+await ok(call('PUT', `/api/projects/${project}/cot/defaults`, { defaults: { productionCompany: 'Lantern Street Films', producerName: 'Sam Rivera', ipOwner: 'Lantern Street Films',
   jurisdictionState: 'New York', jurisdictionCounty: 'New York', locations: 'New York, NY', terminationDays: 14, arbitrationRules: 'AAA' } }, joey));
 
 const people = {};
@@ -42,8 +47,8 @@ async function person(name, kind, role, extra, upTo, profile = {}) {
   await ok(call('POST', `/api/invite/${a.inviteLink.split('/invite/')[1]}/accept`, {}, tok));
   await ok(call('POST', `/api/me/work/${id}/profile`, { legalName: name, noImdb: true, phone: extra.phone || '', ...profile }, tok));
   const deal = kind === 'actor'
-    ? { compensation: ['credit', 'deferred'], deferredAmount: 750, productionCompany: 'First Frame Films', producerName: 'Joseph Eulo', ipOwner: 'First Frame Films', jurisdictionState: 'New York', jurisdictionCounty: 'New York', workCopyTimeframe: '30 days after picture lock' }
-    : { compensation: ['credit', 'ownership_equity'], equityPct: 1.5, roles: [role === 'Sound Mixer' ? 'Sound Mixer' : role === 'Gaffer' ? 'Grip/Electric' : 'Cinematographer'], scopeOfWork: `${role} for the shoot and prep days`, laborValue: 1200, kitValue: 400, productionCompany: 'First Frame Films', producerName: 'Joseph Eulo', ipOwner: 'First Frame Films', jurisdictionState: 'New York', jurisdictionCounty: 'New York', terminationDays: 14, arbitrationRules: 'AAA' };
+    ? { compensation: ['credit', 'deferred'], deferredAmount: 750, productionCompany: 'Lantern Street Films', producerName: 'Sam Rivera', ipOwner: 'Lantern Street Films', jurisdictionState: 'New York', jurisdictionCounty: 'New York', workCopyTimeframe: '30 days after picture lock' }
+    : { compensation: ['credit', 'ownership_equity'], equityPct: 1.5, roles: [role === 'Sound Mixer' ? 'Sound Mixer' : role === 'Gaffer' ? 'Grip/Electric' : 'Cinematographer'], scopeOfWork: `${role} for the shoot and prep days`, laborValue: 1200, kitValue: 400, productionCompany: 'Lantern Street Films', producerName: 'Sam Rivera', ipOwner: 'Lantern Street Films', jurisdictionState: 'New York', jurisdictionCounty: 'New York', terminationDays: 14, arbitrationRules: 'AAA' };
   if (extra.dealOverride) Object.assign(deal, extra.dealOverride);
   await ok(call('PATCH', `/api/people/${id}`, { deal, callOffset: extra.callOffset || 0 }, joey));
   if (upTo === 'Profile complete') return;
@@ -55,14 +60,14 @@ async function person(name, kind, role, extra, upTo, profile = {}) {
   const s = await ok(call('POST', `/api/me/work/${id}/sign`, { typedName: name, confirm: true }, tok));
   people[name].guardianLink = s.guardianLink;
   if (upTo === 'Awaiting guardian' || upTo === 'Awaiting countersign') return;
-  await ok(call('POST', `/api/people/${id}/countersign`, { typedName: 'Joseph Eulo', confirm: true }, joey));
+  await ok(call('POST', `/api/people/${id}/countersign`, { typedName: 'Sam Rivera', confirm: true }, joey));
 }
 await person('Rhea Vance', 'actor', 'RHEA', { roleType: 'Lead', callOffset: 30, phone: '+12125550101' }, 'Signed');
 await person('Leo Park', 'actor', 'COOK', { roleType: 'Under-five' }, 'Awaiting guardian', { under18: true, guardianName: 'Sun Park', guardianEmail: 'sun@example.test' });
 await person('Mara Lin', 'actor', 'JUNE', { roleType: 'Supporting' }, 'Memo sent');
 await person('Cal Ortiz', 'crew', 'Cinematographer', { department: 'Camera', phone: '+12125550104' }, 'Signed');
 await person('Dev Shah', 'crew', 'Sound Mixer', { department: 'Sound', dealOverride: { scopeOfWork: '' } }, 'Blocked');
-await person('June Park', 'crew', 'Gaffer', { department: 'Grip & Electric' }, 'Invited');
+await person('June Alder', 'crew', 'Gaffer', { department: 'Grip & Electric' }, 'Invited');
 
 const scenes = [
   { number: '1', heading: 'EXT. ROOFTOP - DUSK', intExt: 'EXT', location: 'ROOFTOP', timeOfDay: 'DUSK', eighths: 12, summary: 'Rhea watches the city lights come on.', characters: ['RHEA'],
@@ -77,8 +82,12 @@ const script = await ok(call('GET', `/api/projects/${project}/script`, undefined
 const sc2 = script.scenes.find((s) => s.number === '2').id;
 for (const [category, label] of [['props', 'Matchbook'], ['props', 'Coffee pot'], ['sfx', 'Rain on windows'], ['wardrobe', 'Rhea: wet raincoat'], ['extras', '2 diner patrons']]) await ok(call('POST', `/api/scenes/${sc2}/items`, { category, label }, joey));
 
-const day1 = (await ok(call('POST', `/api/projects/${project}/callsheets`, { dayNumber: 1, totalDays: 3, date: '2026-12-05' }, joey))).id;
-const day2 = (await ok(call('POST', `/api/projects/${project}/callsheets`, { dayNumber: 2, totalDays: 3, date: '2026-12-06' }, joey))).id;
+const imported = (await ok(call('POST', `/api/studios/${studio}/story`, { kind: 'script', filename: 'The Long Table.fdx', format: 'fdx', pageCount: 11, scenes: [
+  { number: '1', heading: 'INT. CHURCH BASEMENT - DAY', intExt: 'INT', location: 'CHURCH BASEMENT', timeOfDay: 'DAY', eighths: 22, summary: 'Folding tables, end to end. Nobody has come.', characters: ['WREN', 'OTIS'], body: 'Folding tables, end to end. Nobody has come.' },
+  { number: '2', heading: 'EXT. PARKING LOT - DAY', intExt: 'EXT', location: 'PARKING LOT', timeOfDay: 'DAY', eighths: 14, summary: 'One car, engine running.', characters: ['OTIS'], body: 'One car, engine running.' }] }, joey))).id;
+
+const day1 = (await ok(call('POST', `/api/projects/${project}/callsheets`, { dayNumber: 1, totalDays: 3, date: '2027-01-15' }, joey))).id;
+const day2 = (await ok(call('POST', `/api/projects/${project}/callsheets`, { dayNumber: 2, totalDays: 3, date: '2027-01-16' }, joey))).id;
 const A = (await ok(call('POST', `/api/projects/${project}/setups`, { sceneNumber: '2', description: 'Booth, facing the door', rig: 'Sticks', estMinutes: 45, dayId: day1 }, joey))).id;
 const B = (await ok(call('POST', `/api/projects/${project}/setups`, { sceneNumber: '1', description: 'Rooftop, wide toward the skyline', rig: 'Gimbal', estMinutes: 30, dayId: day1 }, joey))).id;
 await ok(call('POST', `/api/setups/${A}/shots`, { groupKind: 'abc', description: 'Rhea and the cook, two cameras', size: 'MS', lens: '35mm', cameras: ['A', 'B'] }, joey));
@@ -86,7 +95,7 @@ await ok(call('POST', `/api/setups/${A}/shots`, { groupKind: 'ots', description:
 await ok(call('POST', `/api/setups/${A}/shots`, { groupKind: 'icu', description: 'Matchbook slides across the table', size: 'ECU', lens: '85mm' }, joey));
 await ok(call('POST', `/api/setups/${B}/shots`, { groupKind: 'single', description: 'Rhea at the ledge, city behind', size: 'WS', lens: '24mm', movement: 'Slow push' }, joey));
 await ok(call('PATCH', `/api/callsheets/${day1}`, { data: { general: 990, shooting: 1065, wrap: 1560, banner: 'Closed set. Rain towers on stage at 8 PM.', location: 'Moonlight Diner, 14 Bowery, New York',
-  parking: 'Lot behind the diner, enter on Elizabeth St', hospital: 'NYU Langone, 550 1st Ave', medic: 'Sam Okafor', weather: '41°F, light rain', sunrise: '7:05 AM', sunset: '4:29 PM',
+  parking: 'Lot behind the diner, enter on Elizabeth St', hospital: 'NYU Langone, 550 1st Ave', medic: 'Sam Okafor', weather: '41°F, light rain', sunrise: '7:16 AM', sunset: '4:54 PM',
   schedule: [{ time: 1065, scene: '2', text: 'INT. ALL-NIGHT DINER - NIGHT', setups: 'A', meal: false }, { time: 1260, scene: '', text: 'Meal', setups: '', meal: true }, { time: 1320, scene: '1', text: 'EXT. ROOFTOP - DUSK (night for dusk)', setups: 'B', meal: false }],
   notes: { Camera: 'Rain covers for both bodies.', Sound: 'Rain towers off for dialogue takes.' }, advance: "Day 2: Sc. 3 and 4, bus stop and Rhea's apartment. General call 3:00 PM.",
   walkie: '', layout: ['header', 'banner', 'locations', 'schedule', 'cast', 'crew', 'notes', 'advance', 'walkie'], hidden: ['walkie'], precalls: { Camera: 30 } } }, joey));
@@ -96,8 +105,8 @@ await call('GET', `/api/c/${rheaLink}`);
 
 // Chain of Title: outside rights and a studio template.
 const tpl = (await ok(call('POST', `/api/projects/${project}/cot/templates`, { name: 'Location release (our lawyer, 2026)', category: 'location', link: 'https://drive.example.test/location-release.pdf', lawyerApproved: true }, joey))).id;
-await ok(call('POST', `/api/projects/${project}/cot/items`, { category: 'script', title: 'Static Bloom screenplay: writer assignment', party: 'Joseph Eulo', status: 'signed', signedOn: '2026-10-02', link: 'https://drive.example.test/writer-assignment.pdf' }, joey));
-await ok(call('POST', `/api/projects/${project}/cot/items`, { templateId: tpl, title: 'Moonlight Diner location release', party: 'Moonlight Diner LLC', status: 'requested', terms: 'Dec 5 to 7, interior and exterior' }, joey));
+await ok(call('POST', `/api/projects/${project}/cot/items`, { category: 'script', title: 'Static Bloom screenplay: writer assignment', party: 'Sam Rivera', status: 'signed', signedOn: '2026-10-02', link: 'https://drive.example.test/writer-assignment.pdf' }, joey));
+await ok(call('POST', `/api/projects/${project}/cot/items`, { templateId: tpl, title: 'Moonlight Diner location release', party: 'Moonlight Diner LLC', status: 'requested', terms: 'Jan 15 to 17, interior and exterior' }, joey));
 await ok(call('POST', `/api/projects/${project}/cot/items`, { category: 'music', title: 'Song: "Night Bus"', party: 'The Late Shifts (band)', status: 'signed', signedOn: '2026-11-12', expiresOn: '2027-01-20', terms: 'Festival use, worldwide, 2 years', link: 'https://drive.example.test/night-bus-sync.pdf' }, joey));
 await ok(call('POST', `/api/projects/${project}/cot/items`, { category: 'insurance', title: 'E&O insurance', party: 'To be chosen', status: 'needed', note: 'Needed before delivery to a distributor' }, joey));
 
@@ -109,8 +118,8 @@ const lines = {};
 for (const [category, name, planned] of [['Cast', 'Cast day rates', 1500], ['Camera', 'DP and camera package', 2400], ['Locations', 'Moonlight Diner fee', 800], ['Catering & Craft', 'Meals and craft services', 600], ['Art & Props', 'Props and set dressing', 300], ['Post-production', 'Edit and color', 2000]]) {
   lines[name] = (await ok(call('POST', `/api/projects/${project}/budget/lines`, { category, name, planned }, joey))).id || null;
 }
-await ok(call('PUT', `/api/people/${rhea.id}/rate`, { rate: 250, rateUnit: 'day', kit: 0, startDate: dayStr(5), endDate: '2026-12-07' }, joey));
-await ok(call('PUT', `/api/people/${cal.id}/rate`, { rate: 450, rateUnit: 'day', kit: 150, kitUnit: 'day', startDate: dayStr(5), endDate: '2026-12-07' }, joey));
+await ok(call('PUT', `/api/people/${rhea.id}/rate`, { rate: 250, rateUnit: 'day', kit: 0, startDate: dayStr(5), endDate: '2027-01-17' }, joey));
+await ok(call('PUT', `/api/people/${cal.id}/rate`, { rate: 450, rateUnit: 'day', kit: 150, kitUnit: 'day', startDate: dayStr(5), endDate: '2027-01-17' }, joey));
 const rr = await ok(call('GET', `/api/me/work/${rhea.id}/pay`, undefined, rhea.tok));
 await ok(call('POST', `/api/me/work/${rhea.id}/rate/accept`, { version: rr.rate?.version }, rhea.tok));
 const cr = await ok(call('GET', `/api/me/work/${cal.id}/pay`, undefined, cal.tok));
@@ -138,7 +147,7 @@ await call('POST', `/api/callsheets/${day2}/weather`, {}, joey);
 // Script Editor: the script itself, with a comment.
 const fountain = `Title: Static Bloom
 Credit: Written by
-Author: Joseph Eulo
+Author: Sam Rivera
 Draft date: Draft 3
 
 EXT. ROOFTOP - DUSK
@@ -188,6 +197,7 @@ const reads = [
   `/api/projects/${project}/pay-rules`, `/api/projects/${project}/rates`, `/api/projects/${project}/timecards`, `/api/projects/${project}/expenses`, `/api/projects/${project}/petty-cash`, `/api/projects/${project}/budget`,
   `/api/projects/${project}/editor`, `/api/editor/${docId}`, `/api/editor/${docId}/versions`, `/api/editor/${docId}/comments`,
   `/api/callsheets/${day1}/confirmations`, `/api/callsheets/${day1}/texts`, `/api/callsheets/${day1}/report`, `/api/callsheets/${day2}/report`, `/api/projects/${project}/cs-templates`,
+  `/api/studios/${studio}/story`, `/api/projects/${project}/story`, `/api/projects/${other}/story`, ...[...ideas, bloom, ferry, imported].map((id) => `/api/story/${id}`),
   ...extraReads.flatMap((f) => f(ctx)),
 ];
 const rec = {};
@@ -198,6 +208,6 @@ for (const path of [`/api/me/work/${rhea.id}`, `/api/me/work/${rhea.id}/pay`, `/
 rec['/api/c/sample'] = (await call('GET', `/api/c/${rheaLink}`)).data;
 const gTok = people['Leo Park'].guardianLink?.split('/guardian/')[1];
 if (gTok) rec['/api/guardian/sample'] = (await call('GET', `/api/guardian/${gTok}`)).data;
-writeFileSync('preview/sample-data.json', JSON.stringify({ rec, studio, project, day1, rhea: rhea.id }));
+writeFileSync('preview/sample-data.json', JSON.stringify({ rec, studio, project, other, day1, rhea: rhea.id }));
 console.log(`recorded ${Object.keys(rec).length} reads`);
 await w.dispose();
