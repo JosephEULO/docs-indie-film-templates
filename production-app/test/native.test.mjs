@@ -1,6 +1,9 @@
 // The React Native app's own rules: which layout a window gets, the schedule strip, and which screens a project opens.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { pickLayout, startOpen, docks } from '../native/src/lib/layout.js';
 import { scheduleOf, day, span } from '../native/src/lib/schedule.js';
 import { openScreens, SCREENS, ABOUT } from '../native/src/lib/screens.js';
@@ -60,4 +63,11 @@ test('nothing is overwritten when someone else changed the idea, until the write
   answer = () => Promise.resolve({ version: 6 }); await mine.settle(true); assert.deepEqual(sent[1], { title: '', body: 'mine too', baseVersion: 5 }); assert.equal(mine.now().status, 'saved');
   answer = no; const other = make(); other.change({ body: 'mine' }); await other.flush(); await other.settle(false); assert.deepEqual([other.now().body, other.now().title, other.now().status], ['theirs', 'T', 'saved']);
   answer = () => Promise.reject(new Error('offline')); const off = make(); off.change({ body: 'x' }); await off.flush(); assert.deepEqual([off.now().status, off.now().why], ['error', 'offline']); answer = () => Promise.resolve({ version: 2 }); await off.flush(); assert.equal(off.now().status, 'saved');
+});
+test('every name the app imports from its own files is really there', () => {   // the bundler only warns by failing on the screen that uses it
+  const root = fileURLToPath(new URL('../native/src', import.meta.url)); const files = readdirSync(root, { recursive: true }).map(String).filter((f) => /\.jsx?$/.test(f)).map((f) => join(root, f));
+  for (const f of files) for (const m of readFileSync(f, 'utf8').matchAll(/import\s+(?:\w+\s*,\s*)?\{([^}]+)\}\s+from '(\.[^']+)'/g)) {
+    const at = resolve(dirname(f), m[2]); const p = [at, `${at}.js`, `${at}.jsx`].find((x) => existsSync(x) && statSync(x).isFile()); assert.ok(p, `${f} imports ${m[2]}`);
+    for (const n of m[1].split(',').map((x) => x.trim().split(' as ')[0]).filter(Boolean)) assert.match(readFileSync(p, 'utf8'), new RegExp(`export (?:async )?(?:const|let|function|class) ${n}\\b`), `${f}: ${n}`);
+  }
 });

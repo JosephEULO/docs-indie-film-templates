@@ -61,7 +61,7 @@ export function ToProject({ item, idea }) {
     router.replace(`/project/${r.id}/idea`);
   });
   return (
-    <View style={s.box}>
+    <View style={[s.box, { width: '100%' }]}>
       <View><T kind="h2">Turn it into a project</T><T kind="small">You don't have to fill in either one.</T></View>
       <Field label="Working title" maxLength={120} value={title} onChangeText={setTitle} style={{ marginTop: 0 }} />
       <View style={{ gap: 5 }}><T kind="small">What it could be</T><Choice wrap label="What it could be" value={type} onChange={setType} options={[['', 'Decide later'], ...TYPES.map((t) => [t, t])]} /></View>

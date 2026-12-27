@@ -26,7 +26,7 @@ export function makeSaver({ item, send, onChange, wait = 900 }) {
     if (theirs) return;
     if (same()) { if (status !== 'saved') tell('saved'); return; }
     const sent = f; tell('saving');
-    busy = send({ ...sent, baseVersion: version }).then((r) => { version = r.version; saved = sent; tell(same() ? 'saved' : 'waiting'); }, (e) => {
+    busy = Promise.resolve().then(() => send({ ...sent, baseVersion: version })).then((r) => { version = r.version; saved = sent; tell(same() ? 'saved' : 'waiting'); }, (e) => {
       if (e.data?.code === 'conflict') { theirs = e.data.item; tell('conflict'); } else { why = e.message; tell('error'); }
     }).finally(() => { busy = null; });
     await busy;

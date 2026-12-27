@@ -26,12 +26,12 @@ function Open({ id, data, all }) {
   return (
     <Workspace title={nameOf({ ...item, title: idea.title, body: idea.body })} under={studio.name} beside={helps ? 'right' : 'left'} back={{ to: home, label: 'Back to the Story Department' }}
       left={{ label: script ? 'Imported scripts' : 'Napkin Ideas', icon: 'ideas', body: <View>{others.map((i) => <ListRow key={i.id} replace to={`/studio/${id}/story/${i.id}`} on={i.id === item.id}>{i.id === item.id ? nameOf({ ...i, title: idea.title, body: idea.body }) : nameOf(i)}</ListRow>)}</View> }}
-      right={helps ? { label: 'Your guide', icon: 'guide', fill: true, wide: true, body: <Guide item={item} guide={guide} g={g} /> } : null}
+      right={helps ? { label: 'Your guide', icon: 'guide', short: 'Guide', fill: true, wide: true, body: <Guide item={item} guide={guide} g={g} /> } : null}
       bar={pagesOn ? (x) => <PageBar current="story" to={(p) => (p === 'story' ? `/studio/${id}/story` : null)} {...x} /> : null}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: layout === 'compact' ? 14 : 24, paddingBottom: 40, gap: 16, width: '100%', maxWidth: 860, alignSelf: 'center' }}>
         <Napkin item={item} idea={idea} canEdit={canEdit} />
-        {item.project ? <View style={{ gap: 8 }}><T>This is a project now.</T><Btn onPress={() => router.push(`/project/${item.project.id}/idea`)}>Open {item.project.title || 'the project'}</Btn></View> : canEdit && <ToProject item={item} idea={idea} />}
-        {canEdit && !item.away && <Btn quiet disabled={a.busy} onPress={putAway}>Put away</Btn>}
+        {item.project ? <View style={{ gap: 8 }}><T>This is a project now.</T><Btn onPress={() => router.push(`/project/${item.project.id}/idea`)}>Open {item.project.title || 'the project'}</Btn></View> : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{canEdit && !item.project && <ToProject item={item} idea={idea} />}{canEdit && !item.away && <Btn quiet disabled={a.busy} onPress={putAway}>Put away</Btn>}</View>
         <ErrorNote error={a.error} />
         {script && <Scenes item={item} />}
       </ScrollView>

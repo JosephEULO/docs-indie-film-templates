@@ -23,9 +23,9 @@ export default function Workspace({ title, under, back, left, right, beside = 'l
     if (next[k]) for (const o of ['left', 'right', 'account']) if (o !== k && !(docks(layout, o, beside) && docks(layout, k, beside))) { if (!docks(layout, o, beside)) next[o] = false; }
     return { ...m, [layout]: next };
   });
-  const tool = (k, icon, label) => (
+  const tool = (k, icon, label, short) => (
     <Pressable key={k} accessibilityRole="button" accessibilityLabel={`${open[k] ? 'Hide' : 'Show'} ${label}`} accessibilityState={{ expanded: Boolean(open[k]) }} onPress={() => flip(k)} style={({ hovered }) => [s.tool, (open[k] || hovered) && { backgroundColor: c.raised }]}>
-      <Icon name={icon} size={18} color={open[k] ? c.gold : c.muted} />{!small && <Text style={[s.toolText, open[k] && { color: c.fg }]}>{label}</Text>}
+      <Icon name={icon} size={18} color={open[k] ? c.gold : c.muted} />{(!small || short) && <Text style={[s.toolText, open[k] && { color: c.fg }]}>{small ? short : label}</Text>}
     </Pressable>
   );
   const side = (k, p) => open[k] && p && docks(layout, k, beside) && <Panel title={p.label} fill={p.fill} style={{ width: k === 'left' ? (layout === 'desk' ? 256 : 216) : layout === 'desk' ? (p.wide ? 380 : 312) : '46%' }}>{p.body}</Panel>;
@@ -54,7 +54,7 @@ export default function Workspace({ title, under, back, left, right, beside = 'l
         </View>
         <View style={s.names}><Text numberOfLines={1} style={s.title}>{title}</Text>{under && !small && <Text numberOfLines={1} style={s.under}>{under}</Text>}</View>
         <View style={[s.tools, { justifyContent: 'flex-end' }]}>
-          {right && tool('right', right.icon ?? 'right', right.label)}
+          {right && tool('right', right.icon ?? 'right', right.label, right.short)}
           <Pressable accessibilityRole="button" accessibilityLabel={`${me?.name}, your account`} accessibilityState={{ expanded: Boolean(open.account) }} onPress={() => flip('account')} style={s.me}><Avatar name={me?.name} size={28} /></Pressable>
         </View>
       </View>

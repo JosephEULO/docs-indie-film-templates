@@ -23,6 +23,7 @@ async function send(url, method, body, auth) {
 export const get = (p) => send(BASE + p, 'GET', undefined, true);
 export const post = (p, b = {}) => send(BASE + p, 'POST', b, true);
 export const put = (p, b) => send(BASE + p, 'PUT', b, true);
+export const patch = (p, b) => send(BASE + p, 'PATCH', b, true);
 export const del = (p) => send(BASE + p, 'DELETE', undefined, true);
 /** The community site's own sign-in. The app's token never goes there; the community's token is handed to our server once. */
 export const community = (base, path, body) => send(base.replace(/\/$/, '') + path, 'POST', body, false);

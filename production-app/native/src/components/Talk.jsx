@@ -8,7 +8,7 @@ import { T } from './ui';
 
 const Speech = Platform.OS === 'web' ? window.SpeechRecognition || window.webkitSpeechRecognition : null;
 const NOT_NOW = 'Talking isn\'t working in this browser. You can type instead.';
-export default function Talk({ onText, disabled, color }) {
+export default function Talk({ onText, disabled, color, line }) {
   const [on, setOn] = useState(false); const [said, say] = useState(''); const rec = useRef(null); const send = useRef(onText); send.current = onText;
   useEffect(() => () => rec.current?.abort(), []);
   if (!Speech) return null;
@@ -22,7 +22,7 @@ export default function Talk({ onText, disabled, color }) {
   };
   return (
     <>
-      <Pressable accessibilityRole="button" accessibilityState={{ selected: on, disabled: Boolean(disabled) }} aria-pressed={on} disabled={disabled} onPress={press} style={[s.mic, { borderColor: on ? '#a3231b' : color }, on && { backgroundColor: '#a3231b' }, disabled && { opacity: 0.5 }]}>
+      <Pressable accessibilityRole="button" accessibilityState={{ selected: on, disabled: Boolean(disabled) }} aria-pressed={on} disabled={disabled} onPress={press} style={[s.mic, { borderColor: on ? '#a3231b' : line ?? color }, on && { backgroundColor: '#a3231b' }, disabled && { opacity: 0.5 }]}>
         <Icon name="mic" size={16} color={on ? '#fff' : color} /><Text style={[s.text, { color: on ? '#fff' : color }]}>{on ? 'Stop' : 'Talk'}</Text>
       </Pressable>
       {said ? <T kind="small" accessibilityRole="alert" color={color} style={{ flexShrink: 1 }}>{said}</T> : null}

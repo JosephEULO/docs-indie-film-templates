@@ -38,7 +38,7 @@ export default function Guide({ item, guide, g, style }) {
         {!ready && <T kind="small">The guide isn't connected yet, so it can't answer. Nothing is sent anywhere.</T>}
         <TextInput accessibilityLabel="Talk to your guide" placeholder={ready ? 'Tell your guide' : 'Not connected yet'} placeholderTextColor={c.faint} multiline maxLength={4000} editable={ready} value={g.text} onChangeText={g.setText}
           onKeyPress={(e) => { const k = e.nativeEvent; if (k.key === 'Enter' && k.shiftKey === false && !k.isComposing) { e.preventDefault(); g.send(); } }} style={s.input} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Talk disabled={!ready} color={c.fg} onText={(t) => g.setText((x) => joinWords(x, t))} /><View style={{ flex: 1 }} /><Btn main disabled={!ready || g.busy || !g.text.trim()} onPress={g.send}>Send</Btn></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Talk disabled={!ready} color={c.fg} line={c.line} onText={(t) => g.setText((x) => joinWords(x, t))} /><View style={{ flex: 1 }} /><Btn main disabled={!ready || g.busy || !g.text.trim()} onPress={g.send}>Send</Btn></View>
         <ErrorNote error={g.error} />
       </View>
     </View>
