@@ -37,7 +37,7 @@ export function Lanes({ rows, ticks, today, names, most = 4 }) {
                   <View key={x.label} style={[s.lane, { left: x.x * w }]} accessibilityLabel={`${r.name}: ${text}`}>
                     <View style={[s.clip, { width: wide, backgroundColor: c[x.track] }]}>{fits && <Text numberOfLines={1} style={s.clipText}>{text}</Text>}</View>
                     {!fits && after && <Text numberOfLines={1} style={[s.clipText, { color: c.muted, marginLeft: 6 }]}>{text}</Text>}
-                    {!fits && !after && before && <Text numberOfLines={1} style={[s.clipText, { color: c.muted, position: 'absolute', right: '100%', marginRight: 6, width: text.length * 7, textAlign: 'right' }]}>{text}</Text>}
+                    {!fits && !after && before && <Text numberOfLines={1} style={[s.clipText, { color: c.muted, position: 'absolute', right: '100%', marginRight: 6, width: text.length * 7, maxWidth: text.length * 7, textAlign: 'right' }]}>{text}</Text>}
                   </View>
                 );
               })}
