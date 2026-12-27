@@ -35,7 +35,7 @@ function useDrag({ on, begin, move, drop, edge, setHeld }) {
   }, [st]);
   return {
     spot, handlers: pan.panHandlers,
-    hold: (card) => ({ onPressIn: () => { st.card = card; st.armed = false; }, delayLongPress: 260, onLongPress: () => { if (f0.current.on) { st.card = card; st.armed = true; f0.current.setHeld(card.id); } }, onPressOut: () => { if (!st.going) { st.armed = false; f0.current.setHeld(false); } } }),
+    hold: (card) => ({ delayPressIn: 0, onPressIn: () => { st.card = card; st.armed = false; }, delayLongPress: 260, onLongPress: () => { if (f0.current.on) { st.card = card; st.armed = true; f0.current.setHeld(card.id); } }, onPressOut: () => { if (!st.going) { st.armed = false; f0.current.setHeld(false); } } }),
     free: (go) => () => { if (Date.now() - st.ended > 300) go(); },
   };
 }
@@ -91,12 +91,14 @@ export default function Lanes({ b, sel, pick }) {
     },
     drop: (land) => { const g = live.current; put(null); if (land && g?.change) b.act(g.change, said(g.card.ids, g.row)); },
   });
-  // Picking a beat anywhere brings its card into view.
-  const col = at.get(sel); useEffect(() => { if (col === undefined) return; const x = col * STEP; const w = view.w - HEAD; if (w > 0 && (x < view.x || x + W > view.x + w)) hs.current?.scrollTo({ x: Math.max(0, x - w / 2 + W / 2), animated: true }); }, [col, sel]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // Picking a beat anywhere brings its card into view, and keeps it there when the panel that opens for it narrows the board.
+  const col = at.get(sel); const seen = useRef(() => {});
+  seen.current = () => { if (col === undefined || live.current) return; const x = col * STEP; const w = view.w - HEAD; if (w > 0 && (x < view.x || x + W > view.x + w)) hs.current?.scrollTo({ x: Math.max(0, x - w / 2 + W / 2), animated: true }); };
+  useEffect(() => seen.current(), [col, sel]);
   const add = (row, after = cols.at(-1)?.beats.at(-1).id ?? '') => { const r = addBeat(now, { after, row, ep: b.ep }); b.act(r.change, 'adding the beat'); pick({ id: r.id, fresh: true }); };
   const card = (beats, x, y, name) => { const first = beats[0]; const ids = beats.map((k) => k.id); return { key: first.id, b, beats, name, first: firstAt.get(first.id) ?? '', on: ids.includes(sel) || (name !== undefined && sel === first.seq), held: go?.card.id === first.id || held === first.id, style: { position: 'absolute', left: x, top: y }, ...drag.hold({ id: first.id, ids, x, y, beats, name }), onPress: drag.free(() => pick(name !== undefined ? { id: first.seq, kind: 'group' } : { id: first.id })) }; };
   return (
-    <View ref={box} style={{ flex: 1 }} onLayout={(e) => { view.w = e.nativeEvent.layout.width; view.h = e.nativeEvent.layout.height; }}>
+    <View ref={box} style={{ flex: 1 }} onLayout={(e) => { const was = view.w; view.w = e.nativeEvent.layout.width; view.h = e.nativeEvent.layout.height; if (was !== view.w) seen.current(); }}>
       <ScrollView ref={vs} scrollEnabled={!held && !go} scrollEventThrottle={16} onScroll={(e) => { view.y = e.nativeEvent.contentOffset.y; }} contentContainerStyle={{ flexGrow: 1 }}>
         <View style={{ flexDirection: 'row' }}>
           <View style={{ width: HEAD, paddingTop: top, zIndex: 1, backgroundColor: c.panel }}>

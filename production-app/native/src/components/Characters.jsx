@@ -41,8 +41,8 @@ function Page({ b, p, fresh, onBeat, two, onGone }) {
     <View style={{ gap: 24, maxWidth: 980 }}>
       {canEdit ? <TextInput accessibilityLabel="Name" autoFocus={fresh} maxLength={LIMITS.name} value={p.name} onChangeText={(name) => set({ name })} placeholder="Their name" placeholderTextColor={c.faint} style={s.name} /> : <Text style={[s.name, { paddingVertical: 8 }]}>{personName(p)}</Text>}
       <View style={[s.cols, !two && { flexDirection: 'column' }]}>
-        <View style={s.col}>{SIDES[0].map(box)}</View>
-        <View style={s.col}>
+        <View style={[s.col, two && { flexBasis: 0 }]}>{SIDES[0].map(box)}</View>
+        <View style={[s.col, two && { flexBasis: 0 }]}>
           {SIDES[1].map(box)}
           <View style={{ gap: 6 }}>
             <T kind="strong">Traits and tells</T><T kind="small">Small things we can see or hear. Open a beat to tick the ones it shows.</T>
@@ -55,7 +55,7 @@ function Page({ b, p, fresh, onBeat, two, onGone }) {
           </View>
         </View>
       </View>
-      <View style={{ gap: 12 }}><T kind="h2" accessibilityRole="header">How they change</T><View style={[s.cols, !two && { flexDirection: 'column' }]}>{ARC.map((x) => <View key={x[0]} style={s.col}>{box(x)}</View>)}</View></View>
+      <View style={{ gap: 12 }}><T kind="h2" accessibilityRole="header">How they change</T><View style={[s.cols, !two && { flexDirection: 'column' }]}>{ARC.map((x) => <View key={x[0]} style={[s.col, two && { flexBasis: 0 }]}>{box(x)}</View>)}</View></View>
       <View style={{ gap: 8 }}>
         <T kind="h2" accessibilityRole="header">Where we see them</T>
         {on.length ? <View style={s.wrap}>{on.map((x) => <Btn small key={x.beat.id} onPress={() => onBeat(x.beat.id)}>Beat {x.n}</Btn>)}</View> : <T kind="small">Not in a beat yet. Open a beat on the board and tick their name.</T>}

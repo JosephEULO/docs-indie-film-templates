@@ -49,11 +49,12 @@ export default function Board({ p, sel, pick, onPlan }) {
       {p.saveError && !clash && <View style={s.note}><T color={c.bad} style={{ flexShrink: 1 }}>{p.saveError.message}</T><Btn small onPress={p.d.save}>Try again</Btn></View>}
       {clash && <Clash clash={clash} settle={p.settle} />}
       {b.bad.slice(0, 2).map((x) => <Pressable key={x.link} accessibilityRole="button" onPress={() => pick({ id: x.beats[0] })} style={s.note}><View style={s.bang}><Text style={s.bangText}>!</Text></View><T style={{ flexShrink: 1 }}>{x.say}{b.bad.length > 2 && x === b.bad[1] ? ` There ${b.bad.length === 3 ? 'is 1 more' : `are ${b.bad.length - 2} more`}.` : ''}</T></Pressable>)}
-      {crowded && <View style={s.note}><T kind="small" style={{ flexShrink: 1 }}>At this length there's usually time for {fits(fit)}. You have {now.stories.length}. Park what can wait, or keep them if it works.</T><Btn small onPress={() => look({ kept: true })}>Keep them</Btn></View>}
+      {b.order === 'happened' && n > 1 && <T kind="small">Moving a card here changes what happened first, not the script.</T>}
+      {crowded && b.order !== 'happened' && <View style={s.note}><T kind="small" style={{ flexShrink: 1 }}>At this length there's usually time for {fits(fit)}. You have {now.stories.length}. Park what can wait, or keep them if it works.</T><Btn small onPress={() => look({ kept: true })}>Keep them</Btn></View>}
     </>
   );
   const add = canEdit && now.stories.length < 8 ? <Btn small onPress={() => { const r = addStory(now); b.act(r.change, 'adding the story'); pick({ id: r.id, kind: 'story', fresh: true }); }}>{now.stories.length ? `Add a ${LETTERS[now.stories.length]} story` : 'Make this the A story'}</Btn> : null;
-  const facts = <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}><T kind="small" style={{ flexGrow: 1, flexShrink: 1 }}>{say}{b.order === 'happened' ? '. Moving a card here changes what happened first, not the script' : ''}</T>{!phone && add}{which}{order}</View>;
+  const facts = <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}><T kind="small" style={{ flexGrow: 1, flexShrink: 1 }}>{say}</T>{!phone && add}{which}{order}</View>;
   const start = (
     <View style={{ gap: 10, alignItems: 'flex-start', maxWidth: 540 }}>
       <T kind="title" accessibilityRole="header">{b.ep ? `Episode ${b.ep}` : 'Story board'}</T><T>Each beat is a card. Give each story its own row and you can see where one goes quiet and where they cross.</T>

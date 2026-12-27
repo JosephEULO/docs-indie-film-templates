@@ -9,7 +9,7 @@ import { Icon } from './icons';
 
 const ZOOMS = [1, 1.6, 2.5, 4, 7, 12];
 const about = (n) => (n === 1 ? 'about 1 more beat' : `about ${n} more beats`);
-export const long = (m) => (m < 1 ? `${Math.round(m * 60)} seconds` : m >= 60 ? `${Math.floor(m / 60)} h${Math.round(m % 60) ? ` ${Math.round(m % 60)} min` : ''}` : `${Math.round(m)} min`);
+export const long = (m) => (m < 1 ? `${Math.round(m * 60)} seconds` : m >= 60 ? `${Math.floor(m / 60)} h${Math.round(m % 60) ? ` ${Math.round(m % 60)} min` : ''}` : `${m < 10 ? Math.round(m * 2) / 2 : Math.round(m)} min`);
 
 /** `thin` is the one line above the list on a phone: just the beats. */
 export default function Timeline({ b, sel, pick, thin, maxHeight }) {
