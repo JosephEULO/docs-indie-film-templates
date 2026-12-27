@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Studio app page mock-ups</title>
+<meta name="claude:search" content="Clickable mock-up of a film production app with five pages along the bottom: Story, Prep, Shoot, Post and Delivery. Tap a page in the bar to move between them, and switch the device between phone, folding phones, tablet and computer. Black and gold, with napkin notes, a slate, clips and a floor plan. Prototype, wireframe, app design.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500..900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Caveat:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0d0c09;--s1:#16140f;--s2:#211d15;--line:#373022;--fg:#f4efe2;--mut:#b3aa94;--gold:#fcc11a;--ink:#1b1500;--ok:#6fd09a;--warn:#f5a05a;--blue:#8db7ff;
+--disp:"Archivo","Arial Narrow",system-ui,sans-serif;--body:"Inter",system-ui,-apple-system,sans-serif;--mono:"IBM Plex Mono",ui-monospace,monospace;--hand:"Caveat","Bradley Hand",cursive}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 var(--body);overflow-x:clip}
+h1,h2,h3,p,ul{margin:0}h1,h2,h3{font-family:var(--disp);line-height:1.08;text-wrap:balance}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.w{max-width:1240px;margin:0 auto;padding:0 16px}
+.top{padding:26px 0 14px}
+.top h1{font-size:clamp(30px,5vw,46px);font-weight:800;font-stretch:82%}
+.top p{color:var(--mut);max-width:66ch;margin-top:8px}
+.bar1{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 14px}
+.chip{border:1px solid var(--line);background:var(--s1);border-radius:9px;min-height:44px;padding:0 14px;font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.go{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.stage{display:grid;place-items:center;padding:6px 0 10px}
+.cap{color:var(--mut);font-size:14px;text-align:center;margin-top:10px}
+.dev{position:relative}
+.dev>.shell{position:absolute;left:0;top:0;transform-origin:0 0;background:#000;border:10px solid #29251b;border-radius:30px;overflow:hidden}
+.dev.desk>.shell{border-radius:14px}
+.hinge{position:absolute;top:0;bottom:0;left:50%;width:1px;background:rgba(255,255,255,.07);pointer-events:none}
+.list{border-top:1px solid var(--line);margin-top:34px;padding-top:34px}
+.list h2{font-size:30px;font-weight:800;font-stretch:84%}
+.one{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:28px;padding:30px 0;border-bottom:1px solid var(--line);align-items:center}
+@media(max-width:860px){.one{grid-template-columns:minmax(0,1fr);gap:18px}}
+.one h3{font-size:26px;font-weight:800;font-stretch:86%}
+.one dl{margin:12px 0 0;display:grid;gap:10px}.one dt{font-weight:700;font-size:14px;color:var(--gold)}.one dd{margin:0;font-size:15px;color:#ded6c2}
+.pic{position:relative;border:0;background:none;padding:0;display:block;width:100%;text-align:left}
+.foot{padding:26px 0 60px;color:var(--mut);font-size:14px}.foot p+p{margin-top:8px}
+
+/* the app inside a device */
+.app{container:app/size;width:100%;height:100%;display:flex;flex-direction:column;background:var(--bg);font-size:14px;line-height:1.45;color:var(--fg);position:relative}
+.ah{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);flex:none}
+.ah b{font-family:var(--disp);font-weight:800;font-stretch:84%;font-size:17px}.ah small{color:var(--mut);display:block;font-size:12px;line-height:1.2}
+.ah .m{margin-left:auto;font-size:12px;border:1px solid var(--line);border-radius:7px;padding:3px 8px;color:var(--mut);white-space:nowrap}
+.rooms{display:flex;gap:4px;overflow-x:auto;padding:8px 10px;flex:none;scrollbar-width:none}
+.rooms button{border:0;background:none;border-radius:8px;min-height:36px;padding:0 11px;white-space:nowrap;font-weight:600;font-size:13px;color:var(--mut)}
+.rooms button[aria-current=true]{background:var(--s2);color:var(--fg)}.rooms button[disabled]{cursor:default;opacity:.75}
+.scr{flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 14px 18px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.g{display:grid;gap:12px;align-items:start}
+.p{background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:13px}
+.p h4{margin:0 0 9px;font-family:var(--disp);font-size:15px;font-weight:750;font-stretch:92%}
+.mut{color:var(--mut)}.sm{font-size:12.5px}.mono{font-family:var(--mono)}
+.row{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #2a251a}.row:first-of-type{border-top:0}.row .e{margin-left:auto;white-space:nowrap;font-size:12.5px}
+.ok{color:var(--ok)}.wn{color:var(--warn)}.gd{color:var(--gold)}
+.tk{width:18px;height:18px;border-radius:5px;border:1.5px solid var(--mut);flex:none;display:grid;place-items:center;font-size:12px;line-height:1}.tk.y{background:var(--gold);border-color:var(--gold);color:var(--ink);font-weight:800}
+.b{border:1px solid var(--line);background:var(--s2);border-radius:9px;min-height:38px;padding:0 13px;font-weight:600;font-size:13px}.b.y{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+/* napkins */
+.naps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.nap{aspect-ratio:1;background:linear-gradient(#0000 calc(50% - .5px),#d8cfb8 0 calc(50% + .5px),#0000 0),linear-gradient(90deg,#0000 calc(50% - .5px),#d8cfb8 0 calc(50% + .5px),#0000 0),#f5efdf;color:#2b2417;border-radius:3px;padding:13px;font:600 21px/1.08 var(--hand);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.nap span{font:500 12px/1.2 var(--body);color:#5f553f}.nap.new{background:none;border:1.5px dashed var(--mut);color:var(--gold);font:600 14px/1.3 var(--body);place-content:center;text-align:center}
+.nap.sel{box-shadow:0 0 0 3px var(--gold)}
+.say{border-radius:12px;padding:10px 12px;margin-top:8px;font-size:13.5px}.say.ai{background:var(--s2)}.say.me{background:#3a2f0d;margin-left:28px}
+.off{border:1px dashed var(--mut);border-radius:9px;padding:7px 10px;font-size:12.5px;color:var(--mut);margin-top:10px}
+.inp{display:flex;gap:8px;margin-top:10px}.inp div{flex:1;border:1px solid var(--line);border-radius:9px;padding:8px 11px;color:var(--mut);font-size:13px}
+/* beats */
+.beats{display:grid;grid-auto-flow:column;grid-auto-columns:150px;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.beat{background:var(--s2);border-radius:9px;border-top:4px solid var(--c);padding:10px;min-height:104px;font-size:13px}.beat b{display:block;margin-bottom:4px}
+.tl{position:relative;height:28px;border-radius:6px;background:var(--s2);margin-top:8px}.tl i{position:absolute;top:3px;bottom:3px;border-radius:4px;background:var(--c);color:#141005;font:600 11.5px/22px var(--body);padding:0 7px;overflow:hidden;white-space:nowrap;font-style:normal}
+.lay{display:grid;grid-template-columns:56px minmax(0,1fr);align-items:center;gap:8px;font-size:12.5px}.lay .tl{margin-top:5px}
+/* prep */
+.strip{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 10px;border-radius:5px;margin-top:4px;color:#17130a;background:var(--c);font-size:13px}.strip b{font-family:var(--mono)}
+.bud{display:grid;grid-template-columns:1fr 1fr;gap:10px}.big{font:800 27px/1 var(--disp);font-stretch:80%}
+.meter{height:7px;border-radius:4px;background:var(--s2);margin-top:8px;overflow:hidden}.meter i{display:block;height:100%;background:var(--c,var(--gold))}
+.path{list-style:none;margin:0;padding:0}.path li{display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;padding:12px 0;border-top:1px solid #2a251a}.path li:first-child{border-top:0}.path .no{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;border:1.5px solid var(--line);font:800 16px/1 var(--disp);color:var(--mut)}.path .d .no{background:#3a2f0d;color:var(--gold);border-color:#3a2f0d}.path .n .no{background:var(--gold);color:var(--ink);border-color:var(--gold)}.path li:last-child b{color:var(--mut)}
+/* shoot */
+.slate{background:#f5f1e6;color:#14110a;border-radius:10px;overflow:hidden}
+.sticks{height:30px;background:repeating-linear-gradient(115deg,#14110a 0 26px,#f5f1e6 26px 52px)}
+.slate .in{padding:12px 14px;display:grid;grid-template-columns:repeat(3,1fr);gap:4px 12px}.slate .in div{border-top:1.5px solid #14110a;padding-top:3px;font-size:12px}.slate .in b{display:block;font:900 40px/1 var(--disp);font-stretch:75%}
+.slate .in .f{grid-column:1/-1;border:0;font:800 19px/1.1 var(--disp)}
+.call{font:900 52px/1 var(--disp);font-stretch:74%;color:var(--gold)}
+/* post */
+.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px}.clip{background:var(--s2);border-radius:8px;overflow:hidden;font-size:12.5px}.clip svg{display:block;width:100%}.clip div{padding:7px 9px}
+.steps{display:flex;gap:4px;flex-wrap:wrap}.steps span{flex:1 1 84px;border-radius:7px;background:var(--s2);padding:8px 9px;font-size:12.5px;color:var(--mut)}.steps .d{background:#3a2f0d;color:var(--gold)}.steps .n{background:var(--gold);color:var(--ink);font-weight:700}
+.sw{display:flex;border-radius:8px;overflow:hidden;height:40px}.sw i{flex:1;background:var(--c)}
+/* delivery */
+.cd{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #2a251a}.cd:first-of-type{border-top:0}.cd .n{font:900 34px/1 var(--disp);font-stretch:74%;color:var(--gold);text-align:center}.cd .n small{display:block;font:500 12px/1.2 var(--body);color:var(--mut)}
+.poster{border-radius:8px;overflow:hidden}.poster svg{display:block;width:100%}
+.kan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.kan>div{background:var(--s2);border-radius:8px;padding:8px;font-size:12.5px}.kan b{display:block;font-size:12.5px;color:var(--mut);font-weight:600;margin-bottom:6px}.kan span{display:block;background:#2f2919;border-radius:6px;padding:7px 8px;margin-top:5px}
+/* the bar: five pages, each with a strip that fills as that stage gets done */
+.pages{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:#080705;border-top:1px solid var(--line);position:relative}
+.pages button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:68px;color:var(--mut);font-size:12.5px;font-weight:600;position:relative;z-index:1;padding:0 2px}
+.pages svg{width:25px;height:25px}.pages button[aria-current=page]{color:var(--gold)}
+.pages .fill{position:absolute;left:10%;right:10%;bottom:6px;height:3px;border-radius:2px;background:#2d2719}.pages .fill i{display:block;height:100%;border-radius:2px;background:#8f7a3a}.pages [aria-current] .fill i{background:var(--gold)}
+.pages .mk{position:absolute;top:-1px;left:0;width:20%;height:3px;background:var(--gold);transform:translateX(calc(var(--i)*100%))}
+@media(prefers-reduced-motion:no-preference){.pages .mk{transition:transform .28s cubic-bezier(.3,.8,.3,1)}.scr.r{animation:r .26s ease-out}.scr.l{animation:l .26s ease-out}@keyframes r{from{transform:translateX(26px);opacity:.3}}@keyframes l{from{transform:translateX(-26px);opacity:.3}}}
+@container app (min-width:640px){.g.two{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.rooms{padding-inline:14px}}
+@container app (min-width:900px){.pages button{flex-direction:row;gap:9px;height:60px;font-size:14px}.scr{padding-inline:20px}.ah,.rooms{padding-inline:20px}}
+@container app (min-width:1040px){.g.tri{grid-template-columns:190px minmax(0,1.4fr) minmax(0,1fr)}.g.t3{grid-template-columns:1.25fr 1fr 1fr}}
+@container app (max-width:639px){.hidep{display:none}}
+</style>
+</head>
+<body>
+<header class="w top"><h1>Your five pages, as a mock-up</h1>
+<p>Tap a page along the bottom of the device to move between them. The film, the people and the numbers are made up, and nothing here is live.</p></header>
+<main>
+<section class="w" aria-label="Clickable mock-up">
+<div class="bar1" id="devs" role="group" aria-label="Device"></div>
+<div class="stage"><div id="main"></div><p class="cap" id="cap" aria-live="polite"></p></div>
+<div class="bar1" style="justify-content:center"><button class="chip" id="prev">Previous page</button><button class="chip go" id="tour">Walk me through it</button><button class="chip" id="next">Next page</button></div>
+</section>
+<section class="w list"><h2>Each page on its own</h2><div id="all"></div></section>
+</main>
+<footer class="w foot"><p>The screens your workflow already has, like Script Editor and Call Sheets, move under the page where they belong. Your stages come from the workflow you walked through on December 27, 2026. The five page names, what sits on each one, the icons and the progress strips are my proposals. Rooms that don't open yet are there to show what will live on each page.</p><p>Folding phone sizes are close estimates from published screen specs, not measured on a device.</p></footer>
+<script>{
+const ic={
+story:'<path d="M4 4h16v11l-5 5H4z"/><path d="M20 15h-5v5M8 9h8M8 13h4"/>',
+prep:'<rect x="4" y="3.5" width="16" height="17" rx="1.5"/><path d="M4 8h16M4 12.5h16M4 17h16M9 3.5v17"/>',
+shoot:'<path d="M3.5 10.5h17v9h-17zM3.8 10.3 3 6.6l16.6-3.4.8 3.6z"/><path d="m8 5.6 2.4 3.2M13 4.6l2.4 3.2"/>',
+post:'<path d="M3 8h7v8H3zM14 8h7v8h-7z"/><path d="M12 4v16M5 6v0M8 18v0" stroke-dasharray="2.2 2.2"/>',
+delivery:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="7.2" r="1.5"/><circle cx="16.2" cy="14.4" r="1.5"/><circle cx="7.8" cy="14.4" r="1.5"/>'};
+const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[k]}</svg>`;
+const shot=k=>({
+roof:'<rect width="160" height="90" fill="#2a2550"/><circle cx="122" cy="24" r="10" fill="#f4c98a"/><path d="M0 60h18V38h20v22h14V28h24v32h16V44h22v16h18V34h28v56H0z" fill="#120f26"/><path d="M56 34h4v4h-4zM66 44h4v4h-4zM24 46h4v4h-4zM138 42h4v4h-4z" fill="#fcc11a"/><path d="M0 74h160v16H0z" fill="#0b0918"/><path d="M40 74V58q4-6 8 0v16z" fill="#c9503f"/>',
+diner:'<rect width="160" height="90" fill="#3b1d1c"/><rect x="10" y="10" width="140" height="42" fill="#12304a"/><path d="M20 10v42M60 10l-6 42M100 10l-4 42M130 10l-7 42" stroke="#4d7f9e" stroke-width="1.5"/><path d="M0 64h160v26H0z" fill="#d89a3c"/><circle cx="48" cy="44" r="9" fill="#e7bd92"/><path d="M34 66q14-22 28 0z" fill="#c9503f"/><circle cx="114" cy="42" r="9" fill="#a9724f"/><path d="M100 66q14-24 28 0z" fill="#f0ead8"/>',
+bus:'<rect width="160" height="90" fill="#10202b"/><path d="M96 20h50v50H96z" fill="#24485a"/><path d="M92 16h58v5H92z" fill="#fcc11a"/><path d="M0 70h160v20H0z" fill="#0a141b"/><circle cx="121" cy="40" r="7" fill="#d7a57e"/><path d="M111 70V56q10-14 20 0v14z" fill="#5d8f79"/><circle cx="30" cy="22" r="7" fill="#f6e3ae"/>',
+room:'<rect width="160" height="90" fill="#6b4a3a"/><path d="M90 12h48v44H90z" fill="#f3b679"/><path d="M114 12v44M90 34h48" stroke="#6b4a3a" stroke-width="3"/><path d="M0 66h160v24H0z" fill="#3a271f"/><rect x="24" y="48" width="40" height="22" rx="3" fill="#8c2f2a"/><path d="M36 48v-6h16v6" fill="none" stroke="#c7a27f" stroke-width="3"/>'}[k]);
+const im=k=>`<svg viewBox="0 0 160 90" role="img" aria-label="Sample frame">${shot(k)}</svg>`;
+const tick=(y,t,e='')=>`<div class="row"><span class="tk ${y?'y':''}">${y?'✓':''}</span><span>${t}</span>${e?`<span class="e mut">${e}</span>`:''}</div>`;
+const guide=(msgs)=>`<section class="p"><h4>Your AI guide</h4>${msgs.map(([w,t])=>`<div class="say ${w}">${t}</div>`).join('')}<div class="inp"><div>Type, or hold to talk</div><button class="b" tabindex="-1">Talk</button></div><p class="off">The guide isn't switched on yet. This shows where it goes and how it talks.</p></section>`;
+const setup=()=>`<div class="g two"><section class="p"><h4>Production business setup</h4><ol class="path">${[
+['d','Form the LLC','Filed on your state\'s own site. Approved Dec 14.','Done'],
+['d','Get the EIN','Free on irs.gov, once the state has the LLC. Issued Dec 16.','Done'],
+['n','Open the project bank account','Take the LLC paper and the EIN letter. A card for each department keeps spending apart.','Next'],
+['','Set up Wrapbook','Needs the company, its EIN, its address and the bank account. Their team finishes it with you.','Opens after step 3']].map((x,i)=>`<li class="${x[0]}"><span class="no">${x[0]=='d'?'✓':i+1}</span><div><b>${x[1]}</b><p class="mut sm">${x[2]}</p>${x[0]=='n'?'<p style="margin-top:9px"><button class="b y" tabindex="-1">Compare banks</button> <button class="b" tabindex="-1">It\'s open</button></p>':''}</div><span class="sm ${x[0]=='d'?'ok':x[0]=='n'?'gd':'mut'}">${x[3]}</span></li>`).join('')}</ol></section>
+<section class="g"><div class="p"><h4>Paperwork the next step asks for</h4>${tick(1,'LLC certificate','On file')}${tick(1,'EIN letter','On file')}${tick(0,'Operating agreement')}</div><div class="p"><h4>What stays out of the app</h4><p class="sm">You file, sign and open accounts on the official sites. The app keeps the step and the date. It never asks for a Social Security number, a bank account number or a password.</p></div></section></div>`;
+const P=[
+{id:'story',n:'Story',done:85,rooms:['Ideas','Story board','Script','Review','Vision book','Chain of Title'],live:2,
+ you:'A Napkin Ideas folder with nothing required, imported scripts kept apart, beats on a board with a timeline, and a guide that names its source before it asks.',
+ now:'Script Editor and Chain of Title are in the app today. The ideas folder is being built next. The story board and the guide are not built.',
+ mine:'Ideas drawn as napkins, and Chain of Title opening from here because it starts with the script.',
+ v:s=>s==1?`<div class="g"><section class="p"><h4>Beats, in the order the audience sees them</h4><div class="beats">${[['She counts the lights','Rhea knows the city by heart','#fcc11a'],['The matchbook','A phone number she didn\'t write','#fcc11a'],['June waits','Nobody is coming','#8db7ff'],['The cook knows','He was there that night','#6fd09a'],['Six o\'clock bus','Stay, or find out','#fcc11a'],['One bag','She leaves the matchbook','#8db7ff']].map(b=>`<div class="beat" style="--c:${b[2]}"><b>${b[0]}</b><span class="mut">${b[1]}</span></div>`).join('')}</div></section>
+<section class="p"><h4>Timeline</h4>${[['A story','#fcc11a',[[0,24,'Lights'],[27,20,'Matchbook'],[70,28,'The bus']]],['B story','#8db7ff',[[30,18,'June'],[82,16,'One bag']]],['Script','#d8cfb8',[[0,22,'Pages 1 to 2'],[24,40,'Pages 3 to 5'],[66,34,'Page 6']]]].map(r=>`<div class="lay"><span class="mut">${r[0]}</span><div class="tl" style="--c:${r[1]}">${r[2].map(x=>`<i style="left:${x[0]}%;width:${x[1]}%">${x[2]}</i>`).join('')}</div></div>`).join('')}<p class="mut sm" style="margin-top:10px">Tap a beat to open its pages.</p></section></div>`
+ :`<div class="g tri"><section class="p"><h4>Story Department</h4><div class="row"><span class="gd"><b>Napkin Ideas</b></span><span class="e">5</span></div><div class="row"><span>Imported scripts</span><span class="e">2</span></div></section>
+<section><div class="naps">${[['A ferry that only runs at night, and nobody gets off',1,'Tuesday'],['Two sisters. One voicemail.',0,'Last week'],['What if the lighthouse keeper is the one lost?',0,'Dec 12'],['A cook who remembers every order',0,'Dec 9']].map(n=>`<div class="nap ${n[1]?'sel':''}">${n[0]}<span>${n[2]}</span></div>`).join('')}<div class="nap new">New idea<br>Say it or type it</div></div><p style="margin-top:12px"><button class="b y" tabindex="-1">Turn this idea into a project</button></p></section>
+${guide([['ai','In <b>Save the Cat</b>, Blake Snyder calls one kind of story Monster in the House. It needs a monster, a place that\'s hard to leave, and a wrong that let it in. Your ferry could be the house. What did someone aboard do?'],['me','The captain left somebody behind.'],['ai','That could be it. Keep it on the napkin? The idea is yours, I\'m only helping you shape it.']])}</div>`},
+{id:'prep',n:'Prep',done:55,rooms:['Overview','Business setup','Breakdown','Schedule','Shot List','Budget','Cast & Crew'],
+ you:'The free work first: breakdown, dates, shots, a floor plan for each scene, and two budgets. Then cast, crew, agreements and places.',
+ now:'Breakdown, Shot List, Cast & Crew and rates are in the app today. The schedule strips, floor plans and two budgets are not built.',
+ mine:'An overview that shows the next few things to lock before the shoot.',
+ v:s=>s==1?setup():`<div class="g t3"><section class="p"><h4>Shoot day 1</h4>${[['2','Int. all-night diner, night','1 7/8','#b9cdf5'],['3','Ext. bus stop, night','6/8','#a9dcbd'],['1','Ext. rooftop, dusk','1 4/8','#f4d98b'],['4','Int. Rhea\'s apartment, dawn','1 2/8','#f3bda4']].map(s=>`<div class="strip" style="--c:${s[3]}"><b>${s[0]}</b><span>${s[1]}</span><b>${s[2]}</b></div>`).join('')}<p class="mut sm" style="margin-top:9px">Drag a strip to change the order of the day.</p></section>
+<section class="p"><h4>Floor plan, scene 2</h4><svg viewBox="0 0 240 150" role="img" aria-label="Floor plan of a diner with two cameras and two actors" style="width:100%;display:block"><rect x="4" y="4" width="232" height="142" rx="4" fill="#211d15" stroke="#6d6148"/><path d="M20 30h110M20 24v12" stroke="#6d6148" stroke-width="8"/><rect x="92" y="66" width="52" height="28" rx="3" fill="#4a3f29"/><circle cx="78" cy="80" r="11" fill="#e0675c"/><circle cx="158" cy="80" r="11" fill="#8db7ff"/><path d="m196 130-46-34M42 130l34-32" stroke="#fcc11a" stroke-dasharray="4 4"/><path d="m190 126 14-6 6 14-14 6zM36 124l14 6-6 12-14-6z" fill="#fcc11a"/><g fill="#f4efe2" font-family="Inter,sans-serif" font-size="11" font-weight="600"><text x="78" y="62" text-anchor="middle">Rhea</text><text x="158" y="62" text-anchor="middle">Cook</text><text x="214" y="122">A</text><text x="20" y="122">B</text></g></svg><p class="mut sm" style="margin-top:8px">Move a camera, and the shot list follows.</p></section>
+<section class="g"><div class="p"><h4>Two budgets</h4><div class="bud"><div><span class="mut sm">A, full rate</span><div class="big">$48,200</div></div><div><span class="mut sm">B, what you've got</span><div class="big gd">$7,600</div></div></div></div><div class="p"><h4>Still to lock</h4>${tick(1,'Diner location release')}${tick(1,'Rhea signed')}${tick(0,'June: memo sent','2 days')}${tick(0,'Gaffer: invited','5 days')}</div></section></div>`},
+{id:'shoot',n:'Shoot',done:25,rooms:['Today','Call Sheets','Slate','Timecards','Expenses'],
+ you:'Call sheets like SetHero, each person\'s own call time on top with one tap to confirm, and a digital slate on the iPad.',
+ now:'Call Sheets, timecards, expenses and the budget report are in the app today. The slate and this Today view are not built.',
+ mine:'Today opens first during the shoot, with the call, the slate and the day\'s scenes in one place.',
+ v:()=>`<div class="g t3"><section class="slate"><div class="sticks"></div><div class="in"><div class="f">Static Bloom</div><div>Scene<b>2A</b></div><div>Take<b>3</b></div><div>Roll<b>A04</b></div><div style="grid-column:1/-1">Rhea and the cook, medium shot, camera A</div></div></section>
+<section class="p"><span class="mut sm">Your call, day 1 of 3</span><div class="call">4:30 PM</div><p>Moonlight Diner, New York<br><span class="mut sm">Light rain, 41 degrees. Sunset 4:29 PM.</span></p><p style="margin-top:11px"><button class="b y" tabindex="-1">I'll be there</button> <button class="b" tabindex="-1">Map</button></p></section>
+<section class="p"><h4>Who's confirmed</h4>${[['Rhea Vance','Confirmed','ok'],['Cal Ortiz','Confirmed','ok'],['June Park','Opened it','gd'],['Dev Shah','Not opened','wn']].map(r=>`<div class="row"><span>${r[0]}</span><span class="e ${r[2]}">${r[1]}</span></div>`).join('')}</section></div>
+<section class="p" style="margin-top:12px"><h4>Scenes today</h4>${tick(1,'Scene 2, all-night diner','Shots 1 to 4')}${tick(0,'Meal','9:00 PM')}${tick(0,'Scene 1, rooftop','Shots 5 to 6')}</section>`},
+{id:'post',n:'Post',done:0,rooms:['Footage','Cuts','Color','Sound','Final lock'],
+ you:'Footage comes in named from the slate and tagged by who\'s in it, then the assembly, DaVinci, picture lock, effects, color and sound last.',
+ now:'Nothing on this page is built yet.',
+ mine:'One line across the top that always shows which cut is current and what comes next.',
+ v:()=>`<section class="p"><div class="steps">${[['Footage','d'],['Assembly','d'],['Rough cut','n'],['Fine cut'],['Picture lock'],['Effects'],['Color'],['Sound'],['Final lock']].map(s=>`<span class="${s[1]||''}">${s[0]}</span>`).join('')}</div></section>
+<div class="g two" style="margin-top:12px"><section class="p"><h4>Footage, day 1</h4><div class="clips">${[['diner','2A, take 3','Rhea, Cook'],['diner','2B, take 1','Cook'],['roof','1A, take 2','Rhea'],['bus','3A, take 4','June'],['room','4A, take 1','Rhea'],['roof','1B, take 1','Rhea']].map(c=>`<div class="clip">${im(c[0])}<div><b>${c[1]}</b><br><span class="mut">${c[2]}</span></div></div>`).join('')}</div></section>
+<section class="g"><div class="p"><h4>Color, from the vision book</h4><div class="sw">${['#1d2a44','#3f6f86','#d89a3c','#c9503f','#f0ead8'].map(c=>`<i style="--c:${c}"></i>`).join('')}</div><p class="mut sm" style="margin:8px 0 10px">Three looks suggested for the diner scenes.</p><button class="b" tabindex="-1">Download look for DaVinci</button></div><div class="p"><h4>Send to DaVinci</h4>${tick(1,'Clips renamed from the slate')}${tick(1,'People tagged')}${tick(0,'Assembly checked by the editor')}</div></section></div>`},
+{id:'delivery',n:'Delivery',done:0,rooms:['Actor packages','Landing page','Festivals','Distribution','Money'],
+ you:'Each actor\'s scenes inside 90 days, then the film\'s landing page, festivals, a distribution checklist, and money in and out.',
+ now:'Delivery links and dates sit in Cast & Crew today, and Chain of Title has a place for insurance. The rest is not built.',
+ mine:'Everything after the final lock on one page, with the nearest due date always on top.',
+ v:()=>`<div class="g t3"><section class="p"><h4>Actors' scenes due</h4>${[['41','Rhea Vance','4 scenes, no music','Ready'],['41','June Alder','2 scenes, no music','Making'],['41','Leo Park','Guardian signs too','Waiting']].map(c=>`<div class="cd"><div class="n">${c[0]}<small>days</small></div><div><b>${c[1]}</b><br><span class="mut sm">${c[2]}</span></div><span class="sm ${c[3]=='Ready'?'ok':'wn'}">${c[3]}</span></div>`).join('')}<p class="mut sm" style="margin-top:8px">Each actor signs for their footage, then it opens.</p></section>
+<section class="p"><h4>Film landing page</h4><div class="poster"><svg viewBox="0 0 160 112" role="img" aria-label="Sample poster for Static Bloom">${shot('roof')}<rect y="90" width="160" height="22" fill="#0b0918"/><text x="80" y="104" text-anchor="middle" fill="#f4efe2" font-family="Archivo,sans-serif" font-weight="800" font-size="13">Static Bloom</text></svg></div><div style="margin-top:8px">${tick(1,'Poster')}${tick(1,'Trailer')}${tick(0,'Cast and crew photos','4 of 6')}</div></section>
+<section class="p"><h4>Distribution checklist</h4>${tick(1,'Film master')}${tick(1,'Captions')}${tick(0,'Chain of Title','17 of 19')}${tick(0,'E&amp;O insurance quote')}<div class="meter"><i style="width:62%"></i></div></section></div>
+<section class="p" style="margin-top:12px"><h4>Festivals</h4><div class="kan"><div><b>To submit</b><span>Harbor Shorts</span><span>Night Reel Fest</span></div><div><b>Waiting</b><span>Lantern City</span></div><div><b>We're in</b><span>Boardwalk Film Days</span></div></div></section>`}];
+const D=[['phone','Phone',390,844],['duo','iPhone Duo, closed',466,678],['duoo','iPhone Duo, open',951,669,1],['fold','Samsung Fold, closed',446,704],['foldo','Samsung Fold, open',932,696,1],['ipad','iPad',1180,820],['desk','Computer',1440,860]];
+let cur=0,sub=0,dev=innerWidth<720?'phone':'ipad',timer=0;
+const G=[[0,0],[0,1,'Story: the story board',{you:'Beats laid on a board, a timeline below, and the script running along it. A, B and C stories each get a line.',now:'Not built. The full design is in your Story Visualization doc.',mine:'One color per story line.'}],[1,0],[1,1,'Prep: business setup',{you:'Form the LLC, get the EIN, open the project bank account, then set up Wrapbook, as one workflow. You asked for this on today\'s call.',now:'Not built. It gets its own switch and starts off.',mine:'It sits in Prep, first in line, because you want the LLC formed before production. Each step opens when the one before it is done.'}],[2,0],[3,0],[4,0]];
+const $=i=>document.getElementById(i);
+const app=(i,s,dir='')=>{const p=P[i];return `<div class="app"><div class="ah"><div><b>Static Bloom</b><small>indie film collective</small></div><span class="m">Mock-up</span></div>
+<div class="rooms">${p.rooms.map((r,k)=>`<button data-room="${k}" ${k==s?'aria-current="true"':''} ${k>1||(k==1&&i>1)?'disabled':''}>${r}</button>`).join('')}</div>
+<div class="scr ${dir}" tabindex="0" aria-label="${p.n} page">${p.v(s)}</div>
+<nav class="pages" aria-label="Pages" style="--i:${i}"><span class="mk"></span>${P.map((q,k)=>`<button data-page="${k}" ${k==i?'aria-current="page"':''}>${svg(q.id)}<span>${q.n}</span><span class="fill"><i style="width:${q.done}%"></i></span></button>`).join('')}</nav></div>`};
+const box=(el,i,s,max,maxH,dir)=>{const d=D.find(x=>x[0]==dev),W=d[2]+20,H=d[3]+20,z=Math.min(1,max/W,maxH/H);
+el.innerHTML=`<div class="dev ${dev=='desk'?'desk':''}" style="width:${W*z}px;height:${H*z}px"><div class="shell" style="width:${W}px;height:${H}px;transform:scale(${z})">${app(i,s,dir)}${d[4]?'<div class="hinge"></div>':''}</div></div>`};
+const wide=()=>document.querySelector('.stage').clientWidth;
+const top=(dir='')=>{const old=$('main').querySelector('.pages'),from=old&&old.style.getPropertyValue('--i');box($('main'),cur,sub,wide(),Math.max(560,innerHeight*.86),dir);
+const nav=$('main').querySelector('.pages');if(from!=null&&from!==''&&from!=cur){nav.style.setProperty('--i',from);nav.offsetWidth;nav.style.setProperty('--i',cur)}
+$('cap').textContent=`${P[cur].n}, page ${cur+1} of 5. The strip under each name fills as that stage gets done.`};
+const all=()=>{const els=[...document.querySelectorAll('.pic')];els.forEach((e,i)=>box(e.firstElementChild,G[i][0],G[i][1],e.clientWidth,dev=='phone'||dev=='duo'||dev=='fold'?700:9999))};
+const go=(i,s=0)=>{const d=i>cur?'r':i<cur?'l':'';cur=(i+5)%5;sub=s;top(d)};
+const stop=()=>{clearInterval(timer);timer=0;$('tour').textContent='Walk me through it'};
+const devs=()=>$('devs').innerHTML=D.map(d=>`<button class="chip" data-dev="${d[0]}" aria-pressed="${d[0]==dev}">${d[1]}</button>`).join('');
+$('all').innerHTML=G.map(([i,k,t,x])=>{const p=x||P[i],n=t||P[i].n;return `<article class="one"><div class="pic"><div inert></div></div><div><h3>${n}</h3><dl><div><dt>From your workflow</dt><dd>${p.you}</dd></div><div><dt>In the app today</dt><dd>${p.now}</dd></div><div><dt>My proposal</dt><dd>${p.mine}</dd></div></dl><p style="margin-top:14px"><button class="chip" data-open="${i}" data-sub="${k}">Open it above</button></p></div></article>`}).join('');
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+if(d.dev){dev=d.dev;devs();$('devs').querySelector(`[data-dev=${dev}]`).focus();top();all()}
+else if(d.page&&$('main').contains(b)){stop();go(+d.page);$('main').querySelector(`[data-page="${cur}"]`).focus({preventScroll:true})}
+else if(d.room&&$('main').contains(b)){stop();sub=+d.room;top()}
+else if(d.open){stop();go(+d.open,+d.sub);scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+else if(b.id=='next'){stop();go((cur+1)%5)}else if(b.id=='prev'){stop();go((cur+4)%5)}
+else if(b.id=='tour'){if(timer)stop();else{b.textContent='Stop';go(0);timer=setInterval(()=>cur==4?stop():go(cur+1),4500)}}});
+devs();top();all();let lw=innerWidth;addEventListener('resize',()=>{if(innerWidth!=lw){lw=innerWidth;top();all()}});
+}</script>
+</body></html>
