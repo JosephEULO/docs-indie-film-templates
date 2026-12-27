@@ -1,6 +1,6 @@
 // The frame every signed-in screen sits in. On a Mac: a panel each side of the work, the schedule under it, and the pages along the
 // bottom. On anything smaller the panels fold away behind the same toolbar buttons and slide over the work; the pages stay put.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { docks, startOpen } from '../lib/layout';
@@ -18,8 +18,10 @@ export default function Workspace({ title, under, back, left, right, beside = 'l
   const [mine, setMine] = useState({});
   const open = { ...startOpen(layout, height, beside), ...mine[layout] };
   const small = layout === 'compact' || layout === 'wide' || layout === 'short';
-  const now = right?.now;
+  const now = right?.now; const had = useRef(null);
   useEffect(() => { if (now) setMine((m) => ({ ...m, [layout]: { ...m[layout], ...(docks(layout, 'right', beside) ? {} : { left: false, account: false }), right: true } })); }, [now, layout]);   // eslint-disable-line react-hooks/exhaustive-deps
+  // When what was open is gone (deleted, or the screen changed), the panel shuts everywhere it isn't a fixed part of the frame.
+  useEffect(() => { if (had.current && !now) setMine((m) => Object.fromEntries(Object.entries(m).map(([k, v]) => [k, k === 'desk' ? v : { ...v, right: false }]))); had.current = now; }, [now]);
   const flip = (k) => {
     if (k === 'right' && open.right) right?.onClose?.();
     setMine((m) => {
