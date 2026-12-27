@@ -1,14 +1,15 @@
--- Deleting an account (Dec 27, 2026): a person asks inside the app, a Super Admin approves, the data is held for a
--- number of days, then the account is erased. The number is a setting, 60 to start with.
--- Adds two tables and two switches, both off; no existing row is changed. The code is safe without it: with the
--- tables or the switches missing, nobody can ask and nothing is erased.
+-- Deleting an account (Dec 27, 2026): a person asks inside the app, the data is held for a number of days, then the
+-- account is erased. A Super Admin is told and can approve it, and it finishes on its date either way. The number is a
+-- setting, 30 to start with.
+-- Adds two tables and one switch, off; no existing row is changed. The code is safe without it: with the
+-- tables or the switch missing, nobody can ask and nothing is erased.
 create table if not exists account_delete_settings (
   id integer primary key check (id = 1),
-  hold_days integer not null default 60 check (hold_days between 0 and 90),   -- counts for requests made from then on
+  hold_days integer not null default 30 check (hold_days between 0 and 90),   -- counts for requests made from then on
   updated_by text references users (id),
   updated_at text not null default (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
-insert or ignore into account_delete_settings (id, hold_days) values (1, 60);
+insert or ignore into account_delete_settings (id, hold_days) values (1, 30);
 
 create table if not exists account_deletions (
   id text primary key,
@@ -27,5 +28,4 @@ create unique index if not exists account_deletions_open on account_deletions (u
 create index if not exists account_deletions_status on account_deletions (status, finish_by);
 
 insert or ignore into app_modules (id, label, phase, enabled) values
-  ('account_delete', 'Delete my account (a Super Admin approves each one)', 'service', 0),
-  ('account_delete_auto', 'Finish account deletions by themselves when their date comes and nobody has approved them', 'service', 0);
+  ('account_delete', 'Delete my account (held for a number of days, then erased)', 'service', 0);

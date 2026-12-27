@@ -1,13 +1,12 @@
 // Deleting an account. The person asks inside the app and gets a date. Until then everything is held, they can go on
-// signing in, and they can take it back. A Super Admin approves it; on the date the account is erased for good.
-// How long it's held is a setting (60 days to start with), and each request keeps the date it was given.
+// signing in, and they can take it back. Super Admins are told and can approve it; on the date the account is erased for
+// good, approved or not. How long it's held is a setting (30 days to start with), and each request keeps the date it was given.
 //
 // What Apple and Google ask for (their pages, read Dec 27, 2026):
 //   - it starts inside the app, and the web can start it too (Google); no email or phone call to anyone
 //   - a manual step is fine if it takes "a reasonable amount of time"; the person is told how long, and told when it's done
 //   - the account and its data go; switching an account off doesn't count; what the law requires can stay, if we say so
-// Neither page lets the app say no, so there is an approve and no refuse. A request nobody has approved by its date
-// waits, marked late, unless the switch account_delete_auto is on: then it finishes on its date anyway.
+// Neither page lets the app say no, so there is an approve and no refuse, and a missed request can't get stuck.
 // Laws set limits on the wait too (EU: one month, GDPR article 12; California: 45 days), which is why it's a setting.
 //
 // ARCHIVE COPIES: the Collective means to keep an archive copy of every project. What it holds isn't decided, so nothing
@@ -16,10 +15,10 @@
 // The row in `users` stays, emptied ("Deleted account"), because agreements, pay records and other people's
 // productions point at it. Everything that says who the person was goes, except what KEPT lists.
 import { json, readJson, HttpError, nowIso, newId, sha256Hex, randomToken, underLimit, parseJson } from '../lib.js';
-import { requireUser, moduleOn, needModule, logStatement } from '../access.js';
+import { requireUser, needModule, logStatement } from '../access.js';
 import { queueMail, flushOutbox, emailReady, appLink } from '../mail.js';
 
-export const HOLD_DAYS = 60;           // when the setting can't be read
+export const HOLD_DAYS = 30;           // when the setting can't be read
 const STUCK_MS = 10 * 60e3;            // an approval that broke off half way can be started again after this
 export const GONE_NAME = 'Deleted account';
 
@@ -153,9 +152,20 @@ async function tellAdmins(env, id, why, finishBy) {
   const day = finishBy.slice(0, 10);
   for (const a of admins) {
     await queueMail(env, { to: a.email, kind: 'reminder', dedupeKey: `deletion:${id}:${why}:${a.id}`,
-      subject: `Account deletion to approve by ${day}`,
-      body: `Someone asked to delete their account. We told them their data is held until ${day} and erased then. Approve it in Super Admin: ${appLink(env, '/admin')}` });
+      subject: `Account deletion requested: erased on ${day}`,
+      body: `Someone asked to delete their account. We told them their data is held until ${day} and erased then. It finishes then even if nobody approves it. See it in Super Admin: ${appLink(env, '/admin')}` });
   }
+}
+
+/** When one finished with nobody having approved it. */
+async function tellAdminsDone(env, id) {
+  try {
+    if (!(await emailReady(env))) return;
+    for (const a of await all(env, `select id, email from users where role = 'super_admin'`)) {
+      await queueMail(env, { to: a.email, kind: 'reminder', dedupeKey: `deletion:${id}:done:${a.id}`, subject: 'An account was deleted on its date',
+        body: `An account deletion reached its date without an approval, so it finished by itself. See it in Super Admin: ${appLink(env, '/admin')}` });
+    }
+  } catch (e) { console.log(JSON.stringify({ where: 'deletion_mail', error: String(e?.message || e).slice(0, 200) })); }
 }
 
 /** How many wait for an approval, for the count beside Super Admin. 0 before migration 0011 has run. */
@@ -169,15 +179,15 @@ async function listDeletions({ env, actor }) {
   let rows;
   try {
     rows = await all(env, `select d.*, u.name, u.email from account_deletions d join users u on u.id = d.user_id where d.status in ${OPEN} order by d.approved_at is not null, d.finish_by`);
-  } catch { return json({ waiting: [], done: [], auto: false, days: HOLD_DAYS }); }
+  } catch { return json({ waiting: [], done: [], days: HOLD_DAYS }); }
   const waiting = [];
   for (const r of rows) {
     waiting.push({ ...shown(r), name: r.name, email: r.email, late: r.finish_by < nowIso(), daysLeft: Math.ceil((Date.parse(r.finish_by) - Date.now()) / 86400e3),
       studios: await studioPlan(env, r.user_id, parseJson(r.studios, {})) });
   }
   const done = (await all(env, `select id, requested_at, finished_at, approved_at is null as by_itself from account_deletions where status = 'done' order by finished_at desc limit 50`))
-    .map((r) => ({ id: r.id, requestedAt: r.requested_at, finishedAt: r.finished_at, byItself: r.by_itself === 1 }));
-  return json({ waiting, done, auto: await moduleOn(env, 'account_delete_auto'), days: await holdDays(env) });
+    .map((r) => ({ id: r.id, requestedAt: r.requested_at, finishedAt: r.finished_at, withoutApproval: r.by_itself === 1 }));
+  return json({ waiting, done, days: await holdDays(env) });
 }
 
 /** How long data is held. Requests already made keep the date they were given. */
@@ -228,12 +238,15 @@ export async function finishDeletion(env, id) {
       ...eraseStatements(env, user, studios, finishedAt),
       env.DB.prepare(`update account_deletions set status = 'done', finished_at = ?2, studios = '{}' where id = ?1`).bind(id, finishedAt),
       logStatement(env, { actor: approver, action: 'account_deleted', detail: { request: id } }),
+      // What's left to show that a studio existed and went: its id and the request, nothing about anyone.
+      ...studios.filter((s) => s.outcome === 'deleted').map((s) => logStatement(env, { actor: approver, studioId: s.id, action: 'studio_deleted_with_account', detail: { request: id } })),
       ...studios.filter((s) => s.outcome === 'handover').map((s) => logStatement(env, { actor: approver, studioId: s.id, action: 'studio_handed_over', detail: { to: s.to.name } })),
     ]);
   } catch (e) {
     await env.DB.prepare(`update account_deletions set status = case when approved_at is null then 'waiting' else 'approved' end, claimed_at = null where id = ?1`).bind(id).run();
     throw e;
   }
+  if (!claim.approved_at) await tellAdminsDone(env, id);
   await tellNewOwners(env, id, studios);
   await tellPerson(env, user.email, id);
   return { finishedAt, studios };
@@ -339,23 +352,23 @@ function eraseStatements(env, user, studios, at) {
 // --- Daily ---------------------------------------------------------------------------------------------------
 
 /**
- * Daily: erases the approved accounts whose date has come. Reminds Super Admins of ones still waiting for approval from
- * a week before their date; with account_delete_auto on, those are erased on their date as well.
+ * Daily: erases the accounts whose date has come, approved or not, and reminds Super Admins of ones they haven't
+ * approved: once in the last week, once on the last day.
  */
 export async function runDeletions(env) {
   let rows;
   try {
-    rows = await all(env, `select d.id, d.user_id, d.status, d.approved_at, d.finish_by, u.role from account_deletions d join users u on u.id = d.user_id
+    rows = await all(env, `select d.id, d.user_id, d.approved_at, d.finish_by, u.role from account_deletions d join users u on u.id = d.user_id
       where d.status in ${OPEN} and d.finish_by < ?1 order by d.finish_by`, nowIso(7 * 86400e3));
   } catch { return { finished: 0, reminded: 0 }; }
-  const auto = await moduleOn(env, 'account_delete_auto'), now = nowIso();
+  const now = nowIso(), tomorrow = nowIso(86400e3);
   let finished = 0, reminded = 0;
   for (const r of rows) {
     if (finished >= 10) break;   // the rest go tomorrow
     try {
-      if (r.finish_by <= now && (r.approved_at || auto) && !(await lastAdmin(env, { id: r.user_id, role: r.role }))) {
+      if (r.finish_by <= now && !(await lastAdmin(env, { id: r.user_id, role: r.role }))) {
         if (await finishDeletion(env, r.id)) finished++;
-      } else if (!r.approved_at) { await tellAdmins(env, r.id, now.slice(0, 10), r.finish_by); reminded++; }
+      } else if (!r.approved_at) { await tellAdmins(env, r.id, r.finish_by < tomorrow ? 'day' : 'week', r.finish_by); reminded++; }
     } catch (e) { console.log(JSON.stringify({ where: 'deletion_run', error: String(e?.message || e).slice(0, 200) })); }
   }
   await flushOutbox(env, 20);

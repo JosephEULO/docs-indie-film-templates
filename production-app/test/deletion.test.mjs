@@ -14,7 +14,7 @@ const waiting = async () => (await w.call('GET', '/api/admin/deletions', undefin
 const approve = (id, body = {}, tok = S.dana) => w.call('POST', `/api/admin/deletions/${id}/approve`, { confirm: true, ...body }, tok);
 const daily = async () => (await w.mf.getWorker()).scheduled({ cron: '0 14 * * *' });
 const due = (id) => w.db.prepare(`update account_deletions set finish_by = '2026-01-01T00:00:00.000Z' where id = ?1`).bind(id).run();
-/** Approves a request whose 60 days are over, which erases the account there and then. */
+/** Approves a request whose days are over, which erases the account there and then. */
 const approveDue = async (id, body) => { await due(id); const r = await approve(id, body); assert.equal(r.status, 200, JSON.stringify(r.data)); assert.equal(r.data.status, 'done'); return r; };
 const newStudio = async (tok, name) => { const r = await w.call('POST', '/api/studios', { name }, tok); assert.equal(r.status, 200, JSON.stringify(r.data)); return r.data.id; };
 const team = async (studio, tok, email, role) => { const r = await w.call('POST', `/api/studios/${studio}/team`, { email, role }, tok); assert.equal(r.status, 200, JSON.stringify(r.data)); };
@@ -37,14 +37,14 @@ before(async () => {
 });
 after(async () => { await w?.dispose(); });
 
-test('both switches start off, and nothing can be asked for', async () => {
-  assert.deepEqual((await rows(`select id, enabled from app_modules where id like 'account_delete%' order by id`)).map((r) => [r.id, r.enabled]), [['account_delete', 0], ['account_delete_auto', 0]]);
+test('the switch starts off, and nothing can be asked for', async () => {
+  assert.deepEqual((await rows(`select id, enabled from app_modules where id like 'account_delete%' order by id`)).map((r) => [r.id, r.enabled]), [['account_delete', 0]]);
   assert.equal((await w.call('GET', '/api/config')).data.accountDelete, false);
   for (const r of [await mine(S.avaTok), await ask(S.avaTok)]) { assert.equal(r.status, 403); assert.equal(r.data.code, 'module_off'); }
   assert.equal((await one('select count(*) as n from account_deletions')).n, 0);
 });
 
-test('the code is safe on a database without the new table and switches', async () => {
+test('the code is safe on a database without the new tables and switch', async () => {
   const bare = await startWorker('deletion-bare');
   try {
     await bare.db.prepare('drop table account_deletions').run();
@@ -54,7 +54,7 @@ test('the code is safe on a database without the new table and switches', async 
     assert.equal((await bare.call('GET', '/api/me', undefined, dana)).data.user.deletionsWaiting, 0);
     assert.equal((await bare.call('GET', '/api/config')).data.accountDelete, false);
     assert.equal((await bare.call('POST', '/api/me/deletion', { confirm: true }, dana)).status, 403);
-    assert.deepEqual((await bare.call('GET', '/api/admin/deletions', undefined, dana)).data, { waiting: [], done: [], auto: false, days: 60 });
+    assert.deepEqual((await bare.call('GET', '/api/admin/deletions', undefined, dana)).data, { waiting: [], done: [], days: 30 });
     await (await bare.mf.getWorker()).scheduled({ cron: '0 14 * * *' });
   } finally { await bare.dispose(); }
 });
@@ -64,7 +64,7 @@ test('asking: it says what goes and what stays, needs a clear yes, and changes n
   assert.equal((await mine()).status, 401);
   const before = (await mine(S.avaTok)).data;
   assert.equal(before.request, null);
-  assert.equal(before.days, 60);
+  assert.equal(before.days, 30);
   assert.ok(before.erased.length && before.kept.every((k) => k.what && k.why));
   assert.equal(before.collectiveAccount, null, 'a guest has no Collective account');
   assert.equal((await mine(S.joey)).data.collectiveAccount.separate, true);
@@ -72,7 +72,7 @@ test('asking: it says what goes and what stays, needs a clear yes, and changes n
 
   const r = await ask(S.avaTok);
   assert.equal(r.status, 200, JSON.stringify(r.data));
-  assert.equal(Math.round((Date.parse(r.data.request.finishBy) - Date.parse(r.data.request.requestedAt)) / 86400e3), 60);
+  assert.equal(Math.round((Date.parse(r.data.request.finishBy) - Date.parse(r.data.request.requestedAt)) / 86400e3), 30);
   assert.equal((await ask(S.avaTok)).status, 409, 'only one request at a time');
   assert.equal((await w.call('GET', '/api/me', undefined, S.avaTok)).data.user.email, 'ava@example.com', 'still works until it is approved');
   assert.equal((await w.call('GET', `/api/deletion-receipt/${r.data.receipt}`)).data.status, 'waiting');
@@ -93,7 +93,7 @@ test('only a Super Admin sees and approves requests, and there is no way to refu
   }
   const [q] = await waiting();
   assert.equal(q.email, 'ava@example.com');
-  assert.equal(q.daysLeft, 60);
+  assert.equal(q.daysLeft, 30);
   assert.equal(q.late, false);
   assert.equal((await approve(q.id, { confirm: false })).status, 400, 'erasing needs a clear yes');
   for (const verb of ['refuse', 'deny', 'reject', 'decline']) assert.equal((await w.call('POST', `/api/admin/deletions/${q.id}/${verb}`, {}, S.dana)).status, 404);
@@ -116,10 +116,10 @@ test('how long data is held is a setting; requests already made keep their date'
   assert.equal((await set(30, S.joey)).status, 403);
   for (const bad of [-1, 91, 1.5, '30', undefined]) assert.equal((await set(bad)).status, 400, String(bad));
   const first = await ask(S.avaTok);
-  assert.equal((await set(30)).status, 200);
-  assert.equal((await mine(S.priyaTok)).data.days, 30);
+  assert.equal((await set(45)).status, 200);
+  assert.equal((await mine(S.priyaTok)).data.days, 45);
   assert.equal((await mine(S.avaTok)).data.request.finishBy, first.data.request.finishBy);
-  await set(60);
+  await set(30);
 });
 
 test('on its date the account is erased; the signed agreement stays, without phone or sign-in', async () => {
@@ -203,6 +203,12 @@ test('studios: one nobody else uses goes; one with a team goes to the teammate t
 
   assert.equal(await one('select id from studios where id = ?1', alone), null);
   assert.deepEqual(await traces('Secret Project'), []);
+  assert.deepEqual(await traces('Kira Alone'), []);
+  const left = await rows('select action, detail from activity_log where studio_id = ?1', alone);
+  assert.deepEqual(left, [{ action: 'studio_deleted_with_account', detail: JSON.stringify({ request: q.id }) }], 'the log keeps that it went, and nothing else');
+  const log = await one(`select a.detail, u.name from activity_log a join users u on u.id = a.actor_id where a.action = 'account_deleted' order by a.id desc`);
+  assert.deepEqual(JSON.parse(log.detail), { request: q.id });
+  assert.equal(log.name, 'Dana Admin');
   assert.deepEqual(await traces('nj@example.com'), []);
   assert.equal((await one('select owner_id from studios where id = ?1', shared)).owner_id, ed);
   assert.deepEqual((await rows('select user_id, role from studio_members where studio_id = ?1 order by role', shared)).map((m) => [m.user_id, m.role]), [[ed, 'owner'], [pat, 'producer']]);
@@ -241,21 +247,18 @@ test('the only Super Admin can\'t leave the app without one; a second one can go
   assert.equal((await w.call('DELETE', '/api/me/deletion', undefined, S.dana)).status, 200);
 });
 
-test('past its date without an approval it waits, or finishes by itself once that switch is on', async () => {
+test('on its date it finishes by itself when nobody approved it, and never before', async () => {
   const tok = await w.emailSignIn('lou@example.com', 'Lou Late');
   const r = await ask(tok);
-  await due(r.data.request.id);
-  await daily();
-  const [q] = await waiting();
-  assert.equal(q.late, true, 'still waiting');
-  await on('account_delete_auto');
   const soon = await ask(await w.emailSignIn('newer@example.com', 'New Er'));
+  await due(r.data.request.id);
   await daily();
   assert.equal((await w.call('GET', `/api/deletion-receipt/${r.data.receipt}`)).data.status, 'done');
   assert.equal((await w.call('GET', `/api/deletion-receipt/${soon.data.receipt}`)).data.status, 'waiting', 'not before its date');
   assert.deepEqual(await traces('lou@example.com'), []);
-  assert.equal((await w.call('GET', '/api/admin/deletions', undefined, S.dana)).data.done[0].byItself, true);
-  await on('account_delete_auto', false);
+  assert.equal((await w.call('GET', '/api/admin/deletions', undefined, S.dana)).data.done[0].withoutApproval, true);
+  const log = await one(`select actor_id, detail from activity_log where action = 'account_deleted' order by id desc`);
+  assert.deepEqual([log.actor_id, JSON.parse(log.detail)], [null, { request: r.data.request.id }]);
 });
 
 test('a failure half way leaves the account whole and the request waiting', async () => {
@@ -285,10 +288,21 @@ test('with email on: Super Admins hear about it, the person gets a last email, a
     const dana = await m.community('tok-admin-dana-0000000000000');
     const tok = await m.emailSignIn('mo@example.com', 'Mo Mail');
     const r = await m.call('POST', '/api/me/deletion', { confirm: true }, tok);
-    assert.ok(sent.some(([to, s]) => to === 'dana@example.com' && s.startsWith('Account deletion to approve by')));
+    assert.ok(sent.some(([to, s]) => to === 'dana@example.com' && s.startsWith('Account deletion requested: erased on')));
     await m.db.prepare(`update account_deletions set finish_by = '2026-01-01T00:00:00.000Z'`).run();
     assert.equal((await m.call('POST', `/api/admin/deletions/${r.data.request.id}/approve`, { confirm: true }, dana)).status, 200);
     assert.deepEqual(sent.at(-1), ['mo@example.com', 'Your account is deleted']);
     assert.equal((await m.db.prepare(`select count(*) as n from outbox where to_email = 'mo@example.com'`).first()).n, 0);
+    // One nobody approved: a reminder in the last week and on the last day, then a note that it finished.
+    const z = await m.call('POST', '/api/me/deletion', { confirm: true }, await m.emailSignIn('zed@example.com', 'Zed Quiet'));
+    const at = (days) => m.db.prepare('update account_deletions set finish_by = ?2 where id = ?1').bind(z.data.request.id, new Date(Date.now() + days * 86400e3).toISOString()).run();
+    const run = async () => { sent.length = 0; await (await m.mf.getWorker()).scheduled({ cron: '0 14 * * *' }); return sent.map(([to]) => to); };
+    await at(20); assert.deepEqual(await run(), []);
+    await at(5); assert.deepEqual(await run(), ['dana@example.com']);
+    await at(4); assert.deepEqual(await run(), []);
+    await at(0.5); assert.deepEqual(await run(), ['dana@example.com']);
+    await at(-0.1); await run();
+    assert.ok(sent.some(([to, s]) => to === 'dana@example.com' && s === 'An account was deleted on its date'));
+    assert.ok(sent.some(([to, s]) => to === 'zed@example.com' && s === 'Your account is deleted'));
   } finally { await m.dispose(); }
 });
