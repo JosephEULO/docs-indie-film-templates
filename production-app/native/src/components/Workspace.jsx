@@ -98,7 +98,7 @@ const s = StyleSheet.create({
   tools: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 },
   tool: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, minWidth: 40, justifyContent: 'center', paddingHorizontal: 9, borderRadius: 5 },
   toolText: { fontFamily: f.mid, fontSize: 13, color: c.muted },
-  names: { flexShrink: 1, maxWidth: '46%', flexDirection: 'row', alignItems: 'baseline', gap: 10, paddingHorizontal: 6 },
+  names: { paddingHorizontal: 10, flexShrink: 1, maxWidth: '46%', flexDirection: 'row', alignItems: 'baseline', gap: 10, paddingHorizontal: 6 },
   title: { fontFamily: f.display, fontSize: 18, color: c.fg, flexShrink: 1 },
   under: { fontFamily: f.body, fontSize: 12.5, color: c.muted, flexShrink: 1 },
   me: { height: 44, width: 44, alignItems: 'center', justifyContent: 'center' },
