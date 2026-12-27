@@ -49,7 +49,7 @@ export default function Studio() {
   const team = <Team studioId={id} data={st.data} onChanged={() => { st.reload(); list.reload(); }} />;
   const right = chooses
     ? { label: 'Inspector', body: <View style={{ gap: 16 }}><Choice label="Show" value={tab} onChange={setTab} options={[['project', 'Project'], ['team', 'Team']]} />{tab === 'team' ? team : <ProjectFacts project={full ?? pick} people={pick?.people} role={said} openable />}</View> }
-    : { label: 'Team', body: team };
+    : { label: 'Team', icon: 'team', body: team };
 
   return (
     <Workspace title={studio.name} under={`Owner: ${studio.ownerName}`} left={left} right={right}
@@ -59,7 +59,7 @@ export default function Studio() {
         {asAdmin && <T kind="small">You're viewing this studio as Super Admin. What you change here is logged.</T>}
         <View style={s.head}><T kind="title" accessibilityRole="header" style={{ flexShrink: 1 }}>{many}</T>{canEdit && <OnTheWeb to={`/studio/${id}/new`} small main={!chooses}>Set up a new project</OnTheWeb>}</View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -7 }}>
-          {projects.map((x) => <View key={x.id} style={{ width: `${100 / cols}%`, padding: 7 }}><Card p={x} on={chooses && x.id === pick?.id} press={() => (chooses && x.id !== pick?.id ? (choose(x.id), setTab('project')) : router.push(`/project/${x.id}`))} hint={chooses && x.id !== pick?.id ? 'Shows its details' : 'Opens the project'} /></View>)}
+          {projects.map((x) => <View key={x.id} style={{ width: `${100 / cols}%`, padding: 7 }}><Card p={x} narrow={cols === 2 && width < 700} on={chooses && x.id === pick?.id} press={() => (chooses && x.id !== pick?.id ? (choose(x.id), setTab('project')) : router.push(`/project/${x.id}`))} hint={chooses && x.id !== pick?.id ? 'Shows its details' : 'Opens the project'} /></View>)}
         </View>
       </ScrollView>
     </Workspace>
@@ -67,13 +67,13 @@ export default function Studio() {
 }
 
 /** A title card for the film, tinted by the phase it's in, with how far along it is underneath. */
-function Card({ p, on, press, hint }) {
+function Card({ p, on, press, hint, narrow }) {
   const at = PHASES.indexOf(p.status);
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${p.title}, ${p.type}, ${p.status}`} accessibilityHint={hint} accessibilityState={{ selected: on }} onPress={press} style={({ hovered }) => [s.card, { borderColor: on ? c.gold : hovered ? c.faint : c.line }]}>
       <View style={[s.plate, { backgroundColor: TINT[p.status] ?? c.raised }]}><Text numberOfLines={2} style={s.film}>{p.title}</Text></View>
       <View style={{ flexDirection: 'row', gap: 2 }}>{PHASES.map((x, i) => <View key={x} style={{ flex: 1, height: 4, backgroundColor: i <= at ? c.gold : c.line }} />)}</View>
-      <View style={s.foot}><T kind="small" numberOfLines={1} color={c.fg} style={{ flexShrink: 1 }}>{p.type}, {p.status.toLowerCase()}</T><T kind="small" numberOfLines={1}>{p.people ? `${p.people} ${p.people === 1 ? 'person' : 'people'}` : 'No one yet'}</T></View>
+      <View style={[s.foot, narrow && { flexDirection: 'column', gap: 0 }]}><T kind="small" numberOfLines={1} color={c.fg} style={{ flexShrink: 1 }}>{p.type}, {p.status.toLowerCase()}</T><T kind="small" numberOfLines={1}>{p.people ? `${p.people} ${p.people === 1 ? 'person' : 'people'}` : 'No one yet'}</T></View>
     </Pressable>
   );
 }

@@ -50,7 +50,7 @@ export default function Workspace({ title, under, back, left, right, schedule, b
         </View>
         <View style={s.names}><Text numberOfLines={1} style={s.title}>{title}</Text>{under && !small && <Text numberOfLines={1} style={s.under}>{under}</Text>}</View>
         <View style={[s.tools, { justifyContent: 'flex-end' }]}>
-          {right && tool('right', 'right', right.label)}
+          {right && tool('right', right.icon ?? 'right', right.label)}
           <Pressable accessibilityRole="button" accessibilityLabel={`${me?.name}, your account`} accessibilityState={{ expanded: Boolean(open.account) }} onPress={() => flip('account')} style={s.me}><Avatar name={me?.name} size={28} /></Pressable>
         </View>
       </View>

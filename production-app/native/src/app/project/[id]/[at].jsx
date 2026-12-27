@@ -28,7 +28,7 @@ function Overview({ x }) {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -5 }}>
         {rooms.map((r) => (
           <View key={r} style={{ width: `${100 / cols}%`, padding: 5 }}>
-            <Link href={to(r)} asChild><Pressable style={s.tile}><T kind="h2">{labelOf(r)}</T><T kind="small">{ABOUT[r]}</T></Pressable></Link>
+            <Link href={to(r)} asChild><Pressable style={StyleSheet.flatten([s.tile, cols === 2 && { minHeight: 92 }])}><T kind="h2">{labelOf(r)}</T><T kind="small">{ABOUT[r]}</T></Pressable></Link>
           </View>
         ))}
       </View>
@@ -72,6 +72,6 @@ function Modules({ x }) {
   );
 }
 const s = StyleSheet.create({
-  tile: { backgroundColor: c.head, borderWidth: 1, borderColor: c.line, borderRadius: 6, padding: 16, gap: 4, minHeight: 92 },
+  tile: { flex: 1, backgroundColor: c.head, borderWidth: 1, borderColor: c.line, borderRadius: 6, padding: 16, gap: 4 },
   sw: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.soft },
 });

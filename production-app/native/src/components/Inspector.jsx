@@ -10,6 +10,8 @@ import { c } from '../theme';
 import { Icon } from './icons';
 import { Avatar, Btn, Choice, ErrorNote, Fact, Field, T } from './ui';
 
+const cap = (w) => (w ? w[0].toUpperCase() + w.slice(1) : '');
+
 export function ProjectFacts({ project, people, role, openable }) {
   const router = useRouter();
   if (!project) return <T kind="small">Choose a project to see its details here.</T>;
@@ -23,7 +25,7 @@ export function ProjectFacts({ project, people, role, openable }) {
         <Fact k="Picture lock" v={day(d.lock)} />
         {people !== undefined && <Fact k="Cast and crew" v={String(people)} />}
         {project.settings && <Fact k="Signing" v={project.settings.signing === 'docusign' ? 'DocuSign' : 'In the app'} />}
-        <Fact k="Your role" v={role && role[0].toUpperCase() + role.slice(1)} />
+        <Fact k="Your role" v={cap(role)} />
       </View>
       {openable && <Btn main style={{ marginTop: 14 }} onPress={() => router.push(`/project/${project.id}`)}>Open project</Btn>}
     </View>
@@ -44,7 +46,7 @@ export function Team({ studioId, data, onChanged }) {
   );
   return (
     <View>
-      {team.map((t) => row(t.user_id, t.name, [t.title && t.title.toLowerCase() !== t.role ? t.title : null, t.role].filter(Boolean).join(', '), canRemove && t.role !== 'owner' && t.user_id !== me.id ? () => del(`/api/studios/${studioId}/team/${t.user_id}`) : null, `Remove ${t.name}`))}
+      {team.map((t) => row(t.user_id, t.name, t.title && t.title.toLowerCase() !== t.role ? `${t.title}, ${t.role}` : cap(t.role), canRemove && t.role !== 'owner' && t.user_id !== me.id ? () => del(`/api/studios/${studioId}/team/${t.user_id}`) : null, `Remove ${t.name}`))}
       {invites.map((i) => row(i.email, i.email, `Invited as ${i.role}`, canManage ? () => del(`/api/studios/${studioId}/invites?email=${encodeURIComponent(i.email)}`) : null, `Cancel invite for ${i.email}`))}
       {canManage && (
         <View style={s.add}>

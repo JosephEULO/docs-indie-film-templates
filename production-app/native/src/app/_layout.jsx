@@ -1,4 +1,4 @@
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts } from 'expo-font';
@@ -9,6 +9,9 @@ import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
 import { SessionProvider, useSession } from '../lib/session';
 import { Btn, ErrorNote, Loading, T } from '../components/ui';
 import { c } from '../theme';
+
+// On the web, scrollbars and form controls follow the page's dark colours, and the strip beside a closed iPhone Duo matches too.
+if (Platform.OS === 'web') { const r = document.documentElement.style; r.colorScheme = 'dark'; r.scrollbarColor = `${c.line} transparent`; r.scrollbarWidth = 'thin'; r.backgroundColor = c.desk; document.body.style.backgroundColor = c.desk; }
 
 export default function Root() {
   const [ready, failed] = useFonts({ ArchivoNarrow_700Bold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold });

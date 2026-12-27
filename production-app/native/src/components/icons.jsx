@@ -10,6 +10,7 @@ const SHAPES = {
   left: [<Rect key="a" x="3.5" y="5" width="17" height="14" rx="1.5" />, <Path key="b" d="M9 5v14M5.6 8.5h1.4M5.6 11.5h1.4" />],
   right: [<Rect key="a" x="3.5" y="5" width="17" height="14" rx="1.5" />, <Path key="b" d="M15 5v14M17 8.5h1.4M17 11.5h1.4" />],
   schedule: [<Path key="a" d="M3.5 7h8v3.5h-8zM8 13.5h12.5V17H8z" />, <Path key="b" d="M14.5 4v16" />],
+  team: [<Circle key="a" cx="9" cy="8.5" r="3" />, <Path key="b" d="M3.5 19c0-3.4 2.3-5.5 5.5-5.5s5.5 2.1 5.5 5.5M15.5 5.8a3 3 0 0 1 0 5.4M17 14c2.2.6 3.5 2.4 3.5 5" />],
   back: [<Path key="a" d="M14.5 5.5 8 12l6.5 6.5" />],
   close: [<Path key="a" d="m6 6 12 12M18 6 6 18" />],
   home: [<Path key="a" d="M4 11.5 12 4.5l8 7M6.5 10v9.5h11V10" />],
