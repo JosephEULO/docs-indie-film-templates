@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { del, patch, post } from '../lib/api';
-import { agreementState, canFill, fromTemplate, itemDraft, jobOf, LEVELS, waitingFor } from '../lib/cot';
+import { agreementState, canFill, fromTemplate, itemDraft, jobOf, LEVELS, ranked, waitingFor } from '../lib/cot';
 import { useAction } from '../lib/hooks';
 import { useKept } from '../lib/project';
 import { day } from '../lib/schedule';
@@ -30,7 +30,7 @@ function Person({ x, d, p }) {
     <View style={{ gap: 16 }}>
       <View style={{ gap: 4 }}><T kind="small">{jobOf(p)}</T><Tag tone={tone}>{word}</Tag>{wait ? <T>{wait}</T> : null}</View>
       <View>
-        {p.issues.map((i) => <Issue key={i.key} i={i} fill={isProducer && canFill(p, i)} may={isProducer} busy={a.busy} onFill={() => act('fix', { fields: { [i.fix.field]: true } })} onCheck={(reason) => act('override', { key: i.key, reason })} onUndo={() => act('override', { key: i.key, remove: true })} />)}
+        {ranked(p).map((i) => <Issue key={i.key} i={i} fill={isProducer && canFill(p, i)} may={isProducer} busy={a.busy} onFill={() => act('fix', { fields: { [i.fix.field]: true } })} onCheck={(reason) => act('override', { key: i.key, reason })} onUndo={() => act('override', { key: i.key, remove: true })} />)}
         {!p.issues.length && <T color={c.ok}>Nothing to fix.</T>}
         <ErrorNote error={a.error} />
       </View>

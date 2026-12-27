@@ -14,9 +14,12 @@ export function agreementState(p) {
 export function rightState(i, statuses) { return { clear: [statuses[i.status], 'ok'], open: [statuses[i.status], 'warn'], expired: ['Expired', 'bad'], no_copy: ['No copy linked', 'warn'] }[i.state]; }
 export const nameOf = (p) => p.legalName || p.name;
 export const jobOf = (p) => [p.role || (p.kind === 'actor' ? 'Cast' : 'Crew'), p.isMinor && 'under 18'].filter(Boolean).join(', ');
-export const waitingFor = (p) => (p.stage === 'signing' && p.waitingOn.length ? `Waiting for ${list(p.waitingOn.map((w) => (w === 'person' ? 'their signature' : w === 'guardian' ? `their guardian${p.guardianName ? `, ${p.guardianName},` : ''} to sign` : 'a producer to countersign')))}.` : '');
+export const waitingFor = (p) => (p.status === 'Memo sent' ? 'Waiting for them to agree to the memo.' : p.status === 'Memo agreed' ? 'Waiting for their signature.' : p.stage === 'signing' && p.waitingOn.length ? `Waiting for ${list(p.waitingOn.map((w) => (w === 'person' ? 'their signature' : w === 'guardian' ? `their guardian${p.guardianName ? `, ${p.guardianName},` : ''} to sign` : 'a producer to countersign')))}.` : '');
 /** What still needs a person's eye. Notes aren't gaps, and what's been marked as checked is settled. */
-export const openIssues = (p) => p.issues.filter((i) => !i.overridden && i.level !== 'info');
+const RANK = { blocker: 0, warning: 1, info: 2 };
+/** The worst first, and what's settled last. */
+export const ranked = (p) => [...p.issues].sort((a, b) => (a.overridden ? 3 : RANK[a.level]) - (b.overridden ? 3 : RANK[b.level]));
+export const openIssues = (p) => ranked(p).filter((i) => !i.overridden && i.level !== 'info');
 export function leadLine(p) { const o = openIssues(p); return o.length ? `${o[0].text}${o.length > 1 ? ` And ${o.length - 1} more.` : ''}` : waitingFor(p) || (p.state === 'clear' ? 'Every signature is on file.' : 'Nothing to fix.'); }
 /** One suggestion can be filled in while the memo isn't signed yet. */
 export const canFill = (p, i) => Boolean(i.fix && !i.overridden && p.stage === 'not_signed');

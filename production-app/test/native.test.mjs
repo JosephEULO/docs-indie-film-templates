@@ -182,7 +182,7 @@ const DEAL = { compensation: ['credit'], productionCompany: 'Lantern', producerN
 test('Chain of Title says where each agreement stands, and offers a fix only while the memo can still change', () => {
   assert.deepEqual(cot.agreementState(crewCheck(DEAL)), ['Memo ready to send', 'info']); assert.deepEqual(cot.agreementState(crewCheck(DEAL, { status: 'Memo sent' })), ['Memo sent', 'info']);
   const gap = crewCheck({ ...DEAL, arbitrationRules: '', scopeOfWork: '' }); assert.deepEqual(cot.agreementState(gap), ['Memo has gaps', 'warn']); assert.match(cot.leadLine(gap), /scope of work.* And 1 more\.$/);
-  const fix = gap.issues.find((i) => i.fix); assert.equal(cot.canFill(gap, fix), true); assert.equal(cot.canFill({ ...gap, stage: 'signed' }, fix), false);
+  assert.equal(cot.ranked(gap)[0].level, 'blocker'); const fix = gap.issues.find((i) => i.fix); assert.equal(cot.canFill(gap, fix), true); assert.equal(cot.canFill({ ...gap, stage: 'signed' }, fix), false);
   const settled = crewCheck({ ...DEAL, scopeOfWork: '' }, { overrides: [{ check_key: 'missing:scopeOfWork', reason: 'On the call sheet', by_name: 'Sam', at: '' }] }); assert.equal(cot.openIssues(settled).length, 0);
   const minor = { stage: 'signing', waitingOn: ['guardian', 'producer'], guardianName: 'Sun Park' }; assert.equal(cot.waitingFor(minor), 'Waiting for their guardian, Sun Park, to sign and a producer to countersign.'); assert.equal(cot.waitingFor({ ...minor, stage: 'signed' }), '');
 });

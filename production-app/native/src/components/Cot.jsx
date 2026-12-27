@@ -35,7 +35,7 @@ export default function Cot({ x }) {
       <View style={{ gap: 10 }}>
         <T kind="title" accessibilityRole="header">Chain of Title</T>
         <View style={{ gap: 4 }}><Tag tone={summary.readyForDelivery ? 'ok' : 'warn'}>{summary.readyForDelivery ? 'Ready for delivery' : 'Not ready for delivery yet'}</Tag><T>{readiness(summary)}</T></View>
-        <View style={{ gap: 6, maxWidth: 560 }}><Pieces label="Agreements" done={summary.clear} tones={d.people.map((p) => agreementState(p)[1])} /><Pieces label="Rights" done={summary.items - summary.openItems} tones={d.items.map((i) => rightState(i, d.statuses)[1])} /></View>
+        <View style={{ gap: 6, maxWidth: 560 }}><Pieces label="Agreements" done={summary.clear} tones={d.people.map((p) => agreementState(p)[1])} /><Pieces label="Rights" done={summary.items - summary.openItems} tones={Object.keys(d.categories).flatMap((k) => d.items.filter((i) => i.category === k)).map((i) => rightState(i, d.statuses)[1])} /></View>
       </View>
       <View style={{ alignSelf: 'flex-start', maxWidth: '100%' }}><Choice wrap label="Part of Chain of Title" options={VIEWS} value={view} onChange={go} /></View>
       <ErrorNote error={work.error} />
