@@ -3,6 +3,7 @@
 import sample from './sample-data.json';
 import { looksLikeNumber } from '../web/src/lib/bizSetup.js';
 import { mergeRoles, splitRoles } from '../web/src/lib/studioList.js';
+import { makePlans } from './plan.js';
 import { makePeople } from './people.js';
 import { makeCalls } from './calls.js';
 import { makeCot } from './cot.js';
@@ -30,12 +31,12 @@ const GUIDE = [
 const guide = { on: true, connected: true, sample: true };
 const story = {
   list() { const all = [...items.values()].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)); const of = (k) => all.filter((i) => i.kind === k && !i.away); return { ...rec[`/api/studios/${studio}/story`], guide, napkins: of('napkin'), scripts: of('script'), away: all.filter((i) => i.away) }; },
-  one(id) { return { ...rec[Object.keys(rec).find((k) => k.startsWith('/api/story/'))], guide, item: items.get(id) }; },
+  one(id) { return { ...rec[Object.keys(rec).find((k) => k.startsWith('/api/story/'))], guide, planOn: Boolean(plans), item: items.get(id) }; },
   add(b) { const now = new Date().toISOString(); const id = `new-${items.size + 1}`; const script = b.kind === 'script';
     items.set(id, { id, studioId: studio, kind: script ? 'script' : 'napkin', title: script ? b.filename.replace(/\.[a-z0-9]+$/i, '') : '', body: '', filename: b.filename || '', format: b.format || '', pageCount: b.pageCount || null, sceneCount: b.scenes?.length || 0, scenes: b.scenes || [], warnings: b.warnings || [], version: 1, project: null, createdAt: now, updatedAt: now, updatedByName: 'Sam Rivera', away: false }); return id; },
   project(i, b) { const id = `made-${i.id}`; const title = b.title?.trim() || i.title || 'Untitled idea';
     for (const k of Object.keys(rec)) if (k.startsWith(`/api/projects/${other}`)) rec[k.replace(other, id)] = copy(rec[k]);
-    Object.assign(rec[`/api/projects/${id}`].project, { id, title, type: b.type || 'Other', status: 'Development', dates: {} });
+    Object.assign(rec[`/api/projects/${id}`].project, { id, title, type: b.type || plans?.type(i.id) || 'Other', status: 'Development', dates: {} });
     rec[`/api/studios/${studio}`].projects.push({ id, title, type: b.type || 'Other', status: 'Development', phases: [0, 1, 2, 3, 4], people: 0 });
     if (i.kind === 'script') rec[`/api/projects/${id}/script`] = { script: { filename: i.filename, scene_count: i.sceneCount, page_count: i.pageCount, warnings: i.warnings }, scenes: i.scenes.map((s, n) => ({ ...s, id: `${id}-${n}`, items: s.characters.map((label, c) => ({ id: `${n}-${c}`, category: 'cast', label })) })) };
     i.project = { id, title }; return { id, scenes: i.sceneCount }; },
@@ -90,6 +91,7 @@ const scenes = window.IFC_NATIVE ? makeScenes({ rec, ok, copy }) : null;
 const calls = window.IFC_NATIVE ? makeCalls({ rec, ok, copy, people: people.on }) : null;
 const cot = window.IFC_NATIVE ? makeCot({ rec, project, ok, copy, people }) : null;
 const money = window.IFC_NATIVE ? makeMoney({ rec, project, other, ok, copy, people }) : null;
+const plans = window.IFC_NATIVE ? makePlans({ rec, items, studio, ok, copy }) : null;
 const scripts = window.IFC_NATIVE ? makeScripts({ rec, ok, copy }) : null;
 const realFetch = window.fetch?.bind(window);
 window.fetch = async (input, opts = {}) => {
@@ -103,7 +105,7 @@ window.fetch = async (input, opts = {}) => {
   if (!calls) path = path.replace(/^\/api\/c\/[^/]+/, '/api/c/sample');
   path = path.replace(/^\/api\/guardian\/[^/]+/, '/api/guardian/sample');
   const body = opts.body ? JSON.parse(opts.body) : {};
-  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') && !path.startsWith('/api/c/') ? null : scripts?.(method, path, body) ?? money?.(method, path, body) ?? calls?.(method, path, body) ?? people?.(method, path, body) ?? scenes?.(method, path, body) ?? cot?.(method, path, body); if (held) return held;
+  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') && !path.startsWith('/api/c/') ? null : plans?.on(method, path, body) ?? scripts?.(method, path, body) ?? money?.(method, path, body) ?? calls?.(method, path, body) ?? people?.(method, path, body) ?? scenes?.(method, path, body) ?? cot?.(method, path, body); if (held) return held;
   if (method === 'GET') {
     if (path === '/api/me' && !localStorage.getItem('ifc_prod_token')) return ok({ user: null });
     if (path === `/api/studios/${studio}/story`) return ok(story.list());

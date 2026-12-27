@@ -10,7 +10,7 @@ const MAX_BODY = 40_000;
 const MAX_SCENES_BYTES = 1_500_000;   // a D1 row tops out near 2 MB
 const UNTITLED = 'Untitled idea';
 const act = (asAdmin, action) => (asAdmin ? `admin_${action}` : action);
-const canEdit = (ctx) => ctx.asAdmin || ROLE_RANK[ctx.role] >= ROLE_RANK.editor;
+export const canEdit = (ctx) => ctx.asAdmin || ROLE_RANK[ctx.role] >= ROLE_RANK.editor;
 
 /** The writer's own words: line breaks stay, only unprintable characters go. */
 function cleanBody(v) {
@@ -40,7 +40,7 @@ async function guideState(env, projectId = null) {
   return { on: await moduleOn(env, 'story_guide', projectId), connected: false };
 }
 
-async function itemCtx(env, actor, itemId, need = 'viewer') {
+export async function itemCtx(env, actor, itemId, need = 'viewer') {
   requireUser(actor);
   const item = await env.DB.prepare(`select ${FIELDS}, i.scenes, i.warnings ${FROM} where i.id = ?1`).bind(itemId).first();
   if (!item) throw new HttpError(404, 'not_found', 'That idea does not exist.');
@@ -85,7 +85,7 @@ async function getItem({ env, actor, params }) {
   const ctx = await itemCtx(env, actor, params.itemId);
   return json({
     item: { ...view(ctx.item), warnings: parseJson(ctx.item.warnings, []), scenes: parseJson(ctx.item.scenes, []) }, studio: { id: ctx.studio.id, name: ctx.studio.name },
-    canEdit: canEdit(ctx), pagesOn: await moduleOn(env, 'pages'), listOn: await moduleOn(env, 'studio_list'), guide: await guideState(env),
+    canEdit: canEdit(ctx), pagesOn: await moduleOn(env, 'pages'), listOn: await moduleOn(env, 'studio_list'), planOn: await moduleOn(env, 'story_plan', ctx.item.project_id), guide: await guideState(env),
   });
 }
 
@@ -119,6 +119,11 @@ async function updateItem({ env, request, actor, params }) {
   return json({ ok: true, version: (Number.isInteger(base) ? base : item.version) + 1 });
 }
 
+/** The type picked with the logline, used when nobody picks another one on the way to a project. */
+async function plannedType(env, itemId) {
+  return (await moduleOn(env, 'story_plan')) ? (await env.DB.prepare('select type from story_plans where item_id = ?1').bind(itemId).first())?.type || undefined : undefined;
+}
+
 /** Turns an idea or an imported script into a project. Allowed at any time, with nothing required. */
 async function toProject({ env, request, actor, params }) {
   await needModule(env, 'story_dept');
@@ -126,7 +131,7 @@ async function toProject({ env, request, actor, params }) {
   if (item.project_id) return json({ error: 'This is already a project.', code: 'already_project', id: item.project_id }, 409);
   const b = await readJson(request);
   const title = cleanText(b.title, 120) || item.title || UNTITLED;
-  const { id, stmts } = newProject(env, { studio, actor, asAdmin, title, b: { type: b.type } });
+  const { id, stmts } = newProject(env, { studio, actor, asAdmin, title, b: { type: b.type || await plannedType(env, item.id) } });
   const done = await env.DB.batch([...stmts,
     env.DB.prepare('update story_items set project_id = ?2, title = ?3, version = version + 1, updated_at = ?4 where id = ?1 and project_id is null').bind(item.id, id, item.title || (title === UNTITLED ? '' : title), nowIso()),
     logStatement(env, { actor, studioId: studio.id, projectId: id, action: act(asAdmin, 'story_became_project'), detail: { item: item.id, title } }),

@@ -19,6 +19,7 @@ const SHAPES = {
   clock: [<Circle key="a" cx="12" cy="12" r="8.5" />, <Path key="b" d="M12 7v5.2l3.4 2" />],
   back: [<Path key="a" d="M14.5 5.5 8 12l6.5 6.5" />],
   close: [<Path key="a" d="m6 6 12 12M18 6 6 18" />],
+  plus: [<Path key="a" d="M12 5v14M5 12h14" />],
   done: [<Path key="a" d="m5 12.5 4.5 4.5L19 7" />],
   undo: [<Path key="a" d="M8 5 4 9l4 4" />, <Path key="b" d="M4.5 9H14a5.5 5.5 0 0 1 0 11H9" />],
   redo: [<Path key="a" d="m16 5 4 4-4 4" />, <Path key="b" d="M19.5 9H10a5.5 5.5 0 0 0 0 11h5" />],
