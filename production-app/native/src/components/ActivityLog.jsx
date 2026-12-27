@@ -22,7 +22,7 @@ export default function ActivityLog({ d, q }) {
   const names = Object.fromEntries(d.modules.map((m) => [m.id, m.label])); const newest = r.data?.newest; const [seen, setSeen] = useState(0);
   useEffect(() => { if (newest && newest !== seen) { setSeen(newest); put('/api/admin/log/seen', { upTo: newest }).then(again, () => {}); } }, [newest, seen, again]);
   const set = (k, v) => { const n = { ...q, [k]: v }; router.setParams({ studio: n.studio || undefined, person: n.person || undefined, kind: n.kind || undefined }); };
-  const extra = older.key === want ? older : null; const rows = [...(r.data?.rows ?? []), ...(extra?.rows ?? [])]; const more = extra ? extra.more : r.data?.more; const news = r.data?.news ?? []; const wide = room >= 600; const half = { marginTop: 0, width: wide ? Math.min(220, Math.floor((room - 20) / 3)) : '48.5%' };
+  const extra = older.key === want ? older : null; const rows = [...(r.data?.rows ?? []), ...(extra?.rows ?? [])]; const more = extra ? extra.more : r.data?.more; const news = r.data?.news ?? []; const wide = room >= 600; const half = { marginTop: 0, width: wide ? Math.min(220, Math.floor((room - 20) / 3)) : room ? Math.floor((room - 10) / 2) : '48%' };
   const next = () => a.run(async () => { const o = await get(`/api/admin/log?${want ? `${want}&` : ''}before=${rows.at(-1).id}`); setOlder({ key: want, rows: [...(extra?.rows ?? []), ...o.rows], more: o.more }); });
   return (
     <View key="log" onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ gap: 18 }}>
