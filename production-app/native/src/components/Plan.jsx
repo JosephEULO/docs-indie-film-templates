@@ -33,7 +33,7 @@ export function ProjectPlan({ x }) {
   return (
     <View style={{ padding: 24, gap: 12, maxWidth: 560 }}>
       {!r.data ? (r.error ? <><ErrorNote error={r.error} /><Btn onPress={r.reload}>Try again</Btn></> : <Loading />) : (
-        <><T kind="title" accessibilityRole="header">Logline and beats</T><T>This project didn't start from an idea here, so there's nothing to build on yet. Start its story and it gets a card in your studio's Story Department too.</T>
+        <><T kind="title" accessibilityRole="header">Logline, premise and beats</T><T>This project didn't start from an idea here, so there's nothing to build on yet. Start its story and it gets a card in your studio's Story Department too.</T>
           {r.data.canEdit && <Btn main disabled={a.busy} onPress={() => a.run(async () => setId((await post(`/api/projects/${x.project.id}/plan`)).item.id))}>Start this story</Btn>}<ErrorNote error={a.error} /></>
       )}
     </View>
@@ -51,8 +51,12 @@ export default function Plan({ p, quote, onIdea, end }) {
   if (!p.now) return p.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={p.error} /><Btn onPress={p.d.reload}>Try again</Btn></View> : <Loading />;
   const { now, all } = p; const { item, canEdit, canType } = all; const { change } = p.d; const script = item.kind === 'script';
   const pad = layout === 'compact' ? 14 : layout === 'short' ? 18 : 24; const steps = stepsOf(now, script ? 'x' : item.body); const { clash } = p.ui; const { beats } = now;
-  const spot = (id) => ({ onLayout: (e) => { spots.current[id] = e.nativeEvent.layout.y; } });
-  const goTo = (id) => (id === 'idea' ? onIdea() : scroll.current?.scrollTo({ y: Math.max(0, (spots.current[id] ?? 0) - 8), animated: true }));
+  const spot = (id) => ({ collapsable: false, ref: (el) => { spots.current[id] = el; } });
+  // Measured when a step is pressed, because everything above moves as they write. The beats start where the part before them ends.
+  const goTo = (id) => {
+    if (id === 'idea') return onIdea(); const el = spots.current[id === 'beats' ? 'upTo' : id]; const inside = scroll.current?.getInnerViewRef?.();
+    if (el && inside) el.measureLayout(inside, (_x, y, _w, h) => scroll.current?.scrollTo({ y: Math.max(0, id === 'beats' ? y + h : y - 14), animated: true }), () => {});
+  };
   const setBeat = (id, b) => change((s) => ({ beats: s.beats.map((y) => (y.id === id ? { ...y, ...b } : y)) }));
   const add = (after, text = '') => { const b = newBeat('', text); if (!text) setFresh(b.id); change((s) => ({ beats: after ? putAfter(s.beats, after, b) : [...s.beats, b] })); };
   const drop = (b, n) => { setGone(b.text.trim() ? { b, n, after: beats[n - 1]?.id, before: beats[n + 1]?.id } : null); change((s) => ({ beats: s.beats.filter((y) => y.id !== b.id) })); };
@@ -75,7 +79,7 @@ export default function Plan({ p, quote, onIdea, end }) {
         {quote && <Quote item={item} onIdea={onIdea} />}
       </View>
 
-      <View style={[wrap, { gap: 34, paddingTop: 26, paddingBottom: 24 }]}>
+      <View {...spot('upTo')} style={[wrap, { gap: 34, paddingTop: 26, paddingBottom: 24 }]}>
         <View {...spot('genre')} style={s.part}>
           <Head title="What kind of story is it?" say="Pick up to three, or leave it open until you know." />
           <Genres value={now.genres} canEdit={canEdit} onChange={(genres) => change({ genres })} />
@@ -95,7 +99,7 @@ export default function Plan({ p, quote, onIdea, end }) {
         </View>
       </View>
 
-      <View {...spot('beats')} style={s.pinned}>
+      <View style={s.pinned}>
         <View style={[wrap, s.pinnedIn]}><T kind="h2" accessibilityRole="header">Beats</T>{now.logline.trim() ? <T kind="small" numberOfLines={layout === 'short' ? 1 : 2} accessibilityLabel={`Your logline: ${now.logline}`} style={{ flex: 1 }}>{now.logline.trim()}</T> : null}</View>
       </View>
       <View style={[wrap, { gap: 12, paddingTop: 12 }]}>
@@ -126,7 +130,7 @@ function Quote({ item, onIdea }) {
   if (!said) return null;
   return (
     <View style={s.quote}>
-      <T kind="small">{script ? `Your notes on ${item.filename}` : 'What you wrote first'}</T><T numberOfLines={open ? undefined : 3}>{said}</T>
+      <T kind="small">{script ? `Your notes on ${item.filename}` : 'What you wrote first'}</T><T numberOfLines={open ? undefined : 3}>{open ? said : said.replace(/\n\s*\n/g, '\n')}</T>
       <View style={{ flexDirection: 'row', gap: 8, marginLeft: -12 }}>{said.length > 160 && <Btn small quiet onPress={() => setOpen(!open)}>{open ? 'Show less' : 'Show all of it'}</Btn>}{onIdea && <Btn small quiet onPress={onIdea}>Open the {script ? 'script' : 'idea'}</Btn>}</View>
     </View>
   );
