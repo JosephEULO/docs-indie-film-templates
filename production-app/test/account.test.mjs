@@ -14,7 +14,7 @@ after(() => w.dispose());
 
 test('the reasons on screen are the server\'s, word for word, with a child\'s safety first', () => {
   assert.deepEqual(Object.fromEntries(A.REASONS), REASONS); assert.equal(A.REASONS[0][0], 'child_safety');
-  assert.equal(A.outcomes('comment')[0][1], 'Take the comment away'); assert.equal(A.outcomes('studio')[0][1], 'I removed it');
+  assert.equal(A.outcomes('comment')[0][1], 'Take the comment away'); assert.equal(A.outcomes('studio')[0][1], 'I removed it'); assert.equal(A.aboutWhat({ kind: 'person', about: { name: 'Leo Park' } }), 'Leo Park'); assert.equal(A.aboutWhat({ kind: 'comment', about: { name: 'Leo Park' } }), 'A comment by Leo Park'); assert.equal(A.aboutWhat({ kind: 'project', about: null }), 'A project');
 });
 test('what happens to a studio is said plainly, and only a real pick is sent', () => {
   assert.match(A.studioFate({ outcome: 'deleted' }), /erased/); assert.match(A.studioFate({ outcome: 'kept' }), /Super Admins look after it/); assert.equal(A.studioFate({ outcome: 'handover', to: { name: 'Cal Ortiz' } }), 'It goes to Cal Ortiz.');

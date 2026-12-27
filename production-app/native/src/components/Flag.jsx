@@ -25,7 +25,7 @@ function Report({ kind, id, what, person, onBlocked, onClose }) {
       <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 14, gap: 12 }}>
         {sent ? <T accessibilityLiveRegion="polite">{sent.already ? 'You\'ve already reported this, and it\'s still being looked at.' : 'A Super Admin will look at it. Nobody else is told, and they aren\'t told who sent it.'}</T> : (
           <>
-            <T>What's wrong with it?</T>
+            <T>What's wrong?</T>
             <View accessibilityRole="radiogroup" accessibilityLabel="What's wrong">
               {REASONS.map(([k, l]) => (
                 <Pressable key={k} accessibilityRole="radio" aria-checked={k === reason} accessibilityState={{ checked: k === reason }} onPress={() => setReason(k)} style={({ hovered }) => [s.reason, hovered && { backgroundColor: c.raised }]}>

@@ -9,7 +9,9 @@ export const reasonOf = (r) => REASONS.find(([k]) => k === r)?.[1] ?? 'Something
 const KIND = { comment: 'A comment', person: 'A person', studio: 'A studio', project: 'A project', story: 'An idea or script' };
 export const kindOf = (k) => KIND[k] ?? 'Something';
 /** What a Super Admin can say they did. Only a comment is taken away by the app itself; anything else is removed where it lives. */
-export const outcomes = (kind) => [['removed', kind === 'comment' ? 'Take the comment away' : 'I removed it'], ['warned', 'I warned them'], ['nothing_wrong', 'Nothing is wrong']];
+export const outcomes = (kind) => [['removed', kind === 'comment' ? 'Take the comment away' : kind === 'person' ? 'I took them off' : 'I removed it'], ['warned', 'I warned them'], ['nothing_wrong', 'Nothing is wrong']];
+/** Who and what, in one line: the words a report opens with. */
+export const aboutWhat = (x) => { const who = x.about?.name; return x.kind === 'person' ? who ?? 'A person' : `${kindOf(x.kind)}${who ? `${x.kind === 'comment' ? ' by' : ' started by'} ${who}` : ''}`; };
 export const DID = { removed: 'Taken away', warned: 'They were warned', nothing_wrong: 'Nothing was wrong' };
 
 /** An instant from the server as the day it is here. */

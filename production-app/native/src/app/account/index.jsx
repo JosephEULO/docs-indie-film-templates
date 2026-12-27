@@ -19,7 +19,7 @@ export default function YourAccount() {
   const going = useLoad(() => (config.accountDelete ? get('/api/me/deletion') : Promise.resolve(null)), [config.accountDelete]); const asked = going.data?.request;
   return (
     <Workspace title="Your account" back={{ to: '/', label: me.homeOn ? 'Back to your dashboard' : 'Back to your studio' }} bar={me.homeOn ? (x) => <YouBar {...x} /> : null}>
-      <ScrollView contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 48, gap: 30, width: '100%', maxWidth: 680, alignSelf: 'center' }}>
+      <ScrollView contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 48, gap: 30, width: '100%', maxWidth: 680 }}>
         <T kind="title" accessibilityRole="header">Your account</T>
         <Part title="Signing in">
           <View><Fact k="Name" v={me.name} /><Fact k="Email" v={me.email} /><Fact k="How" v={me.source === 'community' ? 'With your collective account' : 'With a code we email you'} /></View>
@@ -32,7 +32,7 @@ export default function YourAccount() {
         {config.safety && <Blocked />}
         {config.accountDelete && <Part title="Delete your account">
           {!going.data ? (going.error ? <><ErrorNote error={going.error} /><Btn small onPress={going.reload}>Try again</Btn></> : <Loading />) : asked
-            ? <><T color={c.bad}>Your account is erased on {dayOf(asked.finishBy)}. You can still change your mind.</T><Btn small onPress={() => router.push('/account/delete')}>See it or keep my account</Btn></>
+            ? <><T color={c.bad}>Your account will be erased on {dayOf(asked.finishBy)}. You can still change your mind.</T><Btn small onPress={() => router.push('/account/delete')}>See it or keep my account</Btn></>
             : <><T>See what goes and what stays before you decide.{going.data.days ? ` You have ${going.data.days} days to change your mind.` : ''}</T><Btn small onPress={() => router.push('/account/delete')}>Delete my account</Btn></>}
         </Part>}
       </ScrollView>
@@ -46,7 +46,7 @@ function Blocked() {
     <Part title="People you've blocked">
       <T kind="small">Their comments are hidden from you, and they can't add you to a studio or project.</T>
       {!r.data ? (r.error ? <><ErrorNote error={r.error} /><Btn small onPress={r.reload}>Try again</Btn></> : <Loading />) : !r.data.blocked.length ? <T>Nobody. You can block someone from their comment, or from the team or cast list.</T>
-        : r.data.blocked.map((p) => <View key={p.id} style={s.row}><Avatar name={p.name} /><View style={{ flex: 1 }}><T kind="strong">{p.name}</T><T kind="small">Since {dayOf(p.since)}</T></View><Btn small disabled={a.busy} accessibilityLabel={`Unblock ${p.name}`} onPress={() => a.run(async () => { await del(`/api/me/blocks/${p.id}`); say(`${p.name} isn't blocked any more.`); await r.reload(); })}>Unblock</Btn></View>)}
+        : r.data.blocked.map((p) => <View key={p.id} style={s.row}><Avatar name={p.name} /><View style={{ flex: 1 }}><T kind="strong">{p.name}</T><T kind="small">Since {dayOf(p.since)}</T></View><Btn small style={{ alignSelf: 'center' }} disabled={a.busy} accessibilityLabel={`Unblock ${p.name}`} onPress={() => a.run(async () => { await del(`/api/me/blocks/${p.id}`); say(`${p.name} isn't blocked any more.`); await r.reload(); })}>Unblock</Btn></View>)}
       {said ? <T color={c.ok} accessibilityLiveRegion="polite">{said}</T> : null}<ErrorNote error={a.error} />
     </Part>
   );

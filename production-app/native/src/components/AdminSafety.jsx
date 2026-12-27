@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { get, post, put } from '../lib/api';
-import { dayOf, DID, kindOf, left, outcomes, picksOf, reasonOf, studioFate, takers, termsTrouble } from '../lib/account';
+import { aboutWhat, dayOf, DID, left, outcomes, picksOf, reasonOf, studioFate, takers, termsTrouble } from '../lib/account';
 import { many } from '../lib/calls';
 import { todayIs } from '../lib/dates';
 import { useAction, useLoad } from '../lib/hooks';
@@ -23,7 +23,7 @@ export function Reports({ d, open }) {
     <View style={{ gap: 28 }}>
       <View style={{ gap: 4 }}><T>What people reported, with a child's safety first. The person it's about isn't told.</T>{!isOn(d, 'safety') && <Off>Report and block is switched off, so nobody sees the Report button yet.</Off>}</View>
       <View><T kind="h2" accessibilityRole="header">Waiting for an answer</T>{!waiting.length && <T>Nothing is waiting.</T>}{waiting.map((x) => <OneReport key={x.id} x={x} open={open} onDone={done} />)}</View>
-      {closed.length > 0 && <View><T kind="h2" accessibilityRole="header">Closed</T>{closed.map((x) => <Who key={x.id} name={`${kindOf(x.kind)}${x.about ? `, ${x.about.name}` : ''}`} line={`${reasonOf(x.reason)}. ${DID[x.outcome] ?? 'Closed'}, ${dayOf(x.closedAt)}`} />)}</View>}
+      {closed.length > 0 && <View><T kind="h2" accessibilityRole="header">Closed</T>{closed.map((x) => <Who key={x.id} name={aboutWhat(x)} line={`${reasonOf(x.reason)}. ${DID[x.outcome] ?? 'Closed'}, ${dayOf(x.closedAt)}`} />)}</View>}
     </View>
   );
 }
@@ -32,11 +32,11 @@ function OneReport({ x, open, onDone }) {
   const close = (outcome) => a.run(async () => { await post(`/api/admin/reports/${x.id}/close`, { outcome }); await onDone(); });
   return (
     <View style={[s.report, urgent && { borderLeftWidth: 3, borderLeftColor: c.bad, paddingLeft: 14 }]}>
-      <View><T kind="strong" color={urgent ? c.bad : undefined}>{reasonOf(x.reason)}</T><T kind="small">{kindOf(x.kind)}{x.about ? ` by or about ${x.about.name}` : ''}{x.studio ? `, ${x.studio.name}` : ''}. Sent by {x.reporter.name}, {dayOf(x.createdAt)}</T></View>
-      {x.excerpt ? <View style={s.words}><T>{x.excerpt}</T></View> : null}{x.note ? <T>{x.reporter.name} added: {x.note}</T> : null}
+      <View><T kind="strong" color={urgent ? c.bad : undefined}>{reasonOf(x.reason)}</T><T kind="small">{aboutWhat(x)}{x.studio ? `, ${x.studio.name}` : ''}. Sent by {x.reporter.name}, {dayOf(x.createdAt)}</T></View>
+      {x.excerpt && x.kind !== 'person' ? <View style={s.words}><T>{x.excerpt}</T></View> : null}{x.note ? <T>{x.reporter.name} added: {x.note}</T> : null}
       {to && <Btn small quiet style={s.edge} onPress={() => open(to)}>{x.kind === 'project' ? 'Open the project' : x.kind === 'story' ? 'Open the idea' : 'Open the studio'}</Btn>}
       <View style={s.line}>{outcomes(x.kind).map(([k, l]) => (k === 'removed' && x.kind === 'comment' ? <Sure key={k} small ask={l} sure="Take it away" why="The words are replaced for everyone. This can't be undone." disabled={a.busy} onSure={() => close(k)} /> : <Btn key={k} small disabled={a.busy} onPress={() => close(k)}>{l}</Btn>))}</View>
-      {x.kind !== 'comment' && <T kind="small">The app doesn't take this one away by itself. Remove it where it is first, then close the report.</T>}<ErrorNote error={a.error} />
+      {x.kind !== 'comment' && <T kind="small">{x.kind === 'person' ? 'The app doesn\'t do this by itself. Take them off the team or project first, then close the report.' : 'The app doesn\'t take this one away by itself. Remove it where it is first, then close the report.'}</T>}<ErrorNote error={a.error} />
     </View>
   );
 }
@@ -58,7 +58,7 @@ function Leaving({ x, onDone }) {
   return (
     <View style={s.report}>
       <View><T kind="strong">{x.name}</T><T kind="small">{x.email}, asked {dayOf(x.requestedAt)}</T></View>
-      <T color={x.late ? c.bad : undefined}>{x.late ? `Was due ${dayOf(x.finishBy)}` : `Erased on ${dayOf(x.finishBy)}, ${left(x.daysLeft)}`}</T>
+      <T color={x.late ? c.bad : undefined}>{x.late ? `Was due ${dayOf(x.finishBy)}` : `Will be erased on ${dayOf(x.finishBy)}, ${left(x.daysLeft)}`}</T>
       {x.studios.map((z) => (z.outcome === 'handover' && !x.approvedAt ? <Pick key={z.id} label={`Who takes over ${z.name}`} value={picks[z.id] ?? z.to?.id} options={takers(z)} onChange={(v) => setPicks({ ...picks, [z.id]: v })} style={{ maxWidth: 360 }} /> : <View key={z.id}><T kind="strong">{z.name}</T><T kind="small">{studioFate(z)}</T></View>))}
       {x.approvedAt ? <T color={c.ok}>You approved it on {dayOf(x.approvedAt)}. {x.name} can still change their mind until the date.</T>
         : <Sure ask="Approve" sure={`Approve deleting ${x.name}'s account`} why={x.late || x.daysLeft < 1 ? 'It\'s erased right away, and nobody can bring it back.' : `Nothing is erased before ${dayOf(x.finishBy)}, and they can still change their mind until then.`} disabled={a.busy} onSure={approve} />}

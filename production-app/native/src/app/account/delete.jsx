@@ -31,7 +31,7 @@ function Waiting({ d, receipt, onKept }) {
   const a = useAction(); const day = dayOf(d.request.finishBy); const late = d.request.status === 'working';
   return (
     <View style={{ gap: 18, maxWidth: 620 }}>
-      <View style={{ gap: 6 }}><T kind="title" accessibilityRole="header">Your account is erased on {day}</T><T>Until then everything works as usual, and you can change your mind. After that nobody can bring it back.</T></View>
+      <View style={{ gap: 6 }}><T kind="title" accessibilityRole="header">Your account will be erased on {day}</T><T>Until then everything works as usual, and you can change your mind. After that nobody can bring it back.</T></View>
       {receipt && <SendLink intro="Keep this link. It shows whether it's done, and works after you can't sign in any more. We only show it once." link={`${SITE}/#/deletion/${receipt}`} />}
       {!late && <Btn main disabled={a.busy} onPress={() => a.run(async () => { await del('/api/me/deletion'); onKept(); })}>Keep my account</Btn>}<ErrorNote error={a.error} />
       {d.studios.length > 0 && <View><T kind="h2" accessibilityRole="header">Your studios on that day</T>{d.studios.map((s1) => <View key={s1.id} style={s.item}><View style={{ flex: 1 }}><T kind="strong">{s1.name}</T><T kind="small">{studioFate(s1)}</T></View></View>)}</View>}
@@ -57,11 +57,11 @@ function Choose({ d, wide, kept, onAsked }) {
       {d.collectiveAccount && <View style={{ gap: 8, maxWidth: 620 }}><T kind="h2" accessibilityRole="header">Your collective account</T><T>That one is separate and stays open. You can delete it on the collective's own site.</T>{d.collectiveAccount.site && <Btn small accessibilityRole="link" onPress={() => Linking.openURL(d.collectiveAccount.site)}>Open the collective's site</Btn>}</View>}
       {d.blocked ? <T kind="strong">{d.blocked}</T> : (
         <View style={s.last}>
-          <Check label="I understand that this erases my account and can't be undone after that" on={sure} onChange={setSure} />
+          <Check label="I understand that this erases my account, and nobody can bring it back" on={sure} onChange={setSure} />
           <Btn disabled={!sure || a.busy} style={sure && { borderColor: c.bad }} onPress={ask}>{a.busy ? 'Sending…' : 'Delete my account'}</Btn><ErrorNote error={a.error} />
         </View>
       )}
     </>
   );
 }
-const s = StyleSheet.create({ item: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: c.soft }, last: { gap: 10, maxWidth: 620, paddingTop: 18, borderTopWidth: 1, borderTopColor: c.line } });
+const s = StyleSheet.create({ item: { flexDirection: 'row', gap: 12, alignItems: 'flex-start', paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: c.soft }, last: { gap: 10, maxWidth: 620 } });

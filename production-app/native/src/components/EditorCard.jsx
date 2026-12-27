@@ -73,8 +73,10 @@ function Comments({ x, ed, w, away }) {
             {[k, ...w.comments.filter((r) => r.parent_id === k.id)].map((r) => (r.hidden ? <T key={r.id} kind="small">A comment from someone you blocked.</T> : (
               <View key={r.id} style={{ flexDirection: 'row', gap: 9 }}><Avatar name={r.author_name} size={26} />
                 <View style={{ flex: 1 }}><T kind="small">{r.author_name}, {when(r.created_at)}</T><T>{r.body}</T>
-                  {ed.canEdit && (r.author_id === me?.id || x.isProducer) && (ask === r.id ? <Ask title={r.id === k.id ? 'Delete this and its replies?' : 'Delete this reply?'} yes="Delete it" no="Keep it" busy={a.busy} onNo={() => setAsk(null)} onYes={() => a.run(async () => { await ed.uncomment(r); setAsk(null); })} /> : <Btn small quiet style={s.in} accessibilityLabel={`Delete what ${r.author_name} wrote`} onPress={() => setAsk(r.id)}>Delete</Btn>)}
-                  {r.author_id && r.author_id !== me?.id && <Flag kind="comment" id={r.id} what={`what ${r.author_name} wrote`} person={{ id: r.author_id, name: r.author_name }} onBlocked={ed.freshComments} style={s.in} />}
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+                    {ed.canEdit && (r.author_id === me?.id || x.isProducer) && (ask === r.id ? <Ask title={r.id === k.id ? 'Delete this and its replies?' : 'Delete this reply?'} yes="Delete it" no="Keep it" busy={a.busy} onNo={() => setAsk(null)} onYes={() => a.run(async () => { await ed.uncomment(r); setAsk(null); })} /> : <Btn small quiet style={s.in} accessibilityLabel={`Delete what ${r.author_name} wrote`} onPress={() => setAsk(r.id)}>Delete</Btn>)}
+                    {r.author_id && r.author_id !== me?.id && <Flag kind="comment" id={r.id} what={`what ${r.author_name} wrote`} person={{ id: r.author_id, name: r.author_name }} onBlocked={ed.freshComments} />}
+                  </View>
                 </View></View>
             )))}
             {k.resolved_at && <T kind="small">Settled by {k.resolved_by_name}, {when(k.resolved_at)}</T>}
