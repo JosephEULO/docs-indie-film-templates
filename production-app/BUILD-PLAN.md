@@ -79,4 +79,4 @@ The order for everything after this, one module at a time, is in Joey's private 
 
 ## React Native (started December 27, 2026, own branch, not live)
 
-The app moves to one React Native codebase for iPhone, Android and the web, in `native/`. No new web screens are being built; the live site stays as it is. The first piece is sign-in, the studio dashboard, the five pages and the module switches. The Story Department, Production Business Setup, What You Got (with your profile) and Cast & Crew have come across too. Script & Breakdown is next, then the other earlier modules, one at a time, before any new one is built. See `native/README.md`.
+The app moves to one React Native codebase for iPhone, Android and the web, in `native/`. No new web screens are being built; the live site stays as it is. The first piece is sign-in, the studio dashboard, the five pages and the module switches. The Story Department, Production Business Setup, What You Got (with your profile), Cast & Crew, Script & Breakdown and the Shot List have come across too. Call Sheets are next, then the other earlier modules, one at a time, before any new one is built. See `native/README.md`.
