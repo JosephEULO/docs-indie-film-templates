@@ -46,7 +46,7 @@ const BLOOM = {
 
 export function makeVisions({ rec, items, studio, ok, copy, start }) {
   const books = new Map(); const large = new Map(PICS.map((x) => [x.ref.id, x.uri])); let n = 0; const on = (id) => rec[`/api/projects/${id}`]?.modules.find((m) => m.id === 'vision_book')?.on;
-  for (const k of Object.keys(rec)) if (/^\/api\/projects\/[^/]+$/.test(k) && rec[k].modules) { const list = rec[k].modules; const at = Math.max(...['beat_script', 'story_board', 'story_plan', 'story_guide'].map((id) => list.findIndex((m) => m.id === id))); list.splice(at + 1, 0, { id: 'vision_book', label: 'Director\'s vision book', phase: 'phase2', appOn: true, on: true }); }
+  for (const k of Object.keys(rec)) if (/^\/api\/projects\/[^/]+$/.test(k) && rec[k].modules) { const list = rec[k].modules; const at = Math.max(...['review_lock', 'beat_script', 'story_board', 'story_plan', 'story_guide'].map((id) => list.findIndex((m) => m.id === id))); list.splice(at + 1, 0, { id: 'vision_book', label: 'Director\'s vision book', phase: 'phase2', appOn: true, on: true }); }
   for (const i of items.values()) if (i.title === 'Static Bloom') books.set(i.id, { ...copy(BLOOM), version: 1 });
   const view = (i) => ({ ...copy(EMPTY), version: 0, updatedAt: null, updatedByName: '', ...copy(books.get(i.id) ?? {}) });
   const one = (i) => { const p = i.project && rec[`/api/projects/${i.project.id}`]?.project; const script = p && rec[`/api/projects/${p.id}`].modules.some((m) => m.id === 'script' && m.on);

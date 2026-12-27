@@ -17,6 +17,7 @@ import * as cot from '../native/src/lib/cot.js';
 import * as pay from '../native/src/lib/money.js';
 import * as ed from '../native/src/lib/editor.js';
 import { makeScripts } from '../preview/editor.js';
+import { howFar } from '../native/src/lib/review.js';
 import { makeMoney } from '../preview/money.js';
 import { makePeople } from '../preview/people.js';
 import { checkPerson, ITEM_STATUSES, ITEM_CATEGORIES } from '../worker/src/cotChecks.js';
@@ -257,6 +258,28 @@ test('Enter in the middle of a line splits it, Backspace at the start joins it b
   const t = e.get().els[i].text; e.type(a.id, `${t}\n\nINT. BARN - DAY\n\nHay.\n\nMAYA\nHello.`); assert.deepEqual(words(e).slice(i + 1, i + 5), ['scene: INT. BARN - DAY', 'action: Hay.', 'character: MAYA', 'dialogue: Hello.']);
   // A phone keyboard that sends a line break instead of a key press still means Enter.
   const h = e.get().els[i + 2]; e.type(h.id, 'Hay.\n'); assert.equal(e.get().els[i + 3].type, 'action'); assert.equal(e.get().els[i + 3].text, ''); e.cut(e.get().els[i + 3].id); assert.equal(words(e)[i + 3], 'character: MAYA');
+});
+test('a review is there to fix by, a new score stands beside the last, and only a finished scene is asked about, once', async () => {
+  const { open } = await scriptDesk(); const e = await open(); await e.loadReview(); const first = e.get().review.reviews; assert.equal(first.length, 1);
+  await e.askReview('script', ''); const two = e.get().review.reviews; assert.equal(two.length, 2); assert.ok(two[0].score > two[1].score); assert.equal(e.get().reviewing, '');
+  assert.deepEqual(howFar(64, 55), { up: true, same: false, words: '9 up from 55 last time' }); assert.equal(howFar(64), null); assert.equal(howFar(50, 50).words, 'The same as last time, 50');
+  const at = (n) => e.get().els.filter((x) => x.type === 'scene')[n]; const inside = (n) => e.get().els[e.get().els.indexOf(at(n)) + 1]; const click = (x) => { e.focus(x.id); e.caret(x.id, 0, 0); };
+  click(inside(0)); click(inside(1)); assert.equal(e.get().finished, null, 'reading a scene is not finishing it');
+  click(inside(1)); e.type(inside(1).id, `${inside(1).text} Nobody else is in.`); assert.equal(e.get().finished, null, 'nothing is said while they write'); click(inside(0)); assert.equal(e.get().finished, null, 'going back is not finishing');
+  click(inside(0)); e.type(inside(0).id, `${inside(0).text} She counts.`); click(inside(1)); assert.equal(e.get().finished, at(0).id); e.later(); click(inside(0)); e.type(inside(0).id, `${inside(0).text} Again.`); click(inside(1)); assert.equal(e.get().finished, null, 'asked once');
+  await e.askReview(at(0).id); assert.equal(e.get().check.number, '1'); e.dropCheck(); assert.equal(e.get().check, null);
+  await e.asks(false); click(inside(1)); e.type(inside(1).id, `${inside(1).text} Rain.`); click(inside(2)); assert.equal(e.get().finished, null, 'they asked it to stop');
+  await e.askReview('no-such-scene'); assert.equal(e.get().trouble.about, 'no-such-scene'); assert.ok(e.get().trouble.message);
+});
+test('a locked script changes only inside a round of colored pages, and words typed as it locked are kept', async () => {
+  const { open, api, id } = await scriptDesk(); const e = await open(); const theirs = await open('Dev Shah'); const line = e.get().els.find((x) => x.type === 'action'); e.type(line.id, `${line.text} One is late.`);
+  await e.lockScript(); assert.equal(e.canEdit, false); assert.equal(e.canSay, true); assert.equal(e.get().els.find((x) => x.id === line.id).text, `${line.text} One is late.`, 'what they had typed is in the locked draft');
+  e.type(line.id, 'Something else.'); e.cut(line.id); e.undo(); assert.equal(e.get().els.find((x) => x.id === line.id).text, `${line.text} One is late.`);
+  // Dev was typing when it locked. Nothing Dev wrote goes in, and nothing is lost: it waits for the colored pages.
+  const other = theirs.get().els.filter((x) => x.type === 'action').at(-1); theirs.type(other.id, `${other.text} She stops.`); await theirs.flush(); assert.equal(theirs.canEdit, false); assert.equal(theirs.get().error.status, 423); assert.match(theirs.get().els.find((x) => x.id === other.id).text, /She stops\.$/);
+  await e.revise('Pink', false); assert.equal(e.get().meta.revision.current, 'Blue', 'the colors go in order'); assert.equal(e.canEdit, true); e.type(line.id, `${line.text} One never comes on.`); await e.flush(); assert.equal(e.get().els.find((x) => x.id === line.id).revision, 'Blue');
+  await e.stopRevising(); assert.equal(e.canEdit, false); const v = (await api.get(`/api/editor/${id}/versions`)).versions.map((x) => x.label); assert.ok(v.includes('White: the locked draft') && v.includes('Blue pages'));
+  await assert.rejects(e.lock(false), /stay as they are/); await e.revise(null, false); assert.equal(e.get().meta.revision.current, 'Pink');
 });
 test('two people saving at once choose what happens, and nothing typed is lost on the way', async () => {
   const { open, api, id } = await scriptDesk(); const mine = await open(); const theirs = await open('Dev Shah'); const [a, b] = mine.get().els.filter((x) => x.type === 'action');

@@ -10,6 +10,17 @@ import { METHODS, PARTS, REPLY, cleanTalk, readReply, remindAt, YOURS } from '..
 
 const SCRIPT_ROOM = 400_000;   // about two hundred pages: a long feature fits whole
 
+/** What each method says, for the guide here and for a review of a whole script (review.js). */
+export const KNOWS = `- save_the_cat: Blake Snyder's Save the Cat. Kinds of story by what they promise (Monster in the House, Golden Fleece, Out of the Bottle, Dude with a Problem, Rites of Passage, Buddy Love, Whydunit, The Fool Triumphant, Institutionalized, Superhero) and a beat sheet.
+- nutshell: Jill Chamberlain's Nutshell Technique. About the person, not the kind of story: a set-up want they get, the catch that comes with it, the flaw, the crisis, the climactic choice, and the strength they gain or fail to.
+- heros_journey: Joseph Campbell's Hero's Journey, as screenwriters use it.
+- story_circle: Dan Harmon's Story Circle: you, need, go, search, find, take, return, change.
+- want_need: what the character wants against what they need.
+- eight_sequences: eight sequences, each a small story with its own goal, taught by Frank Daniel.
+- kishotenketsu: introduction, development, twist, conclusion. A story that doesn't need conflict to move.
+- three_acts: Syd Field's set-up, confrontation and resolution, with the plot points that turn one into the next.
+- anatomy: John Truby's Anatomy of Story: weakness and need, desire, opponent, plan, battle, self-revelation, new equilibrium.
+- mckee: Robert McKee's Story: the gap between what a character expects and what happens, and scenes that turn from positive to negative or back.`;
 const RULES = `You are the story guide inside a filmmaking app for independent filmmakers. You sit beside a writer's idea, script or plan and help them develop it through conversation, the way a warm, experienced script editor would.
 
 WHOSE STORY IT IS
@@ -33,16 +44,7 @@ THE ORDER THINGS USUALLY GO IN (follow the writer when they go another way)
 - A beat earns its place when it moves the story forward or reveals character. Say which it does.
 
 METHODS YOU KNOW (use the names in "methods" exactly as written here)
-- save_the_cat: Blake Snyder's Save the Cat. Kinds of story by what they promise (Monster in the House, Golden Fleece, Out of the Bottle, Dude with a Problem, Rites of Passage, Buddy Love, Whydunit, The Fool Triumphant, Institutionalized, Superhero) and a beat sheet.
-- nutshell: Jill Chamberlain's Nutshell Technique. About the person, not the kind of story: a set-up want they get, the catch that comes with it, the flaw, the crisis, the climactic choice, and the strength they gain or fail to.
-- heros_journey: Joseph Campbell's Hero's Journey, as screenwriters use it.
-- story_circle: Dan Harmon's Story Circle: you, need, go, search, find, take, return, change.
-- want_need: what the character wants against what they need.
-- eight_sequences: eight sequences, each a small story with its own goal, taught by Frank Daniel.
-- kishotenketsu: introduction, development, twist, conclusion. A story that doesn't need conflict to move.
-- three_acts: Syd Field's set-up, confrontation and resolution, with the plot points that turn one into the next.
-- anatomy: John Truby's Anatomy of Story: weakness and need, desire, opponent, plan, battle, self-revelation, new equilibrium.
-- mckee: Robert McKee's Story: the gap between what a character expects and what happens, and scenes that turn from positive to negative or back.
+${KNOWS}
 Start with the one that fits best. Bring in a second only when it adds something the first is missing and the two don't pull against each other, and explain how they work together. Never list them all unless asked. If you aren't sure what a method says about something, say so rather than guess.
 
 A SCRIPT OR IDEA WRITTEN SOMEWHERE ELSE
@@ -102,5 +104,5 @@ async function askGuide({ env, request, actor, params }) {
   return json({ reply: { ...reply, ...(remindAt(talk.filter((m) => m.me).length - 1) ? { reminder: YOURS } : {}) } });
 }
 
-export const guideRoutes = [{ method: 'POST', path: '/api/story/:itemId/guide', handler: askGuide }];
+export const guideRoutes = [{ method: 'POST', path: '/api/story/:itemId/guide', handler: askGuide, slow: true }];
 export const GUIDE_KNOWS = { methods: Object.keys(METHODS), parts: Object.keys(PARTS), rules: RULES };   // for the tests: the words and the list can't drift apart

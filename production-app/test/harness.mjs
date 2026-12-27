@@ -58,6 +58,7 @@ export async function startWorker(name, { outbound, bindings = {} } = {}) {
     });
     const text = await res.text();
     let data; try { data = JSON.parse(text); } catch { data = { raw: text }; }
+    if (data.slow) return { status: data.slow, data: data.data, headers: res.headers, slow: true };   // an answer that takes its time, see worker/src/index.js
     return { status: res.status, data, headers: res.headers };
   }
   async function emailSignIn(email, name) {

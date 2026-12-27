@@ -12,6 +12,7 @@ import { editorRoutes } from './modules/editor.js';
 import { entryRoutes } from './modules/entry.js';
 import { storyRoutes } from './modules/story.js';
 import { guideRoutes } from './modules/guide.js';
+import { reviewRoutes } from './modules/review.js';
 import { aiKeyRoutes } from './modules/aikeys.js';
 import { storyPlanRoutes } from './modules/storyplan.js';
 import { visionRoutes } from './modules/vision.js';
@@ -24,7 +25,7 @@ import { binderRoutes } from './modules/binder.js';
 import { deletionRoutes, runDeletions } from './modules/deletion.js';
 import { safetyRoutes, needTerms } from './modules/safety.js';
 
-const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...guideRoutes, ...aiKeyRoutes, ...storyPlanRoutes, ...visionRoutes, ...bizSetupRoutes, ...studioListRoutes, ...homeRoutes, ...datesRoutes, ...activityRoutes, ...binderRoutes, ...deletionRoutes, ...safetyRoutes].map((r) => {
+const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...guideRoutes, ...reviewRoutes, ...aiKeyRoutes, ...storyPlanRoutes, ...visionRoutes, ...bizSetupRoutes, ...studioListRoutes, ...homeRoutes, ...datesRoutes, ...activityRoutes, ...binderRoutes, ...deletionRoutes, ...safetyRoutes].map((r) => {
   const keys = [];
   const re = new RegExp('^' + r.path.replace(/:([a-zA-Z]+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
   return { ...r, re, keys };
@@ -41,8 +42,34 @@ function match(method, pathname) {
 
 const SECURITY_HEADERS = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY' };
 
+const failed = (e, path) => {
+  if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status, SECURITY_HEADERS);
+  console.log(JSON.stringify({ where: 'api', path, error: String(e?.message || e).slice(0, 300) }));
+  return json({ error: 'Something went wrong. Please try again.' }, 500, SECURITY_HEADERS);
+};
+/**
+ * An answer that can take minutes (a route marked `slow`: an AI service reading a script). A phone gives up on a request that stays quiet
+ * for a minute, so a space goes out every few seconds until the answer is ready. The answer's own status can't be known when the first
+ * space leaves, so it travels inside: { slow: status, data }. Spaces in front of JSON don't change how it's read. It carries on if the
+ * person closes the app, so what they paid for is still kept.
+ */
+function slowly(work, ctx) {
+  const enc = new TextEncoder(); let tick; let open = true;
+  const body = new ReadableStream({
+    start(c) {
+      const send = (t) => { if (open) try { c.enqueue(enc.encode(t)); } catch { open = false; } };
+      send(' '); tick = setInterval(() => send(' '), 10e3);
+      const done = work.then(async (r) => send(JSON.stringify({ slow: r.status, data: await r.json() }))).catch(() => send('{"slow":500,"data":{"error":"Something went wrong. Please try again."}}'))
+        .finally(() => { clearInterval(tick); if (open) { open = false; try { c.close(); } catch { /* they've gone */ } } });
+      ctx?.waitUntil?.(done);
+    },
+    cancel() { open = false; clearInterval(tick); },
+  });
+  return new Response(body, { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...SECURITY_HEADERS } });
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) {
       if (env.ASSETS) return env.ASSETS.fetch(request);
@@ -53,13 +80,15 @@ export default {
     try {
       const actor = await resolveActor(env, request);
       await needTerms(env, actor, request.method, url.pathname);
+      if (found.route.slow) {
+        const whole = new Request(request.url, { method: request.method, headers: request.headers, body: await request.text() });   // what was asked can't be read once an answer has started
+        return slowly(Promise.resolve(found.route.handler({ env, request: whole, url, actor, params: found.params })).catch((e) => failed(e, url.pathname)), ctx);
+      }
       const res = await found.route.handler({ env, request, url, actor, params: found.params });
       for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.headers.set(k, v);
       return res;
     } catch (e) {
-      if (e instanceof HttpError) return json({ error: e.message, code: e.code }, e.status, SECURITY_HEADERS);
-      console.log(JSON.stringify({ where: 'api', path: url.pathname, error: String(e?.message || e).slice(0, 300) }));
-      return json({ error: 'Something went wrong. Please try again.' }, 500, SECURITY_HEADERS);
+      return failed(e, url.pathname);
     }
   },
   async scheduled(event, env, ctx) {

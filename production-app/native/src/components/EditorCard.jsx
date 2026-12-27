@@ -2,6 +2,7 @@
 // to the breakdown, and what a producer locks once a script is being shot.
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { isShut } from '../../../web/src/lib/review.js';
 import * as SP from '../../../web/src/lib/screenplay.js';
 import { get, post } from '../lib/api';
 import { many, when } from '../lib/calls';
@@ -17,6 +18,7 @@ import Beats from './Beats';
 import { ScriptDone } from './Business';
 import { Ask } from './DayExtras';
 import Flag from './Flag';
+import { LockTool, ReviewTool } from './Review';
 import { Check, Pick } from './forms';
 import { Avatar, Btn, Choice, ErrorNote, Field, Loading, T } from './ui';
 
@@ -26,7 +28,8 @@ function Tools({ x, ed, open }) {
   const w = useDraft(ed); const { layout } = useLayout(); const n = [...openOn(w.comments).values()].reduce((a, b) => a + b, 0);
   // Where the tools lie over the page, picking something in it puts them away.
   const away = () => { if (layout !== 'desk' && layout !== 'two-pane') x.card.show(null); };
-  const all = [...(w.beatsOn ? [['beats', 'Beats', Beats]] : []), ['scenes', 'Scenes', Scenes], ['comments', n ? `Comments (${n})` : 'Comments', Comments], ['history', 'History', History], ['title', 'Title page', Title], ['export', 'Export', Export], ...(w.scriptOn && x.canEdit ? [['send', 'Send to breakdown', Send]] : []), ...(x.isProducer ? [['shoot', 'Production', Production]] : []), ...(Platform.OS === 'web' ? [['keys', 'Keys', Keys]] : [])];
+  const lockOn = x.modules.some((m) => m.id === 'review_lock' && m.on);
+  const all = [...(w.beatsOn ? [['beats', 'Beats', Beats]] : []), ['scenes', 'Scenes', Scenes], ['comments', n ? `Comments (${n})` : 'Comments', Comments], ...(lockOn ? [['review', 'Review', ReviewTool], ['lock', 'Lock', LockTool]] : []), ['history', 'History', History], ['title', 'Title page', Title], ['export', 'Export', Export], ...(w.scriptOn && x.canEdit ? [['send', 'Send to breakdown', Send]] : []), ...(x.isProducer && !lockOn ? [['shoot', 'Production', Production]] : []), ...(Platform.OS === 'web' ? [['keys', 'Keys', Keys]] : [])];
   const at = all.find(([k]) => k === open.tool) ?? all[0]; const Tool = at[2];
   return (
     <View>
@@ -59,7 +62,7 @@ function Comments({ x, ed, w, away }) {
   const line = w.els.find((e) => e.id === w.focusId); const roots = w.comments.filter((k) => !k.parent_id && (show === 'all' || !k.resolved_at)).reverse();
   return (
     <View style={{ gap: 12 }}>
-      {ed.canEdit && <View>
+      {ed.canSay && <View>
         <T kind="small">{line ? 'About this line' : 'Tap a line in the script, then write about it here.'}</T>{line && <Quote>{SP.displayText(line) || 'An empty line'}</Quote>}
         <Field bare label="Comment" value={body} onChangeText={setBody} multiline maxLength={2000} placeholder="What should change here?" style={{ marginTop: 8 }} /><Btn small main style={{ marginTop: 8 }} disabled={a.busy || !line || !body.trim()} onPress={() => a.run(async () => { await ed.comment(body); clearBody(); })}>Add the comment</Btn>
       </View>}
@@ -74,13 +77,13 @@ function Comments({ x, ed, w, away }) {
               <View key={r.id} style={{ flexDirection: 'row', gap: 9 }}><Avatar name={r.author_name} size={26} />
                 <View style={{ flex: 1 }}><T kind="small">{r.author_name}, {when(r.created_at)}</T><T>{r.body}</T>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-                    {ed.canEdit && (r.author_id === me?.id || x.isProducer) && (ask === r.id ? <Ask title={r.id === k.id ? 'Delete this and its replies?' : 'Delete this reply?'} yes="Delete it" no="Keep it" busy={a.busy} onNo={() => setAsk(null)} onYes={() => a.run(async () => { await ed.uncomment(r); setAsk(null); })} /> : <Btn small quiet style={s.in} accessibilityLabel={`Delete what ${r.author_name} wrote`} onPress={() => setAsk(r.id)}>Delete</Btn>)}
+                    {ed.canSay && (r.author_id === me?.id || x.isProducer) && (ask === r.id ? <Ask title={r.id === k.id ? 'Delete this and its replies?' : 'Delete this reply?'} yes="Delete it" no="Keep it" busy={a.busy} onNo={() => setAsk(null)} onYes={() => a.run(async () => { await ed.uncomment(r); setAsk(null); })} /> : <Btn small quiet style={s.in} accessibilityLabel={`Delete what ${r.author_name} wrote`} onPress={() => setAsk(r.id)}>Delete</Btn>)}
                     {r.author_id && r.author_id !== me?.id && <Flag kind="comment" id={r.id} what={`what ${r.author_name} wrote`} person={{ id: r.author_id, name: r.author_name }} onBlocked={ed.freshComments} />}
                   </View>
                 </View></View>
             )))}
             {k.resolved_at && <T kind="small">Settled by {k.resolved_by_name}, {when(k.resolved_at)}</T>}
-            {ed.canEdit && (reply?.id === k.id ? <View style={{ gap: 8 }}><Field bare label="Reply" value={reply.body} multiline maxLength={2000} onChangeText={(v) => setReply({ id: k.id, body: v })} style={{ marginTop: 0 }} /><View style={s.line}><Btn small main disabled={a.busy || !reply.body.trim()} onPress={() => a.run(async () => { await ed.comment(reply.body, k.id); setReply(null); })}>Reply</Btn><Btn small quiet onPress={() => setReply(null)}>Cancel</Btn></View></View>
+            {ed.canSay && (reply?.id === k.id ? <View style={{ gap: 8 }}><Field bare label="Reply" value={reply.body} multiline maxLength={2000} onChangeText={(v) => setReply({ id: k.id, body: v })} style={{ marginTop: 0 }} /><View style={s.line}><Btn small main disabled={a.busy || !reply.body.trim()} onPress={() => a.run(async () => { await ed.comment(reply.body, k.id); setReply(null); })}>Reply</Btn><Btn small quiet onPress={() => setReply(null)}>Cancel</Btn></View></View>
               : <View style={[s.line, s.in]}><Btn small quiet onPress={() => setReply({ id: k.id, body: '' })}>Reply</Btn><Btn small quiet disabled={a.busy} onPress={() => a.run(() => ed.settle(k))}>{k.resolved_at ? 'Open again' : 'Mark as settled'}</Btn></View>)}
           </View>
         );
@@ -94,14 +97,14 @@ function History({ x, ed, w, away }) {
   const r = useLoad(() => get(`/api/editor/${ed.id}/versions`), [ed.id, w.meta.version]); const a = useAction(); const [label, setLabel] = useState(''); const [ask, setAsk] = useState(null); const act = (fn) => a.run(async () => { await fn(); setAsk(null); r.reload(); });
   return (
     <View style={{ gap: 10 }}>
-      {ed.canEdit && <View style={[s.line, { alignItems: 'flex-end' }]}><Field label="Save a version with a name" value={label} onChangeText={setLabel} maxLength={120} placeholder="Table read draft" style={{ flex: 1, minWidth: 150, marginTop: 0 }} /><Btn main style={{ alignSelf: 'flex-end' }} disabled={a.busy || !label.trim()} onPress={() => act(async () => { await ed.keep(label.trim()); setLabel(''); })}>Save</Btn></View>}
+      {ed.canSay && <View style={[s.line, { alignItems: 'flex-end' }]}><Field label="Save a version with a name" value={label} onChangeText={setLabel} maxLength={120} placeholder="Table read draft" style={{ flex: 1, minWidth: 150, marginTop: 0 }} /><Btn main style={{ alignSelf: 'flex-end' }} disabled={a.busy || !label.trim()} onPress={() => act(async () => { await ed.keep(label.trim()); setLabel(''); })}>Save</Btn></View>}
       <T kind="small">The app also keeps a copy every few saves, and before anything big changes. {x.isProducer ? 'Bringing one back keeps the script as it is now, too.' : 'A producer can bring one back.'}</T>
       {r.loading && !r.data && <Loading />}<ErrorNote error={r.error || a.error} />
       {r.data?.versions.map((v) => (
         <View key={v.id} style={s.item}>
           <T kind="strong">{v.label || KIND[v.kind]}</T><T kind="small">{v.label && v.label !== KIND[v.kind] ? `${KIND[v.kind]}, ` : ''}{when(v.created_at)}{v.created_by_name ? `, ${v.created_by_name}` : ''}</T>
           {ask === v.id ? <Ask title="Bring this version back?" yes="Bring it back" busy={a.busy} onNo={() => setAsk(null)} onYes={() => act(() => ed.restore(v))}><T kind="small">The script as it is now goes into History first, so nothing is lost.</T></Ask>
-            : <View style={[s.line, s.in]}><Btn small quiet accessibilityLabel={`Look at ${v.label || KIND[v.kind]}`} disabled={a.busy} onPress={() => a.run(async () => { await ed.look(v); away(); })}>Look at it</Btn>{x.isProducer && <Btn small quiet accessibilityLabel={`Bring back ${v.label || KIND[v.kind]}`} onPress={() => setAsk(v.id)}>Bring it back</Btn>}</View>}
+            : <View style={[s.line, s.in]}><Btn small quiet accessibilityLabel={`Look at ${v.label || KIND[v.kind]}`} disabled={a.busy} onPress={() => a.run(async () => { await ed.look(v); away(); })}>Look at it</Btn>{x.isProducer && !isShut(w.meta) && <Btn small quiet accessibilityLabel={`Bring back ${v.label || KIND[v.kind]}`} onPress={() => setAsk(v.id)}>Bring it back</Btn>}</View>}
         </View>
       ))}
     </View>
@@ -115,7 +118,7 @@ function Title({ ed, w }) {
     <View>
       <T kind="small">This goes on the first page of a PDF, Final Draft, Word and the other files.</T>
       {SP.TITLE_KEYS.map((k) => <Field key={k} label={SP.TITLE_LABELS[k]} value={w.tp[k]} editable={ed.canEdit} multiline={k === 'contact'} maxLength={k === 'contact' ? 600 : 300} placeholder={{ credit: 'Written by', draftDate: 'First draft, December 2026', contact: 'Name, phone, email' }[k]} onChangeText={(v) => ed.title(k, v)} />)}
-      {ed.canEdit && <Field label="Name in this app" hint="What the script is called in the list. It isn't printed." value={name} maxLength={120} onChangeText={setName} onBlur={rename} onSubmitEditing={rename} style={{ marginTop: 24 }} />}<ErrorNote error={a.error} />
+      {ed.canSay && <Field label="Name in this app" hint="What the script is called in the list. It isn't printed." value={name} maxLength={120} onChangeText={setName} onBlur={rename} onSubmitEditing={rename} style={{ marginTop: 24 }} />}<ErrorNote error={a.error} />
     </View>
   );
 }
@@ -154,15 +157,15 @@ function Send({ x, ed, w }) {
 }
 
 function Production({ ed, w }) {
-  const a = useAction(); const { scenesLocked: locked, revision } = w.meta; const sets = revision?.sets || []; const [name, setName] = useState(null); const [fresh, setFresh] = useState(false); const [ask, setAsk] = useState(false); const color = name ?? SP.nextRevisionName(sets);
+  const a = useAction(); const { scenesLocked: locked, lockedAt: done, revision } = w.meta; const sets = revision?.sets || []; const [name, setName] = useState(null); const [fresh, setFresh] = useState(false); const [ask, setAsk] = useState(false); const color = (!done && name) || SP.nextRevisionName(sets);
   return (
     <View style={{ gap: 8 }}>
       <T kind="h2" accessibilityRole="header">Scene numbers</T>
       <T kind="small">{locked ? 'Locked. New scenes get a letter, like 12A, and a scene that\'s cut stays as OMITTED.' : 'They count up as you write. Lock them once the breakdown, the shot list or the schedule use them.'}</T>
-      {ask ? <Ask title="Unlock the scene numbers?" yes="Unlock them" no="Keep them locked" busy={a.busy} onNo={() => setAsk(false)} onYes={() => a.run(async () => { await ed.lock(false); setAsk(false); })}><T kind="small">Scenes are counted again from 1, and the OMITTED headings go.</T></Ask> : <Btn small disabled={a.busy} onPress={() => (locked ? setAsk(true) : a.run(() => ed.lock(true)))}>{locked ? 'Unlock scene numbers' : 'Lock scene numbers'}</Btn>}
+      {done ? null : ask ? <Ask title="Unlock the scene numbers?" yes="Unlock them" no="Keep them locked" busy={a.busy} onNo={() => setAsk(false)} onYes={() => a.run(async () => { await ed.lock(false); setAsk(false); })}><T kind="small">Scenes are counted again from 1, and the OMITTED headings go.</T></Ask> : <Btn small disabled={a.busy} onPress={() => (locked ? setAsk(true) : a.run(() => ed.lock(true)))}>{locked ? 'Unlock scene numbers' : 'Lock scene numbers'}</Btn>}
       <T kind="h2" accessibilityRole="header" style={{ marginTop: 18 }}>Colored revisions</T>
       {revision?.active ? <><T>{revision.current} revisions are on. Each line that changes gets a mark in the margin.</T><Btn small disabled={a.busy} onPress={() => a.run(ed.stopRevising)}>Stop marking changes</Btn></> : <T kind="small">Once a script is out, each round of changes gets the next color, so everyone can see what's new.</T>}
-      <Pick label={revision?.active ? 'Next color' : 'Color'} value={color} options={SP.REVISION_NAMES.slice(1).map((n) => [n, n])} onChange={setName} />{sets.length > 0 && <Check label="Take off the marks from earlier rounds" on={fresh} onChange={setFresh} />}
+      {!done && <Pick label={revision?.active ? 'Next color' : 'Color'} value={color} options={SP.REVISION_NAMES.slice(1).map((n) => [n, n])} onChange={setName} />}{sets.length > 0 && <Check label="Take off the marks from earlier rounds" on={fresh} onChange={setFresh} />}
       <Btn small disabled={a.busy} onPress={() => a.run(async () => { await ed.revise(color, fresh); setName(null); setFresh(false); })}>Start {color} revisions</Btn>
       {sets.length > 0 && <View style={{ marginTop: 6 }}>{sets.map((q, i) => <T key={i} kind="small">{q.name}: started {when(q.startedAt)}{q.startedBy ? ` by ${q.startedBy}` : ''}</T>)}</View>}<ErrorNote error={a.error} />
     </View>

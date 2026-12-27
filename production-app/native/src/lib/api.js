@@ -20,8 +20,11 @@ async function send(url, method, body, auth, asFile) {
   } catch { throw new ApiError(0, { error: 'Can\'t reach the app right now. Check your connection and try again.' }); }
   if (asFile === 'bytes' && res.ok) return new Uint8Array(await res.arrayBuffer());
   if (asFile && res.ok) return { name: /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1], text: await res.text() };
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) { if (auth && res.status === 401 && token) { token = null; await writeToken(null); onSignedOut(); } if (data?.code === 'terms_needed') onTerms(); throw new ApiError(res.status, data); }
+  let data = await res.json().catch(() => null); let { status, ok } = res;
+  // An answer that took its time carries its own status inside, and one cut off halfway isn't an answer.
+  if (data?.slow) { status = data.slow; ok = status < 400; data = data.data; } else if (!data && ok && auth) { status = 0; ok = false; data = { error: 'The connection dropped before the answer came. Try again.' }; }
+  data ??= {};
+  if (!ok) { if (auth && status === 401 && token) { token = null; await writeToken(null); onSignedOut(); } if (data?.code === 'terms_needed') onTerms(); throw new ApiError(status, data); }
   return data;
 }
 export const get = (p) => send(BASE + p, 'GET', undefined, true);

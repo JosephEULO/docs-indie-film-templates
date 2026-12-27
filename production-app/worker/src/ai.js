@@ -18,10 +18,10 @@ const headersFor = {
   openai: (key) => ({ Authorization: `Bearer ${key}` }),
   gemini: (key) => ({ 'x-goog-api-key': key }),
 };
-async function call(service, key, url, body, headers = {}) {
+async function call(service, key, url, body, headers = {}, wait = WAIT_MS) {
   let res;
   try {
-    res = await fetch(url, { method: body ? 'POST' : 'GET', headers: { ...headersFor[service](key), ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(WAIT_MS) });
+    res = await fetch(url, { method: body ? 'POST' : 'GET', headers: { ...headersFor[service](key), ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers }, ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(wait) });
   } catch { throw problem(service, 'down'); }
   const said = await res.text().catch(() => ''); let data = null; try { data = JSON.parse(said); } catch { /* not an answer we can read */ }
   if (!res.ok) throw problem(service, why(service, res.status, data));
@@ -61,32 +61,32 @@ export async function tryKey(service, key) {
 }
 
 const ASK = {
-  async claude({ key, rules, about, talk, shape }) {
+  async claude({ key, rules, about, talk, shape, room = 16000, wait }) {
     const d = await call('claude', key, 'https://api.anthropic.com/v1/messages', {
-      model: MODELS.claude, max_tokens: 16000, cache_control: { type: 'ephemeral' }, fallbacks: 'default',
+      model: MODELS.claude, max_tokens: room, cache_control: { type: 'ephemeral' }, fallbacks: 'default',
       system: [{ type: 'text', text: rules }, { type: 'text', text: about }], messages: talk.map((m) => ({ role: m.me ? 'user' : 'assistant', content: m.text })),
       output_config: { effort: 'medium', format: { type: 'json_schema', schema: shape } },
-    }, { 'anthropic-beta': 'server-side-fallback-2026-07-01' });
+    }, { 'anthropic-beta': 'server-side-fallback-2026-07-01' }, wait);
     if (d.stop_reason === 'refusal') throw problem('claude', 'refused');
     if (d.stop_reason === 'max_tokens') throw problem('claude', 'long');
     if (d.stop_reason !== 'end_turn') return '';   // it couldn't keep to the shape: what's there isn't used
     return (Array.isArray(d.content) ? d.content : []).filter((c) => c.type === 'text').at(-1)?.text ?? '';
   },
-  async openai({ key, rules, about, talk, shape }) {
+  async openai({ key, rules, about, talk, shape, room = 16000, wait }) {
     const d = await call('openai', key, 'https://api.openai.com/v1/responses', {
-      model: MODELS.openai, store: false, max_output_tokens: 25000, reasoning: { effort: 'medium' }, instructions: `${rules}\n\n${about}`,
+      model: MODELS.openai, store: false, max_output_tokens: room + 9000, reasoning: { effort: 'medium' }, instructions: `${rules}\n\n${about}`,
       input: talk.map((m) => ({ role: m.me ? 'user' : 'assistant', content: m.text })), text: { format: { type: 'json_schema', name: 'guide_reply', schema: shape, strict: true } },
-    });
+    }, {}, wait);
     const parts = (Array.isArray(d.output) ? d.output : []).filter((o) => o.type === 'message').flatMap((o) => o.content ?? []);
     if (parts.some((p) => p.type === 'refusal') || d.incomplete_details?.reason === 'content_filter') throw problem('openai', 'refused');
     if (d.status === 'incomplete') throw problem('openai', 'long');
     return parts.filter((p) => p.type === 'output_text').map((p) => p.text).join('');
   },
-  async gemini({ key, rules, about, talk, shape }) {
+  async gemini({ key, rules, about, talk, shape, room = 16000, wait }) {
     const ask = (format) => call('gemini', key, `${GEMINI}/${MODELS.gemini}:generateContent`, {
       systemInstruction: { parts: [{ text: rules }, { text: about }] }, contents: talk.map((m) => ({ role: m.me ? 'user' : 'model', parts: [{ text: m.text }] })),
-      generationConfig: { maxOutputTokens: 25000, thinkingConfig: { thinkingLevel: 'medium' }, ...format },
-    });
+      generationConfig: { maxOutputTokens: room + 9000, thinkingConfig: { thinkingLevel: 'medium' }, ...format },
+    }, {}, wait);
     // Google's pages show two ways to ask for a shape, the newer one first here. A request turned down for how it's written isn't charged.
     let d; try { d = await ask({ responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: shape } } }); } catch (e) { if (e.ai !== 'odd') throw e; d = await ask({ responseMimeType: 'application/json', responseJsonSchema: shape }); }
     const one = d.candidates?.[0]; if (d.promptFeedback?.blockReason || !one) throw problem('gemini', 'refused');
@@ -95,5 +95,6 @@ const ASK = {
     return (one.content?.parts ?? []).filter((p) => !p.thought).map((p) => p.text ?? '').join('');
   },
 };
-/** `talk` is [{ me, text }], theirs first and last. Answers with the text that came back, which should be JSON in `shape`. */
+/** `talk` is [{ me, text }], theirs first and last. Answers with the text that came back, which should be JSON in `shape`. `room` is how
+ *  much it may write and `wait` how long to give it, for a whole script. */
 export const askAi = (service, o) => ASK[service](o);

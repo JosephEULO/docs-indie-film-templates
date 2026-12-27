@@ -16,6 +16,7 @@ export async function api(method, path, body) {
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
+  if (data?.slow) { if (data.slow >= 400) throw new ApiError(data.slow, data.data); return data.data; }   // an answer that took its time carries its own status
   if (!res.ok) {
     if (res.status === 401 && token) setToken(null);
     throw new ApiError(res.status, data);

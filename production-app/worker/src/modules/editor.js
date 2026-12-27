@@ -4,10 +4,13 @@
 // new revision set) a snapshot is kept; restoring makes a new version and never deletes history. Comments hang
 // off lines. Producers lock scene numbers, start colored revision sets and restore versions. Presence is a
 // heartbeat (who has the script open, and who is typing); live cursors are for later.
+// Once its writer locks a script (module 'review_lock', review.js) it changes only while a round of colored pages is open, and it never
+// unlocks. That is kept here, where every save goes through, and it holds whether or not the module is switched on.
 import { json, readJson, HttpError, newId, nowIso, cleanText, parseJson } from '../lib.js';
 import { needProject, needModule, logStatement, moduleOn, ROLE_RANK } from '../access.js';
 import { cleanDoc, numberScenes, markRevisions, keepOmitted, outline, blankDoc, REVISION_NAMES, nextRevisionName } from '../../../web/src/lib/screenplay.js';
 import { lengthsOf } from '../../../web/src/lib/storyScript.js';
+import { SHUT } from '../../../web/src/lib/review.js';
 import { hideBlocked } from './safety.js';
 
 const MAX_BYTES = 1_800_000;        // a 120-page script is about 400 KB; D1 rows top out near 2 MB
@@ -16,9 +19,9 @@ const PRESENCE_MS = 60e3;           // seen in the last minute counts as "has it
 const enc = new TextEncoder();
 const bytes = (s) => enc.encode(s).length;
 const ROLE_MSG = { editor: 'Viewers can read this script but not change it.', producer: 'Only producers can do that.' };
-const act = (asAdmin, action) => (asAdmin ? `admin_${action}` : action);
+export const act = (asAdmin, action) => (asAdmin ? `admin_${action}` : action);
 
-function needRole(ctx, role) {
+export function needRole(ctx, role) {
   if (!ctx.asAdmin && ROLE_RANK[ctx.role] < ROLE_RANK[role]) throw new HttpError(403, 'not_allowed', ROLE_MSG[role]);
 }
 
@@ -29,7 +32,7 @@ async function projectCtx(env, actor, projectId, role = 'viewer') {
   return ctx;
 }
 
-async function docCtx(env, actor, docId, role = 'viewer') {
+export async function docCtx(env, actor, docId, role = 'viewer') {
   const doc = await env.DB.prepare(
     'select d.*, u.name as updated_by_name from editor_docs d left join users u on u.id = d.updated_by where d.id = ?1 and d.archived_at is null',
   ).bind(docId).first();
@@ -47,10 +50,16 @@ function revisionOf(doc) {
 function meta(doc) {
   return {
     id: doc.id, title: doc.title, version: doc.version, size: doc.size, pageCount: doc.page_count, sceneCount: doc.scene_count,
-    scenesLocked: doc.scenes_locked === 1, revision: revisionOf(doc), updatedAt: doc.updated_at, updatedByName: doc.updated_by_name || '',
+    scenesLocked: doc.scenes_locked === 1, lockedAt: doc.locked_at || null, revision: revisionOf(doc), updatedAt: doc.updated_at, updatedByName: doc.updated_by_name || '',
     createdAt: doc.created_at,
   };
 }
+
+// Who the writer is: the person named, or whoever started the script while they're still on the team. Only the writer locks it.
+export const isWriter = ({ doc, asAdmin }, actor) => asAdmin || (doc.writer_id || doc.created_by) === actor.id;
+export const writerOf = (env, doc) => env.DB.prepare(`select u.id, u.name from users u join projects p on p.id = ?2 join studio_members m on m.studio_id = p.studio_id and m.user_id = u.id where u.id = ?1 and m.role != 'viewer'`).bind(doc.writer_id || doc.created_by, doc.project_id).first();
+/** Refuses a change to a locked script that isn't in a round of colored pages. */
+const needOpen = (doc) => { if (doc.locked_at && doc.revision_active !== 1) throw new HttpError(423, 'script_locked', SHUT); };
 
 const stats = (content, locked) => { const o = outline(content.elements, locked); return { pages: o.pageCount, scenes: o.scenes.length }; };
 
@@ -60,13 +69,13 @@ function cleanOrThrow(raw) {
   try { return cleanDoc(raw); } catch (e) { if (e instanceof RangeError) throw tooBig(); throw e; }
 }
 
-function snapshot(env, doc, { version, label, kind, content, actor }) {
+export function snapshot(env, doc, { version, label, kind, content, actor }) {
   return env.DB.prepare('insert into editor_versions (doc_id, version, label, kind, content, size, created_by) values (?1, ?2, ?3, ?4, ?5, ?6, ?7)')
     .bind(doc.id, version, cleanText(label, 120), kind, content, bytes(content), actor?.id ?? null);
 }
 
 /** Writes new content as the next version, guarded so two saves can't both land on the same version. */
-async function writeContent(env, doc, actor, content, { extra = '', binds = [], locked = doc.scenes_locked === 1 } = {}) {
+export async function writeContent(env, doc, actor, content, { extra = '', binds = [], locked = doc.scenes_locked === 1 } = {}) {
   const text = JSON.stringify(content);
   if (bytes(text) > MAX_BYTES) throw tooBig();
   const s = stats(content, locked);
@@ -89,9 +98,11 @@ async function listDocs({ env, actor, params }) {
     `select d.id, d.title, d.version, d.size, d.page_count, d.scene_count, d.scenes_locked, d.revision_sets, d.revision_active, d.created_at, d.updated_at, u.name as updated_by_name
      from editor_docs d left join users u on u.id = d.updated_by where d.project_id = ?1 and d.archived_at is null order by d.updated_at desc`,
   ).bind(project.id).all()).results;
+  // Asked for by itself, because a database without migration 0022 doesn't have the column.
+  const locks = await env.DB.prepare('select id, locked_at from editor_docs where project_id = ?1 and locked_at is not null').bind(project.id).all().then((r) => new Map(r.results.map((x) => [x.id, x.locked_at])), () => new Map());
   const scriptOn = await moduleOn(env, 'script', project.id);
   const scriptScenes = scriptOn ? (await env.DB.prepare(`select count(*) as n from scenes where project_id = ?1 and body != ''`).bind(project.id).first()).n : 0;
-  return json({ docs: rows.map(meta), scriptOn, scriptScenes, role, asAdmin });
+  return json({ docs: rows.map((r) => meta({ ...r, locked_at: locks.get(r.id) })), scriptOn, scriptScenes, role, asAdmin });
 }
 
 async function createDoc({ env, request, actor, params }) {
@@ -179,6 +190,7 @@ async function saveDoc({ env, request, actor, params }) {
   if (base !== doc.version) {
     return json({ error: 'Someone else saved this script since you opened it.', code: 'conflict', latest: latestOf(doc) }, 409);
   }
+  needOpen(doc);
   const next = cleanOrThrow(b.content);
   const prev = parseJson(doc.content, blankDoc());
   const locked = doc.scenes_locked === 1;
@@ -247,10 +259,13 @@ async function getVersion({ env, actor, params }) {
 /** Copies a snapshot back as a new version. The script as it was just before is kept as a snapshot too. */
 async function restoreVersion({ env, actor, params }) {
   const { v, doc, project, asAdmin } = await versionCtx(env, actor, params.vid, 'producer');
+  needOpen(doc);
   const name = v.label || `version ${v.version}`;
   let content = cleanOrThrow(parseJson(v.content, blankDoc()));
   const locked = doc.scenes_locked === 1;
   content.elements = numberScenes(locked ? content.elements : content.elements.filter((e) => !e.omitted), locked);
+  // After the lock, going back is a change like any other: it's marked in the open color, and a scene that isn't in the older draft stays as OMITTED.
+  if (doc.locked_at) { const now = parseJson(doc.content, blankDoc()).elements; content.elements = markRevisions(now, numberScenes(keepOmitted(now, content.elements), true), revisionOf(doc).current); }
   const before = snapshot(env, doc, { version: doc.version, label: `Before restoring "${name}"`, kind: 'restore', content: doc.content, actor });
   const { version } = await writeContent(env, doc, actor, content, { extra: ', autosaves = 0' });
   await env.DB.batch([
@@ -316,12 +331,21 @@ async function deleteComment({ env, actor, params }) {
 
 // --- revisions and locked scene numbers (producers) ------------------------------------------------------------
 
+/** Before the lock only a producer runs the colors. After it the writer can too, because it's the only way they can change their script. */
+async function colorCtx(env, actor, docId) {
+  const ctx = await docCtx(env, actor, docId, 'editor');
+  if (!(ctx.doc.locked_at && isWriter(ctx, actor))) needRole(ctx, 'producer');
+  return ctx;
+}
+const closed = (sets, at) => sets.map((s, i) => (i === sets.length - 1 && !s.finishedAt ? { ...s, finishedAt: at } : s));
+
 async function startRevision({ env, request, actor, params }) {
-  const { doc, project, asAdmin } = await docCtx(env, actor, params.docId, 'producer');
+  const { doc, project, asAdmin } = await colorCtx(env, actor, params.docId);
   const b = await readJson(request);
   const rev = revisionOf(doc);
-  const name = REVISION_NAMES.includes(b.name) ? b.name : nextRevisionName(rev.sets);
-  const sets = [...rev.sets, { name, startedAt: nowIso(), startedBy: actor.name || '' }].slice(-40);
+  // Once it's locked the colors go in the order everyone on a set knows: Blue, Pink, Yellow and on. Nobody picks.
+  const name = !doc.locked_at && REVISION_NAMES.includes(b.name) ? b.name : nextRevisionName(rev.sets);
+  const sets = [...(doc.locked_at ? closed(rev.sets, nowIso()) : rev.sets), { name, startedAt: nowIso(), startedBy: actor.name || '' }].slice(-40);
   const before = snapshot(env, doc, { version: doc.version, label: `Before ${name} revisions`, kind: 'revision', content: doc.content, actor });
   let version = doc.version;
   if (b.clearMarks) {
@@ -336,9 +360,10 @@ async function startRevision({ env, request, actor, params }) {
 }
 
 async function stopRevision({ env, actor, params }) {
-  const { doc, project, asAdmin } = await docCtx(env, actor, params.docId, 'producer');
+  const { doc, project, asAdmin } = await colorCtx(env, actor, params.docId); const rev = revisionOf(doc);
   await env.DB.batch([
-    env.DB.prepare('update editor_docs set revision_active = 0 where id = ?1').bind(doc.id),
+    env.DB.prepare('update editor_docs set revision_active = 0, revision_sets = ?2 where id = ?1').bind(doc.id, JSON.stringify(doc.locked_at && rev.active ? closed(rev.sets, nowIso()) : rev.sets)),
+    ...(doc.locked_at && rev.active ? [snapshot(env, doc, { version: doc.version, label: `${rev.current} pages`, kind: 'revision', content: doc.content, actor })] : []),   // each color can be read again as it went out
     logStatement(env, { actor, studioId: project.studio_id, projectId: project.id, action: act(asAdmin, 'editor_revisions_stopped'), detail: { title: doc.title } }),
   ]);
   return json({ ok: true });
@@ -349,6 +374,7 @@ async function setLock({ env, request, actor, params }) {
   const { doc, project, asAdmin } = await docCtx(env, actor, params.docId, 'producer');
   const b = await readJson(request);
   const locked = Boolean(b.locked);
+  if (doc.locked_at && !locked) return json({ error: 'The script is locked, so its scene numbers stay as they are.', code: 'script_locked' }, 409);
   if (locked === (doc.scenes_locked === 1)) return json({ ok: true, version: doc.version, scenesLocked: locked });
   const content = parseJson(doc.content, blankDoc());
   content.elements = numberScenes(locked ? content.elements : content.elements.filter((e) => !e.omitted), false);
@@ -372,7 +398,7 @@ async function heartbeat({ env, request, actor, params }) {
     ]);
   }
   return json({ others: await others(env, doc.id, actor.id), version: doc.version, updatedByName: doc.updated_by_name || '', updatedAt: doc.updated_at,
-    scenesLocked: doc.scenes_locked === 1, revision: revisionOf(doc) });
+    scenesLocked: doc.scenes_locked === 1, lockedAt: doc.locked_at || null, revision: revisionOf(doc) });
 }
 
 export const editorRoutes = [

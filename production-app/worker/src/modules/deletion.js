@@ -236,14 +236,15 @@ export async function finishDeletion(env, id) {
   let studios;
   try {
     studios = await studioPlan(env, user.id, parseJson(claim.studios, {}));
-    // Tables from migrations 0012, 0018 and 0019 may not be there yet.
-    const tables = new Set((await all(env, `select name from sqlite_master where type = 'table' and name in ('user_blocks', 'terms_accepted', 'date_cards', 'activity_seen', 'ai_keys')`)).map((t) => t.name));
+    // Tables from migrations 0012, 0018, 0019, 0021 and 0022 may not be there yet.
+    const tables = new Set((await all(env, `select name from sqlite_master where type = 'table' and name in ('user_blocks', 'terms_accepted', 'date_cards', 'activity_seen', 'ai_keys', 'script_asks')`)).map((t) => t.name));
     await env.DB.batch([
       ...eraseStatements(env, user, studios, finishedAt),
       ...(tables.has('user_blocks') ? [env.DB.prepare('delete from user_blocks where user_id = ?1 or blocked_id = ?1').bind(user.id)] : []),
       ...(tables.has('terms_accepted') ? [env.DB.prepare('delete from terms_accepted where user_id = ?1').bind(user.id)] : []),
       ...(tables.has('date_cards') ? [env.DB.prepare('update date_cards set who_id = null where who_id = ?1').bind(user.id)] : []),
       ...(tables.has('ai_keys') ? [env.DB.prepare('delete from ai_keys where user_id = ?1').bind(user.id)] : []),
+      ...(tables.has('script_asks') ? [env.DB.prepare('delete from script_asks where user_id = ?1').bind(user.id)] : []),
       ...(tables.has('activity_seen') ? [env.DB.prepare('delete from activity_seen where user_id = ?1').bind(user.id)] : []),
       env.DB.prepare(`update account_deletions set status = 'done', finished_at = ?2, studios = '{}' where id = ?1`).bind(id, finishedAt),
       logStatement(env, { actor: approver, action: 'account_deleted', detail: { request: id } }),
