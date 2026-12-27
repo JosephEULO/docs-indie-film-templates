@@ -16,12 +16,13 @@ export const SCREENS = [
   { id: 'expenses', label: 'Expenses', module: ['expenses'] },
   { id: 'budget', label: 'Budget Report', module: ['budget_report'] },
   { id: 'dates', label: 'Dates board', module: ['dates_board'] },
+  { id: 'binder', label: 'Production binder', module: ['binder'], producer: true },
 ];
 export const labelOf = (id) => ({ modules: 'Modules', settings: 'Settings & activity' })[id] ?? SCREENS.find((s) => s.id === id)?.label ?? id;
 
 export function openScreens(modules, isProducer) {
   const on = (m) => modules.find((x) => x.id === m)?.on;
-  return [...SCREENS.filter((s) => s.module.some(on) && (s.needs ?? []).every(on)).map((s) => s.id), 'modules', ...(isProducer ? ['settings'] : [])];
+  return [...SCREENS.filter((s) => s.module.some(on) && (s.needs ?? []).every(on) && (isProducer || !s.producer)).map((s) => s.id), 'modules', ...(isProducer ? ['settings'] : [])];
 }
 
 /** One plain line on what each screen is for. */
@@ -41,4 +42,5 @@ export const ABOUT = {
   expenses: 'Petty cash and receipts.',
   budget: 'What was planned against what was spent.',
   dates: 'Every date the film has, and how long is left.',
+  binder: 'The whole project in folders, to take with you as a ZIP.',
 };

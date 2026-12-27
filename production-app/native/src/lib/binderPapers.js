@@ -1,0 +1,109 @@
+// What each paper in the production binder says, as the same plain blocks the call sheet and the packet are made of (paper.js, cot.js).
+// They're drawn as PDFs by pdfPaper.js. Nothing here fetches anything: it's handed what the server answered.
+import { STATUSES, STEPS, PAPERS, STATES as US, papersFor, stepStatus } from '../../../web/src/lib/bizSetup.js';
+import { STATES } from '../../../web/src/lib/datesBoard.js';
+import { homeOf } from '../../../web/src/lib/storyBoard.js';
+import { isLink, looksOfRef, picsOf, withLooks } from '../../../web/src/lib/visionBook.js';
+import { many } from './calls.js';
+import { doing, memoLines, owedLine, signedLine } from './cast.js';
+import { titleOf, waitsOf, isDone } from './datesBoard.js';
+import { cash, CARD_STATE, dayLine, EXPENSE_STATE, hrs, kitLine, paidWith, rateDates, rateLine, rateState } from './money.js';
+import { CATS, draftLine, grouped, needsOf, pagesOf, setupName } from './scenes.js';
+import { day, span } from './schedule.js';
+import { nameOf } from './story.js';
+
+/** The top of every paper: whose it is, what it is, and the day it was made. */
+export const top = (c, foot, facts = []) => ({ id: 'top', kind: 'head', left: { label: 'Production', lines: [[c.studio.name, '']] }, mid: { title: c.project.title, foot }, right: { label: `Made ${day(c.today)}`, facts: facts.filter(([, v]) => v) } });
+const text = (title, t) => (String(t ?? '').trim() ? { kind: 'text', title, text: String(t).trim() } : null);
+const facts = (title, rows) => (rows.length ? { kind: 'table', title, head: ['', ''], widths: [150, 0], bold: 0, rows: rows.map(([k, v]) => ({ cells: [k, String(v)] })) } : null);
+const only = (list) => list.filter(Boolean);
+/** Phone numbers and addresses of anyone under 18 stay out of the binder, whoever takes it. */
+const reach = (p) => (p.isMinor ? ['Under 18. Reach their guardian in the app.', ''] : [p.email, p.phone]);
+
+export const ideaPaper = (c, item) => only([top(c, item.kind === 'script' ? 'The script it started from' : 'The idea it started from', [['Written', day(item.createdAt)]]), text(nameOf(item), item.body), item.kind === 'script' && facts('The file', [['Name', item.filename], ['Scenes', item.sceneCount], ['Pages', item.pageCount]].filter(([, v]) => v)),
+  item.scenes?.length > 0 && { kind: 'table', title: 'Its scenes', head: ['Scene', 'Heading', 'Characters'], widths: [52, 0, 0], rows: item.scenes.map((s) => ({ cells: [String(s.number ?? ''), s.heading, (s.characters ?? []).join(', ')] })) }]);
+
+export function planPaper(c, plan, boardOn) {
+  const story = (b) => plan.stories.find((s) => s.id === homeOf(plan, b))?.name ?? ''; const beats = plan.beats.filter((b) => !b.parked); const parked = plan.beats.filter((b) => b.parked); const says = (b) => b.text.trim() || (b.hint ? `(${b.hint}, not written yet)` : 'Not written yet');
+  const people = (b) => (b.who ?? []).map((id) => plan.people.find((p) => p.id === id)?.name).filter(Boolean).join(', '); const what = [plan.type, plan.genres.join(', '), plan.minutes && many(plan.minutes, 'minute'), plan.episodes && many(plan.episodes, 'episode')].filter(Boolean).join(', ');
+  const more = boardOn && beats.some((b) => story(b) || people(b));
+  return only([top(c, 'Logline, premise and beats'), text('What it is', what), text('Logline', plan.logline), text('Other loglines tried', plan.tries.join('\n')), text('The version being told', plan.angle), text('Premise', plan.premise),
+    beats.length > 0 && { kind: 'table', title: 'Beats', head: ['#', 'What happens', ...(more ? ['Story', 'Who\'s in it'] : [])], widths: [28, 0, ...(more ? [104, 118] : [])], rows: beats.map((b, i) => ({ cells: [String(i + 1), says(b), ...(more ? [story(b), people(b)] : [])] })) },
+    parked.length > 0 && text('Kept to one side', parked.map(says).join('\n'))]);
+}
+/** The order things happen in is only worth a paper when it isn't the order they're seen in. */
+export function timelinePaper(c, plan) {
+  if (!plan.happens.length) return null; const num = new Map(plan.beats.filter((b) => !b.parked).map((b, i) => [b.id, i + 1])); const rows = plan.happens.map((id) => plan.beats.find((b) => b.id === id && !b.parked)).filter(Boolean);
+  return rows.length ? [top(c, 'The story in the order it happened'), { kind: 'table', title: 'What happened, first to last', head: ['', 'What happens', 'Seen as beat'], widths: [28, 0, 92], rows: rows.map((b, i) => ({ cells: [String(i + 1), b.text || b.hint, String(num.get(b.id) ?? '')] })) }] : null;
+}
+const PAGE = [['about', 'Who they are'], ['flaw', 'What holds them back'], ['strength', 'What they\'re good at'], ['want', 'What they want'], ['catch', 'The catch'], ['start', 'Where they start'], ['turns', 'What turns them'], ['end', 'Where they end']];
+export const charactersPaper = (c, plan) => [top(c, 'Character bible'), ...plan.people.map((p) => { const rows = [...PAGE.map(([k, l]) => [l, p[k]?.trim()]), ['Traits', p.traits.map((t) => t.text).filter(Boolean).join('\n')]].filter(([, v]) => v); return facts(p.name || 'No name yet', rows.length ? rows : [['', 'Nothing written yet.']]); })];
+
+/** `pics` is every picture that could be read: id to { bytes, w, h }. */
+export function visionPaper(c, book, scenes, pics) {
+  const show = (refs) => ({ kind: 'pictures', items: refs.map((r) => ({ id: r.id, note: [r.note.trim(), r.from && `From ${r.from}`].filter(Boolean).join('. '), w: r.w, h: r.h, ...pics.get(r.id) })) }); const links = book.refs.filter(isLink); const loose = book.refs.filter((r) => !isLink(r) && !looksOfRef(book, r.id).length);
+  return only([top(c, 'Director\'s vision book'), text('What it should feel like', book.feel), text('Director\'s statement', book.statement),
+    ...book.looks.flatMap((l, i) => { const mine = picsOf(book, l); const words = [l.feel, l.light && `Light: ${l.light}`, l.camera && `Camera: ${l.camera}`].filter(Boolean).join('\n'); return [{ kind: 'text', title: l.name || `Look ${i + 1}`, text: words || 'A look with no words yet.' }, l.colors.length > 0 && { kind: 'swatches', colors: l.colors }, mine.length > 0 && show(mine)]; }),
+    loose.length > 0 && { ...show(loose), title: 'More references' }, links.length > 0 && { kind: 'list', title: 'Links', rows: links.map((r) => ({ name: r.url, note: '', lines: r.note ? [r.note] : [] })) },
+    scenes?.length > 0 && { kind: 'table', title: 'A look for every scene', head: ['Scene', 'Heading', 'Look'], widths: [52, 0, 0], rows: withLooks(book, scenes).map((s) => ({ cells: [String(s.number), s.heading, s.look ? s.look.name || `Look ${book.looks.indexOf(s.look) + 1}` : ''] })) }]);
+}
+
+/** One person's deal as it was agreed, who signed and when, with the approved agreement beside it, word for word, as its own file. */
+export function dealPaper(c, p, signatures, doc, rate, file) {
+  const signed = signatures.map((s) => [...signedLine(s), s.method === 'docusign' ? 'in DocuSign' : 'in the app']);
+  return only([top(c, 'Deal memo and signatures', [['Status', p.status]]), facts(p.profile?.legalName || p.name, [['Their part', [doing(p), p.roleType, p.department !== 'Cast' && p.department].filter(Boolean).join(', ')], ['Union', p.unionStatus], p.isMinor && ['Under 18', p.guardianName ? `Guardian: ${p.guardianName}` : 'No guardian named yet']].filter((x) => x && x[1])),
+    facts('The deal', memoLines(p)) ?? text('The deal', 'Not filled in yet.'),
+    rate && facts('Rate, attached to the deal memo', [['Rate', rateLine(rate)], ['Kit', kitLine(rate)], ['Dates', rateDates(rate)], ['Note', rate.note], ['State', rateState({ rate, linked: p.linked })[0]]].filter(([, v]) => v)),
+    signed.length ? { kind: 'table', title: 'Signatures', head: ['', 'Name and date', 'How'], widths: [100, 0, 100], bold: 0, rows: signed.map((cells) => ({ cells })) } : text('Signatures', 'Nobody has signed yet.'),
+    { kind: 'text', title: 'The agreement', text: `${doc.title}. ${file ? `The approved wording is in this folder as ${file}, exactly as it was approved.` : 'The approved wording couldn\'t be copied into this binder.'}\nIts fingerprint (SHA-256): ${doc.sha256}` }]);
+}
+export function businessPaper(c, s) {
+  return only([top(c, 'Production business setup'), facts('The company', [['Name', s.companyName], ['State', US[s.state]]].filter(([, v]) => v)), { kind: 'list', title: 'Steps', rows: STEPS.map((step) => { const at = s.steps?.[step.id]; return { name: step.title, note: at?.date ? day(at.date) : '', state: STATUSES[stepStatus(s, step.id)], lines: papersFor(s, step).map((k) => `${s.papers?.[k] ? 'On hand' : 'Missing'}: ${PAPERS[k]}`) }; }), foot: 'The app never holds the numbers on these papers. Keep the papers themselves somewhere safe.' }]);
+}
+export function breakdownPaper(c, script, scenes) {
+  const all = CATS.map(([id, label]) => [label, [...new Set(scenes.flatMap((s) => s.items.filter((i) => i.category === id).map((i) => i.label)))]]).filter(([, l]) => l.length);
+  return only([top(c, 'Script breakdown', [['Draft', script?.filename], ['Length', draftLine(script, scenes)]]), facts('Everything the script needs', all.map(([l, items]) => [l, items.join(', ')])),
+    ...scenes.map((s) => ({ kind: 'text', title: `${s.number}. ${s.heading}  (${pagesOf(s.eighths)} ${s.eighths > 8 ? 'pages' : 'page'})`, text: [s.summary, ...needsOf(s).map((g) => `${g.label}: ${g.items.map((i) => i.label).join(', ')}`)].filter(Boolean).join('\n') || 'Nothing tagged yet.' }))]);
+}
+export function shotsPaper(c, setups, sheets) {
+  const days = [...sheets.map((d) => [d.id, `Day ${d.day_number}${d.shoot_date ? `, ${day(d.shoot_date)}` : ''}`]), [null, sheets.length ? 'Not on a day yet' : '']];
+  return [top(c, 'Shot list, by camera setup', [['Setups', String(setups.length)], ['Shots', String(setups.reduce((n, s) => n + s.shots.length, 0))]]), ...days.flatMap(([id, name]) => setups.filter((s) => (s.day_id ?? null) === id).map((s) => ({
+    kind: 'table', title: `${name ? `${name}. ` : ''}Setup ${s.letter}: ${setupName(s)}`, head: ['Shot', 'Size', 'What we see', 'Lens', 'Cameras', 'Done'], widths: [56, 56, 0, 56, 62, 42], bold: 0, none: 'No shots yet.', foot: [s.rig, s.est_minutes && many(s.est_minutes, 'minute')].filter(Boolean).join(', '),
+    rows: grouped(s.shots).flatMap((g) => [{ cells: ['', '', g.label, '', '', ''], tone: 'group' }, ...g.shots.map((x) => ({ cells: [x.code, x.size, [x.description, x.movement].filter(Boolean).join('. '), x.lens, x.cameras.join(', '), x.done ? 'Yes' : ''] }))]) })))];
+}
+export function peoplePaper(c, people) {
+  const table = (title, list) => list.length > 0 && { kind: 'table', title, head: ['Name', title === 'Cast' ? 'Character' : 'Job', 'Email', 'Phone', 'Status'], widths: [0, 0, 176, 92, 96], bold: 0, rows: list.map((p) => ({ cells: [p.name, doing(p), ...reach(p), p.status] })) };
+  return only([top(c, 'Cast and crew list', [['Cast', String(people.filter((p) => p.kind === 'actor').length)], ['Crew', String(people.filter((p) => p.kind !== 'actor').length)]]), table('Cast', people.filter((p) => p.kind === 'actor')), table('Crew', people.filter((p) => p.kind !== 'actor')), { kind: 'text', text: 'Personal details. Share this page only with people who need it. Contact details for anyone under 18 are left out.' }]);
+}
+const PAGES = { story: 'Story', prep: 'Prep', shoot: 'Shoot', post: 'Post', delivery: 'Delivery' };
+const dateRow = (d, today) => ({ cells: [d.due ? day(d.due) : waitsOf(d), titleOf(d), d.whoName ?? '', isDone(d, today) ? 'Done' : STATES[d.state] ?? ''], tone: isDone(d, today) ? 'wait' : '' });
+export function datesPaper(c, cards) {
+  const by = (id) => cards.filter((d) => d.page === id).sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9'));
+  return only([top(c, 'Every date'), ...Object.entries(PAGES).map(([id, label]) => by(id).length > 0 && { kind: 'table', title: label, head: ['Day', 'What', 'Who', ''], widths: [130, 0, 100, 74], rows: by(id).map((d) => dateRow(d, c.today)) })]);
+}
+export const footagePaper = (c, list, cards) => only([top(c, 'Where the footage is'), { kind: 'table', title: 'Footage and other big files', head: ['What', 'Where it\'s stored', 'Note'], widths: [0, 0, 0], bold: 0, none: 'Nobody has said where the footage is yet. Add it on the binder\'s screen and take the binder again.', rows: list.map((f) => ({ cells: [f.what, f.where, f.note] })) },
+  { kind: 'text', text: 'Footage is too big to pack, so it isn\'t in this binder.' }, cards?.some((d) => d.page === 'post') && { kind: 'table', title: 'Post-production dates', head: ['Day', 'What', 'Who', ''], widths: [130, 0, 100, 74], rows: cards.filter((d) => d.page === 'post').sort((a, b) => (a.due ?? '9').localeCompare(b.due ?? '9')).map((d) => dateRow(d, c.today)) }]);
+
+export const ratesPaper = (c, people) => [top(c, 'Rates'), { kind: 'table', title: 'Agreed with each deal memo', head: ['Name', 'Job', 'Rate', 'Kit', 'Accepted'], widths: [0, 0, 128, 104, 110], bold: 0, none: 'No rates yet.', rows: people.map((p) => ({ cells: [p.name, doing(p), rateLine(p.rate) || 'Not set', kitLine(p.rate), p.rate ? rateState(p)[0] : ''] })) }];
+export const timecardsPaper = (c, d) => { const sent = d.cards.filter((x) => x.status !== 'draft'); return [top(c, 'Timecards', [['Hours', hrs(d.totals.workedMin)], d.ratesOn && ['Gross', cash(d.totals.grossCents)]].filter(Boolean)), { kind: 'table', title: 'By day', head: ['Day', 'Name', 'Hours', ...(d.ratesOn ? ['Gross'] : []), 'State'], widths: [88, 110, 0, ...(d.ratesOn ? [80] : []), 92], bold: 1, none: 'No timecards sent in yet.',
+  rows: [...sent].sort((a, b) => a.workDate.localeCompare(b.workDate) || a.personName.localeCompare(b.personName)).map((x) => ({ cells: [day(x.workDate), x.personName, dayLine(x), ...(d.ratesOn ? [x.pay ? cash(x.pay.grossCents) : ''] : []), CARD_STATE[x.status]?.[0] ?? ''] })), foot: 'Before taxes, and before payroll works out what\'s owed. The spreadsheet beside this has every figure.' }]; };
+export const expensesPaper = (c, d, petty) => only([top(c, 'Expenses', [['Approved', cash(d.totals.approvedCents)], ['Waiting', cash(d.totals.waitingCents)]]), { kind: 'table', title: 'Receipts', head: ['Day', 'From', 'What for', 'Amount', 'State'], widths: [88, 100, 0, 76, 76], bold: 1, none: 'Nothing spent yet.',
+  rows: [...d.expenses].sort((a, b) => a.spentOn.localeCompare(b.spentOn)).map((e) => ({ cells: [day(e.spentOn), e.vendor, [e.description, `${e.category}. ${paidWith(e)}. ${e.submitterName}`, e.receiptUrl ? `Receipt: ${e.receiptUrl}` : `No receipt: ${e.noReceiptReason}`].filter(Boolean).join('\n'), cash(e.amountCents), EXPENSE_STATE[e.status]?.[0] ?? ''] })) },
+  petty?.length > 0 && { kind: 'table', title: 'Petty cash', head: ['Day', 'Who', 'What', 'Amount'], widths: [88, 0, 0, 84], rows: petty.map((e) => ({ cells: [day(e.onDate), e.holderName, [e.kind === 'issue' ? 'Given out' : 'Put back', e.note].filter(Boolean).join('. '), cash(e.amountCents)] })) }]);
+export const budgetPaper = (c, d) => only([top(c, 'Budget report', [['Planned', cash(d.totals.plannedCents)], ['Spent', cash(d.totals.actualCents)], ['Left', cash(d.totals.remainingCents)]]), { kind: 'table', title: 'By category', head: ['', 'Planned', 'Spent', 'Left'], widths: [0, 88, 88, 88], none: 'No budget yet.',
+  rows: d.categories.flatMap((g) => [{ cells: [g.category, cash(g.plannedCents), cash(g.actualCents), cash(g.remainingCents)], tone: 'group' }, ...g.lines.map((l) => ({ cells: [l.name, cash(l.plannedCents), cash(l.actualCents), cash(l.remainingCents)] }))]) }, text('Notes', (d.notes ?? []).map((n) => (typeof n === 'string' ? n : n.text ?? '')).join('\n'))]);
+
+export function creditsPaper(c, people) {
+  const as = (p) => p.deal?.creditAs || p.profile?.legalName || p.name; const list = (title, l) => l.length > 0 && { kind: 'table', title, head: ['Credit', title === 'Cast' ? 'Character' : 'Job', 'IMDb', 'Credit sent in'], widths: [0, 0, 150, 96], bold: 0, rows: l.map((p) => ({ cells: [as(p), doing(p), p.profile?.imdb ?? '', p.credit?.live ? 'Live' : p.credit?.submitted ? day(p.credit.submitted) : 'Not yet'] })) };
+  return only([top(c, 'Credits'), list('Cast', people.filter((p) => p.kind === 'actor')), list('Crew', people.filter((p) => p.kind !== 'actor'))]);
+}
+export const copiesPaper = (c, people) => [top(c, 'What the cast and crew are owed'), { kind: 'list', title: 'Copies', none: 'Nobody has signed yet.', rows: people.map((p) => ({ name: p.name, note: doing(p), state: p.status, lines: p.delivery.items.map((i) => `${i.label}: ${owedLine(i)}`) })), foot: 'What each person\'s agreement promises them, and where it stands today.' }];
+
+/** The first page anyone opens: what's in each folder, what isn't in here, and why. */
+export function startPaper(c, folders, { left = [], shoot, letters = false } = {}) {
+  return only([top(c, 'Production binder', [['Shoot', shoot]]), text('What this is', `Everything the app holds for ${c.project.title}, in folders, as it stood on ${day(c.today)}. The papers are PDFs. Spreadsheets and script files open in the apps they belong to. It has pay, personal details and agreements in it, so keep it somewhere private.`),
+    ...folders.map((f) => ({ kind: 'table', title: f.name, head: ['', ''], widths: [0, 90], rows: f.files.map((x) => ({ cells: [x.path, x.pages ? many(x.pages, 'page') : ''] })), none: 'Nothing in this one yet.' })),
+    left.length > 0 && { kind: 'list', title: 'Not in this binder', rows: left.map((x) => ({ name: x.what, note: '', lines: [x.why] })) },
+    letters && text('About some letters', 'A few names or words use letters that these PDFs can\'t show. Those papers have a web page beside them with the same name, and it shows every letter.')]);
+}
+export const shootLine = (d = {}) => (d.shootStart ? span(d.shootStart, d.shootEnd) : '');

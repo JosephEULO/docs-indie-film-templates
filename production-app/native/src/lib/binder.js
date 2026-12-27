@@ -1,0 +1,130 @@
+// The production binder: which folders it has, what goes in each, and packing it. It's put together here, on the phone or computer that
+// asked for it, from the same answers the app's own screens get, so it can only hold what this person can already open. The names of the
+// folders are a proposal, kept in one place so they're easy to change.
+import { strToU8, Zip, ZipDeflate, ZipPassThrough } from 'fflate';
+import { exportDoc, EXPORTS, fromBreakdownScenes } from '../../../web/src/lib/screenplay.js';
+import { jpegSize } from '../../../web/src/lib/pdf.js';
+import { scriptPdf } from '../../../web/src/lib/scriptPdf.js';
+import { isLink } from '../../../web/src/lib/visionBook.js';
+import * as P from './binderPapers.js';
+import { many } from './calls.js';
+import { packetBlocks } from './cot.js';
+import { reportBlocks, sheetBlocks } from './paper.js';
+import { pageHtml } from './paperHtml.js';
+import { paperPdf } from './pdfPaper.js';
+
+const pad = (n) => String(n ?? 0).padStart(2, '0');
+/** A name any computer will take, for a file or a folder. */
+export function safeName(v, or = 'Untitled') { const t = String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f<>:"/\\|?*]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+|[. ]+$/g, '').slice(0, 80).trim(); return !t || /^(con|prn|aux|nul|com\d|lpt\d)$/i.test(t) ? or : t; }
+const phrase = (has, list) => list.filter(([k]) => has[k] > 0).map(([k, one, more]) => many(has[k], one, more)).join(', ');
+
+/**
+ * The folders, in the order a film is made. `page` is the page of the app it belongs to, which gives it its color. `what` says what's
+ * in it from the server's counts, in a few words, and `make` fills it. Each piece asks only for modules that are on (see `ask`).
+ */
+export const FOLDERS = [
+  { id: 'story', name: '01_STORY_&_DEVELOPMENT', page: 'story', about: 'The idea, the logline and beats, and the characters.', what: (h) => phrase(h, [['ideas', 'idea'], ['beats', 'beat'], ['characters', 'character']]) || (h.plans ? 'The logline' : ''),
+    async make(b) {
+      const items = (await b.ask(['story_dept'], '/story', 'The idea'))?.items ?? []; const many1 = items.length > 1;
+      for (const i of items) { const full = (await b.read(`/api/story/${i.id}`, 'The idea'))?.item ?? i; b.paper(many1 ? `The idea, ${safeName(i.title || i.id.slice(0, 6))}` : 'The idea', P.ideaPaper(b.c, full)); }
+      const d = await b.ask(['story_dept', 'story_plan'], '/plan', 'The logline and beats'); const plan = d?.plan; if (!plan) return; const board = b.on('story_board');
+      if (['logline', 'premise', 'angle'].some((k) => plan[k]?.trim()) || plan.beats.length || plan.genres.length) b.paper('Logline, premise and beats', P.planPaper(b.c, plan, board));
+      if (board && plan.people.length) b.paper('Character bible', P.charactersPaper(b.c, plan)); const order = board && P.timelinePaper(b.c, plan); if (order) b.paper('The story in the order it happened', order);
+    } },
+  { id: 'script', name: '02_SCRIPT', page: 'story', about: 'The script as a PDF and in every format the Script Editor exports.', what: (h) => (h.scripts ? `${many(h.scripts, 'script')}, ${EXPORTS.length} files each` : h.scenes ? `${many(h.scenes, 'scene')}, ${EXPORTS.length} files` : ''),
+    async make(b) {
+      const docs = (await b.ask(['editor'], '/editor', 'The script'))?.docs ?? []; const used = new Set();
+      const all = (doc, opts, title) => { let at = safeName(title, 'Script'); while (used.has(at.toLowerCase())) at = `${at} (2)`; used.add(at.toLowerCase()); const dir = docs.length > 1 ? `${at}/` : '';
+        const pdf = scriptPdf(doc, { ...opts, title }); b.put(`${dir}${at}.pdf`, pdf.bytes, pdf.pages); if (pdf.missed.length) b.letters = true;
+        for (const e of EXPORTS.filter((x) => x.id !== 'pdf')) { const f = exportDoc(e.id, doc, { ...opts, title }); b.put(`${dir}${at}${e.id === 'fdx-notes' ? ' with notes' : ''}.${e.ext}`, f.data); } };
+      for (const m of docs) {
+        const d = await b.read(`/api/editor/${m.id}`, `The script "${m.title}"`); if (!d) continue; const { doc } = d;
+        all(doc.content, { revisionSets: doc.revision?.sets ?? [], scenesLocked: doc.scenesLocked, comments: d.comments ?? [] }, doc.title);
+      }
+      if (docs.length) return; const s = await b.ask(['script'], '/script', 'The script'); if (s?.scenes?.some((x) => x.body)) all(fromBreakdownScenes(s.scenes), {}, b.c.project.title);
+    } },
+  { id: 'vision', name: '03_VISION_BOOK', page: 'story', about: 'The director\'s statement, the looks with their palettes, and the pictures.', what: (h) => phrase(h, [['looks', 'look'], ['refs', 'reference']]) || (h.statements ? 'The director\'s statement' : ''),
+    async make(b) {
+      const d = await b.ask(['story_dept', 'vision_book'], '/vision', 'The vision book'); const book = d?.book; if (!book || !(book.feel || book.statement || book.looks.length || book.refs.length)) return; const pics = new Map(); let n = 0;
+      for (const r of book.refs.filter((x) => !isLink(x))) {
+        n += 1; const uri = (await b.read(`/api/story/${d.item.id}/vision/pictures/${r.id}`, `Picture ${n} in the vision book`))?.picture; const m = /^data:image\/(\w+)[^,]*;base64,(.+)$/.exec(uri ?? ''); if (!m) continue;
+        const bytes = fromBase64(m[2]); const size = jpegSize(bytes); b.put(`Pictures/${pad(n)}${r.note.trim() ? ` ${safeName(r.note.trim().split('\n')[0].slice(0, 50), '')}` : ''}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`, bytes); if (size) pics.set(r.id, { bytes, w: size.w, h: size.h });
+      }
+      b.paper('Vision book', P.visionPaper(b.c, book, d.scenes, pics));
+    } },
+  { id: 'rights', name: '04_AGREEMENTS_&_RIGHTS', page: 'prep', about: 'Everyone\'s deal memo and signatures, the approved agreements word for word, and the chain of title.', what: (h) => [h.people > 0 && `${h.signed ?? 0} of ${h.people} signed`, h.rights > 0 && many(h.rights, 'outside right')].filter(Boolean).join(', '),
+    async make(b) {
+      const d = await b.ask(['cast'], '/people', 'Cast and crew'); const people = d?.people ?? []; const rates = new Map(((await b.ask(['rates'], '/rates', 'Rates'))?.people ?? []).map((p) => [p.id, p.rate])); const names = new Map(); const files = new Map();
+      for (const p of people) {
+        const one = await b.read(`/api/people/${p.id}`, `${p.name}'s deal memo`); if (!one) continue; const doc = one.document; const file = doc.file.split('/').pop();
+        if (!files.has(doc.file)) files.set(doc.file, await b.bytes(doc.file, `The wording of ${doc.title}`));
+        const base = safeName(p.name, 'Someone'); const n = (names.get(base.toLowerCase()) ?? 0) + 1; names.set(base.toLowerCase(), n); const dir = `People/${n > 1 ? `${base} (${n})` : base}/`; const own = files.get(doc.file);
+        b.paper(`${dir}Deal memo and signatures`, P.dealPaper(b.c, one.person, one.signatures, doc, rates.get(p.id), own && file), `${p.name}, deal memo and signatures`); if (own) b.put(`${dir}${file}`, own);
+      }
+      const cot = await b.ask(['cot'], '/cot', 'Chain of Title'); if (cot) { b.paper('Chain of Title', packetBlocks(cot)); await b.sheet(['cot'], '/cot/packet.csv', 'Chain of Title.csv', 'The Chain of Title spreadsheet'); }
+    } },
+  { id: 'prep', name: '05_PREP', page: 'prep', about: 'The company, the breakdown, the shot list, the cast and crew list and the dates.', what: (h) => [phrase(h, [['scenes', 'scene'], ['setups', 'camera setup'], ['people', 'person', 'people'], ['dates', 'date']]), h.business && 'business setup'].filter(Boolean).join(', '),
+    async make(b) {
+      const biz = (await b.ask(['biz_setup'], '/business', 'Business setup'))?.setup; if (biz?.answer === 'yes') b.paper('Business setup', P.businessPaper(b.c, biz));
+      const s = await b.ask(['script'], '/script', 'The breakdown'); if (s?.scenes?.length) b.paper('Script breakdown', P.breakdownPaper(b.c, s.script, s.scenes));
+      const shots = await b.ask(['shots'], '/shots', 'The shot list'); if (shots?.setups.length) b.paper('Shot list', P.shotsPaper(b.c, shots.setups, (await b.ask(['calls'], '/callsheets', 'Call sheets'))?.sheets ?? []));
+      const people = (await b.ask(['cast'], '/people', 'Cast and crew'))?.people ?? []; if (people.length) b.paper('Cast and crew list', P.peoplePaper(b.c, people));
+      const dates = await b.ask(['dates_board'], '/dates', 'The dates'); if (dates?.cards.length) b.paper('Dates', P.datesPaper(b.c, dates.cards));
+    } },
+  { id: 'shoot', name: '06_SHOOT', page: 'shoot', about: 'Every call sheet and production report, a day at a time.', what: (h) => phrase(h, [['sheets', 'call sheet'], ['reports', 'production report']]),
+    async make(b) {
+      for (const s of (await b.ask(['calls'], '/callsheets', 'Call sheets'))?.sheets ?? []) {
+        const day = `Day ${pad(s.day_number)}`; const full = await b.read(`/api/callsheets/${s.id}`, `The call sheet for ${day.toLowerCase()}`); if (full) b.paper(`Call sheets/${day}${s.shoot_date ? `, ${s.shoot_date}` : ''}${s.status === 'published' ? '' : ' (draft)'}`, sheetBlocks(full), `${b.c.project.title}, day ${s.day_number}`);
+        const r = b.on('cs_report') && (await b.read(`/api/callsheets/${s.id}/report`, `The production report for ${day.toLowerCase()}`)); if (r?.report.exists) b.paper(`Production reports/${day}${s.shoot_date ? `, ${s.shoot_date}` : ''}${r.report.status === 'locked' ? '' : ' (draft)'}`, reportBlocks({ ...r, actuals: r.report.actuals }), `${b.c.project.title}, production report, day ${s.day_number}`);
+      }
+    } },
+  { id: 'money', name: '07_MONEY', page: 'shoot', about: 'Rates, timecards, receipts and the budget report, with spreadsheets.', what: (h) => phrase(h, [['rates', 'rate'], ['timecards', 'timecard'], ['expenses', 'receipt'], ['budget', 'budget line']]),
+    async make(b) {
+      const rates = (await b.ask(['rates'], '/rates', 'Rates'))?.people ?? []; if (rates.some((p) => p.rate)) b.paper('Rates', P.ratesPaper(b.c, rates));
+      const t = await b.ask(['timecards'], '/timecards', 'Timecards'); if (t?.cards.some((x) => x.status !== 'draft')) { b.paper('Timecards', P.timecardsPaper(b.c, t)); await b.sheet(['timecards'], '/timecards.csv', 'Timecards.csv', 'The timecard spreadsheet'); }
+      const e = await b.ask(['expenses'], '/expenses', 'Expenses'); const petty = (await b.ask(['expenses'], '/petty-cash', 'Petty cash'))?.entries ?? []; if (e?.expenses.length || petty.length) b.paper('Expenses', P.expensesPaper(b.c, e ?? { expenses: [], totals: { approvedCents: 0, waitingCents: 0 } }, petty));
+      const g = await b.ask(['budget_report'], '/budget', 'The budget report'); if (g?.categories.length) { b.paper('Budget report', P.budgetPaper(b.c, g)); await b.sheet(['budget_report'], '/budget.csv', 'Budget report.csv', 'The budget spreadsheet'); }
+    } },
+  { id: 'post', name: '08_POST', page: 'post', about: 'Where the footage is stored, and the post-production dates.', what: (h, d) => (d.footage.length ? many(d.footage.length, 'place footage is kept', 'places footage is kept') : 'Nobody has said where the footage is yet'),
+    async make(b) { const dates = await b.ask(['dates_board'], '/dates', 'The dates'); b.paper('Where the footage is', P.footagePaper(b.c, b.footage, dates?.cards)); } },
+  { id: 'delivery', name: '09_DELIVERY', page: 'delivery', about: 'The credits, and what the cast and crew are owed.', what: (h) => phrase(h, [['people', 'credit']]),
+    async make(b) { const people = ((await b.ask(['cast'], '/people', 'Cast and crew'))?.people ?? []).filter((p) => p.status !== 'Invited'); if (!people.length) return; b.paper('Credits', P.creditsPaper(b.c, people)); b.paper('Copies owed', P.copiesPaper(b.c, people.filter((p) => ['Signed', 'Wrapped'].includes(p.storedStatus)))); } },
+];
+export const binderName = (title, today) => `${safeName(title, 'Production')} - production binder ${today}`;
+
+export function fromBase64(t) { const bin = globalThis.atob(t); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i += 1) out[i] = bin.charCodeAt(i); return out; }
+const OFF = (e) => e?.data?.code === 'module_off';
+
+/**
+ * Fills the folders asked for. `api` is { get, getFile, getBytes }, handed in so it can be tested without a phone. A piece that can't be
+ * read is left out, and `left` says which and why, so a binder is never quietly missing something.
+ */
+export async function fill({ project, studio, modules, today, footage = [], pick, api, step = () => {} }) {
+  const on = (m) => Boolean(modules.find((x) => x.id === m)?.on); const c = { project, studio, today }; const left = []; const asked = new Map(); const folders = []; let letters = false; const at = `/api/projects/${project.id}`;
+  const once = (key, fn, what) => { if (!asked.has(key)) asked.set(key, fn().catch((e) => { if (e?.status === 401) throw e; if (!OFF(e)) left.push({ what, why: e.message, status: e?.status ?? 0 }); return null; })); return asked.get(key); };
+  const list = FOLDERS.filter((f) => pick.includes(f.id));
+  for (const [i, f] of list.entries()) {
+    step({ n: i, of: list.length, id: f.id }); await pause(); const files = [];
+    const b = {
+      c, on, footage, put: (path, data, pages = 0) => files.push({ path, data: typeof data === 'string' ? strToU8(data) : data, pages }),
+      paper(path, blocks, title = `${project.title}, ${path.split('/').pop().replace(/^./, (x) => x.toLowerCase())}`) { const p = paperPdf(title, blocks); b.put(`${path}.pdf`, p.bytes, p.pages); if (p.missed.length) { letters = true; b.put(`${path}.html`, pageHtml(title, blocks)); } },
+      read: (path, what) => once(path, () => api.get(path), what), ask: (needs, path, what) => (needs.every(on) ? b.read(at + path, what) : Promise.resolve(null)),
+      bytes: (path, what) => once(path, async () => { const f = await api.getBytes(path); if (String.fromCharCode(...f.slice(0, 5)) !== '%PDF-') throw new Error('The file didn\'t come back as a PDF.'); return f; }, what), async sheet(needs, path, name, what) { const t = needs.every(on) && (await once(at + path, () => api.getFile(at + path), what)); if (t) b.put(name, t.text); },
+      set letters(v) { letters = letters || v; },
+    };
+    await f.make(b); folders.push({ id: f.id, name: f.name, page: f.page, files });
+  }
+  step({ n: list.length, of: list.length, id: '' }); const start = paperPdf(`${project.title}, production binder`, P.startPaper(c, folders, { left, letters, shoot: P.shootLine(project.dates) }));
+  return { name: binderName(project.title, today), start: { path: 'START HERE.pdf', data: start.bytes, pages: start.pages }, folders, left };
+}
+const pause = () => new Promise((r) => { setTimeout(r, 0); });   // lets the screen draw between folders
+const PACKED = /\.(pdf|jpg|jpeg|png|docx|celtx)$/i;   // already as small as they get
+
+/** One ZIP, everything inside a folder of the binder's own name, so opening it doesn't scatter files. */
+export async function pack({ name, start, folders }, now = new Date()) {
+  const chunks = []; let size = 0; let failed = null; const zip = new Zip((e, chunk) => { if (e) failed = e; else { chunks.push(chunk); size += chunk.length; } });
+  const add = (path, data) => { const f = PACKED.test(path) ? new ZipPassThrough(path) : new ZipDeflate(path, { level: 6 }); f.mtime = now; zip.add(f); f.push(data, true); };
+  add(`${name}/${start.path}`, start.data); for (const f of folders) { for (const x of f.files) add(`${name}/${f.name}/${x.path}`, x.data); await pause(); }
+  zip.end(); if (failed) throw failed; const out = new Uint8Array(size); let i = 0; for (const c of chunks) { out.set(c, i); i += c.length; } return out;
+}
+export const sizeOf = (n) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`);

@@ -44,7 +44,7 @@ const PANELS = {
 // Here the screen and its panel read the same answer. Pay is three answers in one, and a part someone may not see comes back empty.
 const may = (path) => get(path).catch((e) => { if (e.status === 403) return null; throw e; });
 const SHARED = {
-  ...Object.fromEntries(['script', 'shots', 'cot', 'expenses', 'budget', 'dates'].map((k) => [k, (p) => get(`${p}/${k}`)])),
+  ...Object.fromEntries(['script', 'shots', 'cot', 'expenses', 'budget', 'dates', 'binder'].map((k) => [k, (p) => get(`${p}/${k}`)])),
   pay: async (p) => { const [time, rates, rules] = await Promise.all(['timecards', 'rates', 'pay-rules'].map((k) => may(`${p}/${k}`))); return { time, rates, rules: rules?.rules ?? null }; },
 };
 

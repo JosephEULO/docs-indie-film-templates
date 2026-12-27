@@ -16,6 +16,7 @@ async function send(url, method, body, auth, asFile) {
   try {
     res = await fetch(url, { method, headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(auth && token ? { Authorization: `Bearer ${token}` } : {}) }, body: body !== undefined ? JSON.stringify(body) : undefined });
   } catch { throw new ApiError(0, { error: 'Can\'t reach the app right now. Check your connection and try again.' }); }
+  if (asFile === 'bytes' && res.ok) return new Uint8Array(await res.arrayBuffer());
   if (asFile && res.ok) return { name: /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1], text: await res.text() };
   const data = await res.json().catch(() => ({}));
   if (!res.ok) { if (auth && res.status === 401 && token) { token = null; await writeToken(null); onSignedOut(); } throw new ApiError(res.status, data); }
@@ -24,6 +25,8 @@ async function send(url, method, body, auth, asFile) {
 export const get = (p) => send(BASE + p, 'GET', undefined, true);
 /** A file the server makes, like a spreadsheet: its name and what's in it. */
 export const getFile = (p) => send(BASE + p, 'GET', undefined, true, true);
+/** A file that comes with the app, like an approved agreement, byte for byte. */
+export const getBytes = (p) => send(BASE + p, 'GET', undefined, false, 'bytes');
 export const post = (p, b = {}) => send(BASE + p, 'POST', b, true);
 export const put = (p, b) => send(BASE + p, 'PUT', b, true);
 export const patch = (p, b) => send(BASE + p, 'PATCH', b, true);

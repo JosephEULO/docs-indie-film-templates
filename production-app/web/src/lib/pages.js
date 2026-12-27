@@ -5,7 +5,7 @@ export const PAGES = [
   { id: 'prep', label: 'Prep', rooms: ['business', 'script', 'vision', 'shots', 'cast', 'pay'], next: 'The schedule, floor plans and the two budgets come to this page as each one is built.' },
   { id: 'shoot', label: 'Shoot', rooms: ['calls', 'pay', 'expenses', 'budget'], next: 'The slate and the shoot day view come to this page as each one is built.' },
   { id: 'post', label: 'Post', rooms: ['vision'], next: 'Footage, cuts, color and sound come to this page as each one is built.' },
-  { id: 'delivery', label: 'Delivery', rooms: ['cast', 'cot'], next: 'Actor packages, the film page and festivals come to this page as each one is built.' },
+  { id: 'delivery', label: 'Delivery', rooms: ['cast', 'cot', 'binder'], next: 'Actor packages, the film page and festivals come to this page as each one is built.' },
 ];
 
 /** Screens that belong to the whole project, not to one page. */

@@ -7,6 +7,7 @@ import { useProject } from '../../../lib/project';
 import { ABOUT, labelOf, SCREENS } from '../../../lib/screens';
 import { c } from '../../../theme';
 import { ProjectBoard } from '../../../components/Board';
+import Binder from '../../../components/Binder';
 import Budget from '../../../components/Budget';
 import Business, { ScriptDone } from '../../../components/Business';
 import Calls from '../../../components/Calls';
@@ -23,7 +24,7 @@ import Shots from '../../../components/Shots';
 import { ProjectVision } from '../../../components/Vision';
 import { ErrorNote, OnTheWeb, T, Toggle } from '../../../components/ui';
 
-const HERE = { idea: ProjectIdea, business: Business, cast: Cast, calls: Calls, cot: Cot, script: Script, shots: Shots, pay: Pay, expenses: Expenses, budget: Budget, dates: Dates };
+const HERE = { idea: ProjectIdea, business: Business, cast: Cast, calls: Calls, cot: Cot, script: Script, shots: Shots, pay: Pay, expenses: Expenses, budget: Budget, dates: Dates, binder: Binder };
 
 export default function Center() {
   const { at = '' } = useLocalSearchParams(); const x = useProject(); const { layout } = useLayout();

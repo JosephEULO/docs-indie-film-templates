@@ -1,0 +1,60 @@
+// The production binder (module 'binder'): the whole project as folders in one ZIP. The app puts it together from what this person can
+// already open, so nothing leaves here that they couldn't read one screen at a time, and no copy is kept. This says what each folder
+// would hold, keeps where the footage is stored, and writes down that a binder was taken. It holds pay and everyone's details, so it's
+// for producers and owners.
+import { json, readJson, parseJson, nowIso } from '../lib.js';
+import { needProject, needModule, moduleOn, logStatement } from '../access.js';
+import { cleanFolders, cleanFootage } from '../../../web/src/lib/binderRules.js';
+
+const act = (asAdmin, action) => (asAdmin ? `admin_${action}` : action);
+async function ctxFor(env, actor, id) { const ctx = await needProject(env, actor, id, 'producer'); await needModule(env, 'binder', ctx.project.id); return ctx; }
+const read = (env, id) => env.DB.prepare('select b.*, coalesce(nullif(u.name, \'\'), u.email) as by_name from binders b left join users u on u.id = b.taken_by where b.project_id = ?1').bind(id).first();
+const view = (r) => ({ footage: parseJson(r?.footage, []), version: r?.version ?? 0, taken: r?.taken_at ? { at: r.taken_at, by: r.by_name ?? '' } : null });
+
+// How many of each thing there is, module by module. A module that's off isn't counted, and its papers aren't in the binder.
+const OF_PROJECT = (table, more = '') => `select count(*) as n from ${table} where project_id = ?1${more}`;
+const OF_STORY = (table, what) => `select ${what} as n from ${table} t join story_items i on i.id = t.item_id where i.project_id = ?1 and i.archived_at is null`;
+const COUNTS = [
+  [['story_dept'], { ideas: OF_PROJECT('story_items', ' and archived_at is null') }],
+  [['story_dept', 'story_plan'], { beats: OF_STORY('story_plans', 'coalesce(sum(json_array_length(t.beats)), 0)'), plans: OF_STORY('story_plans', "coalesce(sum(t.logline <> '' or t.premise <> ''), 0)"), characters: OF_STORY('story_plans', 'coalesce(sum(json_array_length(t.people)), 0)') }],
+  [['story_dept', 'vision_book'], { looks: OF_STORY('vision_books', 'coalesce(sum(json_array_length(t.looks)), 0)'), refs: OF_STORY('vision_books', 'coalesce(sum(json_array_length(t.refs)), 0)'), statements: OF_STORY('vision_books', "coalesce(sum(t.statement <> '' or t.feel <> ''), 0)") }],
+  [['editor'], { scripts: OF_PROJECT('editor_docs', ' and archived_at is null') }], [['script'], { scenes: OF_PROJECT('scenes') }], [['shots'], { setups: OF_PROJECT('setups') }],
+  [['cast'], { people: OF_PROJECT('people'), signed: "select count(distinct s.person_id) as n from signatures s join people p on p.id = s.person_id where p.project_id = ?1 and s.signer = 'person'" }],
+  [['cot'], { rights: OF_PROJECT('cot_items') }], [['biz_setup'], { business: OF_PROJECT('biz_setups', " and answer = 'yes'") }], [['dates_board'], { dates: OF_PROJECT('date_cards') }],
+  [['calls'], { sheets: OF_PROJECT('call_sheets') }], [['cs_report'], { reports: OF_PROJECT('production_reports') }],
+  [['rates'], { rates: OF_PROJECT('deal_rates') }], [['timecards'], { timecards: OF_PROJECT('timecards', " and status <> 'draft'") }], [['expenses'], { expenses: OF_PROJECT('expenses') }], [['budget_report'], { budget: OF_PROJECT('budget_lines') }],
+];
+async function counts(env, id) {
+  const has = {};
+  await Promise.all(COUNTS.map(async ([needs, list]) => {
+    if (!(await Promise.all(needs.map((m) => moduleOn(env, m, id)))).every(Boolean)) return;
+    const keys = Object.keys(list); const rows = await env.DB.batch(keys.map((k) => env.DB.prepare(list[k]).bind(id))); keys.forEach((k, i) => { has[k] = rows[i].results[0]?.n ?? 0; });
+  }));
+  return has;
+}
+
+async function getBinder({ env, actor, params }) {
+  const { project } = await ctxFor(env, actor, params.id); const [has, row] = await Promise.all([counts(env, project.id), read(env, project.id)]); return json({ has, ...view(row) });
+}
+async function saveFootage({ env, request, actor, params }) {
+  const { project, asAdmin } = await ctxFor(env, actor, params.id); const b = await readJson(request, 256 * 1024); const row = await read(env, project.id); const from = Number.isInteger(b.baseVersion) ? b.baseVersion : row?.version ?? 0; const list = JSON.stringify(cleanFootage(b.footage));
+  const stmt = row ? env.DB.prepare('update binders set footage = ?3, version = version + 1, updated_by = ?4, updated_at = ?5 where project_id = ?1 and version = ?2').bind(project.id, from, list, actor.id, nowIso())
+    : env.DB.prepare('insert or ignore into binders (project_id, footage, version, updated_by) select ?1, ?3, 1, ?4 where ?2 = 0').bind(project.id, from, list, actor.id);
+  if (!(await stmt.run()).meta?.changes) return json({ error: 'Someone else changed this list while you were on it. It shows their version now, so add yours again.', code: 'conflict', ...view(await read(env, project.id)) }, 409);
+  await logStatement(env, { actor, studioId: project.studio_id, projectId: project.id, action: act(asAdmin, 'footage_list_saved') }).run(); return json(view(await read(env, project.id)));
+}
+/** The app says so once the ZIP is made. */
+async function markTaken({ env, request, actor, params }) {
+  const { project, asAdmin } = await ctxFor(env, actor, params.id); const folders = cleanFolders((await readJson(request)).folders); if (!folders.length) return json({ error: 'Say which folders were taken.' }, 400);
+  await env.DB.batch([
+    env.DB.prepare('insert into binders (project_id, taken_at, taken_by) values (?1, ?2, ?3) on conflict (project_id) do update set taken_at = excluded.taken_at, taken_by = excluded.taken_by').bind(project.id, nowIso(), actor.id),
+    logStatement(env, { actor, studioId: project.studio_id, projectId: project.id, action: act(asAdmin, 'binder_taken'), detail: { folders } }),
+  ]);
+  return json(view(await read(env, project.id)));
+}
+
+export const binderRoutes = [
+  { method: 'GET', path: '/api/projects/:id/binder', handler: getBinder },
+  { method: 'PUT', path: '/api/projects/:id/binder/footage', handler: saveFootage },
+  { method: 'POST', path: '/api/projects/:id/binder/taken', handler: markTaken },
+];

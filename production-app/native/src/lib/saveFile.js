@@ -1,4 +1,4 @@
-// Hands someone a file: the share sheet on an iPhone or iPad, a folder of their choosing on Android.
+// Hands someone a file: the share sheet on an iPhone or iPad, a folder of their choosing on Android. `text` is words, or the bytes of a file.
 import { Platform, Share } from 'react-native';
 import { Directory, File, Paths } from 'expo-file-system';
 

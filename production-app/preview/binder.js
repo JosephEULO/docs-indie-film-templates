@@ -1,0 +1,32 @@
+// The production binder in the React Native preview. The counts are read off the other sample screens, so changing one of them changes
+// what the folders say. The agreements in here are one-page stand-ins, not the approved wording.
+import { cleanFolders, cleanFootage } from '../web/src/lib/binderRules.js';
+import { makePdf } from '../web/src/lib/pdf.js';
+
+export function makeBinder({ rec, project, ok, copy, ask }) {
+  const sw = { id: 'binder', label: 'Production binder', phase: 'phase2' };
+  for (const k of Object.keys(rec)) if (/^\/api\/projects\/[^/]+$/.test(k) && rec[k].modules && !rec[k].modules.some((m) => m.id === sw.id)) rec[k].modules.push({ ...sw, appOn: true, on: true });
+  const admin = rec['/api/admin']; if (!admin.modules.some((m) => m.id === sw.id)) admin.modules.push({ ...sw, enabled: true });
+  const me = rec['/api/me'].user; const kept = new Map([[project, { footage: [
+    { id: 'f1', what: 'Day 1, camera originals', where: 'Blue drive, at the studio', note: 'Copied to the archive drive the same night.' }, { id: 'f2', what: 'Day 1, sound', where: 'Dev\'s recorder card, then the blue drive', note: '' }], version: 1, taken: null }]]);
+  const of = (id) => { if (!kept.has(id)) kept.set(id, { footage: [], version: 0, taken: null }); return kept.get(id); }; const n = (l) => l?.length ?? 0;
+  async function counts(id) {
+    const at = `/api/projects/${id}`; const on = (m) => rec[at]?.modules.find((x) => x.id === m)?.on; const get = (m, path) => (on(m) ? ask(at + path) : null);
+    const [story, plan, vision, editor, script, shots, people, cot, biz, dates, sheets, rates, time, spent, budget] = await Promise.all([get('story_dept', '/story'), get('story_plan', '/plan'), get('vision_book', '/vision'), get('editor', '/editor'), get('script', '/script'), get('shots', '/shots'), get('cast', '/people'), get('cot', '/cot'),
+      get('biz_setup', '/business'), get('dates_board', '/dates'), get('calls', '/callsheets'), get('rates', '/rates'), get('timecards', '/timecards'), get('expenses', '/expenses'), get('budget_report', '/budget')]);
+    const p = plan?.plan; const b = vision?.book;
+    return { ideas: n(story?.items), beats: n(p?.beats), plans: p?.logline ? 1 : 0, characters: n(p?.people), looks: n(b?.looks), refs: n(b?.refs), statements: b?.statement ? 1 : 0, scripts: n(editor?.docs), scenes: n(script?.scenes), setups: n(shots?.setups), people: n(people?.people),
+      signed: n(people?.people?.filter((x) => ['Signed', 'Wrapped', 'Awaiting guardian'].includes(x.status))), rights: n(cot?.items), business: biz?.setup?.answer === 'yes' ? 1 : 0, dates: n(dates?.cards?.filter((x) => !x.auto)), sheets: n(sheets?.sheets), reports: on('cs_report') ? Math.min(1, n(sheets?.sheets)) : 0,
+      rates: n(rates?.people?.filter((x) => x.rate)), timecards: n(time?.cards?.filter((x) => x.status !== 'draft')), expenses: n(spent?.expenses), budget: n(budget?.categories?.flatMap((x) => x.lines)) };
+  }
+  function on(method, path, b) {
+    if (/\/(packet|timecards|budget)\.csv$/.test(path)) return Promise.resolve(new Response('Sample\r\n"In the real app this is the whole spreadsheet."\r\n', { headers: { 'content-type': 'text/csv' } }));
+    const m = /^\/api\/projects\/([^/]+)\/binder(\/footage|\/taken)?$/.exec(path); if (!m) return null; const o = of(m[1]);
+    if (method === 'GET' && !m[2]) return counts(m[1]).then((has) => ok(copy({ has, ...o })));
+    if (m[2] === '/footage') { if (b.baseVersion !== o.version) return ok({ error: 'Someone else changed this list.', code: 'conflict', ...copy(o) }, 409); o.footage = cleanFootage(b.footage); o.version += 1; return ok(copy(o)); }
+    if (m[2] === '/taken') { if (!cleanFolders(b.folders).length) return ok({ error: 'Say which folders were taken.' }, 400); o.taken = { at: new Date().toISOString(), by: me.name }; return ok(copy(o)); }
+    return null;
+  }
+  const agreement = () => { const d = makePdf({ title: 'Sample agreement' }); d.page(); d.text('Sample only', 72, 100, { face: 'bold', size: 20 }); d.text('In the real app this file is the approved agreement, exactly as it was approved.', 72, 130, { size: 11 }); return Promise.resolve(new Response(d.save(), { headers: { 'content-type': 'application/pdf' } })); };
+  return { on, agreement };
+}

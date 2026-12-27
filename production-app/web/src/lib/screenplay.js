@@ -327,7 +327,7 @@ export function markRevisions(prev, next, active) {
 }
 
 /** The latest revision on a set of lines, by the order the sets were started. */
-function latestRevision(els, sets) {
+export function latestRevision(els, sets) {
   let best = null, at = -1;
   for (const e of els) if (e.revision) { const i = sets.findIndex((s) => s.name === e.revision); const k = i < 0 ? REVISION_NAMES.indexOf(e.revision) : i; if (k > at) { at = k; best = e.revision; } }
   return best;
