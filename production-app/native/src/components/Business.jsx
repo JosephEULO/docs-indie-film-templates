@@ -78,7 +78,7 @@ export default function Business({ x }) {
   const wide = room >= 720; const p = { setup, canEdit, busy: a.busy, save };
   return (
     <View onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ gap: 18 }}>
-      <View style={s.between}><T kind="title" accessibilityRole="header">Business setup</T><T kind="small" accessibilityLiveRegion="polite">{doneCount(setup)} of {STEPS.length} steps done</T></View>
+      <View style={[s.between, { maxWidth: 660 }]}><T kind="title" accessibilityRole="header">Business setup</T><T kind="small" accessibilityLiveRegion="polite">{doneCount(setup)} of {STEPS.length} steps done</T></View>
       <View style={wide ? { flexDirection: 'row', gap: 28, alignItems: 'flex-start' } : { gap: 24 }}>
         <View style={[{ maxWidth: 660 }, wide && { flex: 1 }]}><Company {...p} /><ErrorNote error={a.error} /><Steps {...p} /></View>
         <View style={[{ gap: 18, maxWidth: 520 }, wide && { width: 250 }]}>

@@ -31,7 +31,7 @@ export default function WhatYouGot() {
 
   const { studio, me, canEdit, canDelete, people, places, gear, canBring, pagesOn, storyOn } = r.data;
   const folders = foldersOf(r.data); const here = folders.find((x) => x.id === folder) ?? folders[0]; const shown = here.id; const found = here.items.filter((x) => matches(x, q));
-  const card = open?.id ? [...people, ...places, ...gear].find((x) => x.id === open.id) : null; const desk = layout === 'desk'; const beside = desk || layout === 'two-pane'; const roomy = beside || layout === 'wide' || layout === 'short';
+  const card = open?.id ? [...people, ...places, ...gear].find((x) => x.id === open.id) : null; const desk = layout === 'desk'; const beside = desk || layout === 'two-pane'; const roomy = desk || layout === 'wide' || layout === 'short' || (beside && !open);   // an open card takes half of a two-pane screen
   const go = (next) => { say(''); setOpen({ ...next }); };
   const x = { data: r.data, studioId: id, kept: kept.current, hush: () => say(''), done: async (word, next) => { await r.reload(); say(word); if (next !== undefined) setOpen(next); } };
 
@@ -65,8 +65,8 @@ export default function WhatYouGot() {
   const away = (i) => (
     <View style={[s.row, { flexWrap: 'wrap', paddingVertical: 8, paddingLeft: 8 }]}>
       <View style={{ flexGrow: 1, flexBasis: 150 }}><T kind="strong">{i.name}</T><T kind="small">{sure === i.id ? 'Delete it for good? This can\'t be undone.' : KINDS[i.kind]}</T></View>
-      {sure === i.id ? <><Btn small disabled={a.busy} onPress={() => a.run(async () => { await del(`/api/list/${i.id}`); setSure(null); await r.reload(); })}>Yes, delete it</Btn><Btn small quiet onPress={() => setSure(null)}>Keep it</Btn></>
-        : <>{canEdit && <Btn small style={{ alignSelf: 'center' }} disabled={a.busy} onPress={() => a.run(async () => { await patch(`/api/list/${i.id}`, { away: false }); await r.reload(); })}>Bring back</Btn>}{canDelete && <Btn small quiet disabled={a.busy} onPress={() => setSure(i.id)}>Delete</Btn>}</>}
+      {sure === i.id ? <><Btn small style={{ alignSelf: 'center' }} disabled={a.busy} onPress={() => a.run(async () => { await del(`/api/list/${i.id}`); setSure(null); await r.reload(); })}>Yes, delete it</Btn><Btn small quiet style={{ alignSelf: 'center' }} onPress={() => setSure(null)}>Keep it</Btn></>
+        : <>{canEdit && <Btn small style={{ alignSelf: 'center' }} disabled={a.busy} onPress={() => a.run(async () => { await patch(`/api/list/${i.id}`, { away: false }); await r.reload(); })}>Bring back</Btn>}{canDelete && <Btn small quiet style={{ alignSelf: 'center' }} disabled={a.busy} onPress={() => setSure(i.id)}>Delete</Btn>}</>}
     </View>
   );
   const draw = { person, place, gear: kit, away }[shown]; const rows = shown === 'gear' ? byOwner(found, studio.name) : found;
