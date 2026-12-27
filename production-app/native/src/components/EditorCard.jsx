@@ -29,7 +29,7 @@ function Tools({ x, ed, open }) {
   // Where the tools lie over the page, picking something in it puts them away.
   const away = () => { if (layout !== 'desk' && layout !== 'two-pane') x.card.show(null); };
   const lockOn = x.modules.some((m) => m.id === 'review_lock' && m.on);
-  const all = [...(w.beatsOn ? [['beats', 'Beats', Beats]] : []), ['scenes', 'Scenes', Scenes], ['comments', n ? `Comments (${n})` : 'Comments', Comments], ...(lockOn ? [['review', 'Review', ReviewTool], ['lock', 'Lock', LockTool]] : []), ['history', 'History', History], ['title', 'Title page', Title], ['export', 'Export', Export], ...(w.scriptOn && x.canEdit ? [['send', 'Send to breakdown', Send]] : []), ...(x.isProducer && !lockOn ? [['shoot', 'Production', Production]] : []), ...(Platform.OS === 'web' ? [['keys', 'Keys', Keys]] : [])];
+  const all = [...(w.beatsOn ? [['beats', 'Beats', Beats]] : []), ['scenes', 'Scenes', Scenes], ['comments', n ? `Comments (${n})` : 'Comments', Comments], ...(lockOn ? [['review', 'Review', ReviewTool], ['lock', 'Lock', LockTool]] : []), ['history', 'History', History], ['title', 'Title page', Title], ['export', 'Export', Export], ...(w.scriptOn && x.canEdit ? [['send', lockOn ? 'Breakdown' : 'Send to breakdown', Send]] : []), ...(x.isProducer && !lockOn ? [['shoot', 'Production', Production]] : []), ...(Platform.OS === 'web' ? [['keys', 'Keys', Keys]] : [])];
   const at = all.find(([k]) => k === open.tool) ?? all[0]; const Tool = at[2];
   return (
     <View>

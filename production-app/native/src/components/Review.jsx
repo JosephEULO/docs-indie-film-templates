@@ -1,6 +1,6 @@
 // Reviewing and locking a script (module 'review_lock'), beside the page. The review sits next to the writing, so they fix a thing, look at
 // the note, and send it again. It never changes a word itself. The lock is the writer's, and there's no taking it off.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { METHODS } from '../../../web/src/lib/guide.js';
@@ -25,10 +25,11 @@ function useReviewOf(ed, w) { const a = useAction(); const load = () => a.run(ed
   return w.review ? null : a.error ? <View style={{ gap: 10 }}><ErrorNote error={a.error} /><Btn small onPress={load}>Try again</Btn></View> : <Loading />; }
 
 export function ReviewTool({ x, ed, w, away }) {
-  const wait = useReviewOf(ed, w); const router = useRouter(); const [seen, setSeen] = useState(null); const [method, setMethod] = useState(null); const [drop, setDrop] = useState(false); const a = useAction();
+  const wait = useReviewOf(ed, w); const router = useRouter(); const [seen, setSeen] = useState(null); const [method, setMethod] = useState(null); const [drop, setDrop] = useState(false); const a = useAction(); const had = useRef(undefined);
   if (wait) return wait; const { reviews, guide, canReview, asks, storyOn } = w.review;
   if (!canReview) return <T>Reviews are for the people writing the script. A producer can make you an editor if you write in it.</T>;
   if (!guide.on) return <T>A review uses the story guide, and that's switched off for this project. A producer can switch it on under Modules.</T>;
+  if (had.current === undefined) had.current = reviews[0]?.id ?? null;
   const at = Math.max(0, reviews.findIndex((r) => r.id === seen)); const r = reviews[at]; const before = reviews[at + 1]; const busy = w.reviewing === 'script'; const way = method ?? reviews[0]?.method ?? ''; const go = () => { setSeen(null); ed.askReview('script', way); };
   const here = sceneAt(w.els, w.focusId); const scene = w.info.scenes.find((q) => q.id === here && !q.omitted); const written = w.info.scenes.some((q) => !q.omitted); const shut = isShut(w.meta);
   const to = (n) => { const id = [...w.info.numbers].find(([, v]) => v === n)?.[0]; return id && !w.els.find((e) => e.id === id)?.omitted ? () => { ed.goTo(id); away(); } : null; };
@@ -44,7 +45,7 @@ export function ReviewTool({ x, ed, w, away }) {
         <View style={{ gap: 8 }}>
           <Pick label="Judge it by" value={way} options={ANY} onChange={setMethod} disabled={busy} />
           <Btn main disabled={Boolean(w.reviewing) || !written} onPress={go}>{r ? 'Review it again' : 'Review my draft'}</Btn>
-          {busy ? <View style={s.busy} accessibilityLiveRegion="polite"><ActivityIndicator size="small" color={c.gold} /><T kind="small" style={{ flex: 1 }}>Reading the whole script. This can take a few minutes, and you can keep writing.</T></View> : !written ? <T kind="small">Write a scene first, with a heading like INT. KITCHEN - NIGHT.</T> : null}
+          {busy ? <View style={s.busy} accessibilityLiveRegion="polite"><ActivityIndicator size="small" color={c.gold} /><T kind="small" style={{ flex: 1 }}>Reading the whole script. This can take a few minutes, and you can keep writing.</T></View> : r && r.id !== had.current ? <T kind="small" accessibilityLiveRegion="polite">Your new score is {r.score}. It's at the top, and the notes are below.</T> : !written ? <T kind="small">Write a scene first, with a heading like INT. KITCHEN - NIGHT.</T> : null}
         </View>)}
       {trouble('script')}
       {r && <Report r={r} to={to} />}
@@ -86,13 +87,16 @@ function Score({ r, before, latest, changed }) {
   );
 }
 
+function Point({ scene, to, children }) {
+  const go = scene && to(scene);
+  return <View style={s.point}>{scene ? go ? <Pressable accessibilityRole="button" accessibilityLabel={`Go to scene ${scene}`} hitSlop={8} onPress={go} style={({ hovered }) => [s.sceneTag, hovered && { backgroundColor: c.goldWash }]}><Text style={s.sceneText}>Scene {scene}</Text></Pressable> : <T kind="small">{gone(scene)}</T> : null}{children}</View>;
+}
 function Report({ r, to }) {
-  const Point = ({ scene, children }) => { const go = scene && to(scene); return <View style={s.point}>{scene ? go ? <Pressable accessibilityRole="button" accessibilityLabel={`Go to scene ${scene}`} hitSlop={8} onPress={go} style={({ hovered }) => [s.sceneTag, hovered && { backgroundColor: c.goldWash }]}><Text style={s.sceneText}>Scene {scene}</Text></Pressable> : <T kind="small">{gone(scene)}</T> : null}{children}</View>; };
   return (
     <View style={{ gap: 14 }}>
       {r.since ? <View style={s.part}><H>Since last time</H><T>{r.since}</T></View> : null}
-      {r.notes.map((n) => <View key={n.part} style={s.part}><H>{NOTES[n.part]}</H>{n.points.map((p, i) => <Point key={i} scene={p.scene}><T>{p.text}</T></Point>)}</View>)}
-      {r.tropes.length > 0 && <View style={s.part}><H>Tropes, and how to make them yours</H>{r.tropes.map((t, i) => <Point key={i} scene={t.scene}><T kind="strong">{t.trope}</T><T>{t.yours}</T></Point>)}</View>}
+      {r.notes.map((n) => <View key={n.part} style={s.part}><H>{NOTES[n.part]}</H>{n.points.map((p, i) => <Point key={i} to={to} scene={p.scene}><T>{p.text}</T></Point>)}</View>)}
+      {r.tropes.length > 0 && <View style={s.part}><H>Tropes, and how to make them yours</H>{r.tropes.map((t, i) => <Point key={i} to={to} scene={t.scene}><T kind="strong">{t.trope}</T><T>{t.yours}</T></Point>)}</View>}
       <T kind="small">These are notes, not orders. It's your story, and you decide what changes.</T>
     </View>
   );
