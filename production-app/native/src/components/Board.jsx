@@ -45,13 +45,15 @@ export default function Board({ p, sel, pick, onPlan }) {
   );
   const order = n > 1 ? <Choice wrap label="Which order" value={b.order} onChange={(x) => look({ order: x })} options={[['seen', 'As we see it'], ['happened', 'As it happened']]} /> : null;
   const which = series ? <Pick bare label="Which part of the series" value={b.ep ?? 0} onChange={(x) => { look({ ep: x || null }); pick(null); }} options={[[0, 'The whole season'], ...Array.from({ length: now.episodes }, (_, i) => [i + 1, `Episode ${i + 1}`])]} style={{ marginTop: 0, width: 190 }} /> : null;
+  // On a small screen the cards come first, so this waits under them.
+  const crowdNote = crowded && !tight && b.order !== 'happened' ? <View style={s.note}><T kind="small" style={{ flexShrink: 1 }}>At this length there's usually time for {fits(fit)}. You have {now.stories.length}. Park what can wait, or keep them if it works.</T><Btn small onPress={() => look({ kept: true })}>Keep them</Btn></View> : null;
   const notes = (
     <>
       {p.saveError && !clash && <View style={s.note}><T color={c.bad} style={{ flexShrink: 1 }}>{p.saveError.message}</T><Btn small onPress={p.d.save}>Try again</Btn></View>}
       {clash && <Clash clash={clash} settle={p.settle} />}
       {b.bad.slice(0, 2).map((x) => <Pressable key={x.link} accessibilityRole="button" onPress={() => pick({ id: x.beats[0] })} style={s.note}><View style={s.bang}><Text style={s.bangText}>!</Text></View><T style={{ flexShrink: 1 }}>{x.say}{b.bad.length > 2 && x === b.bad[1] ? ` There ${b.bad.length === 3 ? 'is 1 more' : `are ${b.bad.length - 2} more`}.` : ''}</T></Pressable>)}
       {b.order === 'happened' && n > 1 && <T kind="small">Moving a card here changes what happened first, not the script.</T>}
-      {crowded && !tight && b.order !== 'happened' && <View style={s.note}><T kind="small" style={{ flexShrink: 1 }}>At this length there's usually time for {fits(fit)}. You have {now.stories.length}. Park what can wait, or keep them if it works.</T><Btn small onPress={() => look({ kept: true })}>Keep them</Btn></View>}
+      {!small && crowdNote}
     </>
   );
   const add = canEdit && now.stories.length < 8 ? <Btn small onPress={() => { const r = addStory(now); b.act(r.change, 'adding the story'); pick({ id: r.id, kind: 'story', fresh: true }); }}>{now.stories.length ? `Add a ${LETTERS[now.stories.length]} story` : 'Make this the A story'}</Btn> : null;
@@ -65,7 +67,7 @@ export default function Board({ p, sel, pick, onPlan }) {
 
   if (view === 'people') return <View style={{ flex: 1 }}>{top}<Characters b={b} onBeat={(id) => { look({ view: 'board' }); pick({ id }); }} /></View>;
   if (!n && !b.parked.length) return <View style={{ flex: 1 }}>{top}<ScrollView contentContainerStyle={{ padding: pad, gap: 14 }}>{which}{notes}{start}</ScrollView></View>;
-  if (view === 'timeline') return <View style={{ flex: 1 }}>{top}<ScrollView contentContainerStyle={{ paddingBottom: 24 }}><View style={{ padding: pad, gap: 10 }}>{facts}{notes}</View><Timeline b={b} sel={sel} pick={pick} /></ScrollView></View>;
+  if (view === 'timeline') return <View style={{ flex: 1 }}>{top}<ScrollView contentContainerStyle={{ paddingBottom: 24 }}><View style={{ padding: pad, gap: 10 }}>{facts}{notes}</View><Timeline b={b} sel={sel} pick={pick} />{crowdNote && <View style={{ padding: pad }}>{crowdNote}</View>}</ScrollView></View>;
   if (phone) {
     const chips = [['', 'All'], ...now.stories.map((x, i) => [x.id, x.name ? `${LETTERS[i]}, ${x.name}` : `${LETTERS[i]} story`]), ...(b.parked.length ? [[PARK, `Parked ${b.parked.length}`]] : [])]; const at = chips.some(([v]) => v === row) ? row : '';
     return (
@@ -74,7 +76,7 @@ export default function Board({ p, sel, pick, onPlan }) {
         <View style={{ paddingHorizontal: pad, paddingBottom: 6 }}><Timeline thin b={b} sel={sel} pick={pick} /></View>
         <List b={b} sel={sel} pick={pick} row={at}
           head={<View style={{ gap: 10, paddingTop: 4 }}>{facts}{notes}{chips.length > 1 && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -pad }} contentContainerStyle={{ paddingHorizontal: pad, gap: 6 }}>{chips.map(([v, l]) => <Pressable key={v} accessibilityRole="radio" aria-checked={v === at} accessibilityState={{ checked: v === at }} onPress={() => setRow(v)} style={[s.chip, v === at && { backgroundColor: c.goldWash, borderColor: c.gold }]}><Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[s.tabText, v === at && { color: c.gold }]}>{l}</Text></Pressable>)}</ScrollView>}</View>}
-          foot={canEdit && at !== PARK ? <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Btn small onPress={() => { const last = b.beats.filter((x) => !at || x.in?.includes(at)).at(-1); const r = addBeat(now, { after: last?.id ?? '', row: at || undefined, ep: b.ep }); b.act(r.change, 'adding the beat'); pick({ id: r.id, fresh: true }); }}>Add a beat</Btn>{add}{at && at !== PARK ? <Btn small onPress={() => pick({ id: at, kind: 'story' })}>About this story</Btn> : null}</View> : null} />
+          foot={canEdit && at !== PARK ? <View style={{ gap: 14 }}><View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Btn small onPress={() => { const last = b.beats.filter((x) => !at || x.in?.includes(at)).at(-1); const r = addBeat(now, { after: last?.id ?? '', row: at || undefined, ep: b.ep }); b.act(r.change, 'adding the beat'); pick({ id: r.id, fresh: true }); }}>Add a beat</Btn>{add}{at && at !== PARK ? <Btn small onPress={() => pick({ id: at, kind: 'story' })}>About this story</Btn> : null}</View>{crowdNote}</View> : null} />
       </View>
     );
   }
