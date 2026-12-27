@@ -51,7 +51,7 @@ function Timecards({ x, d: { time }, roomy }) {
       {list.length > 0 && <View style={{ gap: 8 }}><HoursKey />{roomy && <View style={{ flexDirection: 'row', gap: 14, paddingHorizontal: 8 }}><View style={{ width: 190 }} /><View style={{ flex: 1 }}><Marks axis={axis} /></View><View style={{ width: 132 }} /></View>}</View>}
       {byDay(list).map(([date, cards]) => (
         <View key={date}>
-          <T kind="h2" accessibilityRole="header">{day(date)}</T>
+          <T kind="h2" accessibilityRole="header" style={{ marginBottom: 6 }}>{day(date)}</T>
           {!roomy && <View style={{ paddingHorizontal: 8 }}><Marks axis={axis} /></View>}
           {cards.map((k) => {
             const [word, tone] = CARD_STATE[k.status]; const open = () => card.show({ kind: 'time', id: k.id }); const on = card.open?.id === k.id;

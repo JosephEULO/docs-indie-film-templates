@@ -63,7 +63,7 @@ function Rate({ x, rates, p }) {
   return (
     <View style={{ gap: 16 }}>
       <Who p={p} name={name} />
-      {p.rate && <View><Tag tone={tone}>{word}</Tag><Fact k="Rate" v={rateLine(p.rate)} /><Fact k="Kit" v={kitLine(p.rate)} /><Fact k="Dates" v={rateDates(p.rate)} /></View>}
+      {p.rate && <View><View style={{ marginBottom: 6 }}><Tag tone={tone}>{word}</Tag></View><Fact k="Rate" v={rateLine(p.rate)} /><Fact k="Kit" v={kitLine(p.rate)} /><Fact k="Dates" v={rateDates(p.rate)} /></View>}
       <Section title={p.rate ? 'Change the rate' : 'Set the rate'}>
         <Check label="No cash rate (deferred)" on={now.deferred} onChange={(deferred) => put1({ deferred })} />
         {!now.deferred && <View style={s.two}>{box('rate', 'Rate ($)', { keyboardType: 'decimal-pad', placeholder: '250.00', style: s.half })}<Pick label="How it's counted" value={now.rateUnit} options={RATE_UNITS} onChange={(rateUnit) => put1({ rateUnit })} style={s.half} /></View>}

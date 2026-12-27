@@ -8,7 +8,7 @@ import { Tag } from './CastParts';
 import { Row } from './MoneyParts';
 import { Btn, Choice, ErrorNote, Loading, T } from './ui';
 
-const PART = { spent: [c.shoot, 'spent'], waiting: ['#f2b66a', 'waiting'], back: [c.prep, 'handed back'], left: [c.ok, 'left'] };
+const PART = { spent: [c.shoot, 'spent'], waiting: ['#f2b66a', 'waiting'], back: [c.prep, 'handed back'], left: [c.delivery, 'left'] };
 /** One person's petty cash as a bar: what's gone, what's waiting on a yes, what came back and what they still hold. */
 export function Float({ b }) {
   const parts = floatParts(b).filter(([, n]) => n > 0);
@@ -47,7 +47,7 @@ export default function Expenses({ x }) {
           {d.balances.length ? <View style={roomy ? { flexDirection: 'row', flexWrap: 'wrap', gap: 24 } : { gap: 18 }}>{d.balances.map((b) => <View key={b.holderKey} style={roomy && { flexGrow: 1, flexBasis: 280, maxWidth: 460 }}><Float b={b} /></View>)}</View> : <T kind="small">No cash handed out yet.</T>}
         </View>
       )}
-      {owed.length > 0 && <View><T kind="h2" accessibilityRole="header">To pay back</T>{owed.map(line)}</View>}
+      {owed.length > 0 && <View style={{ gap: 6 }}><T kind="h2" accessibilityRole="header">To pay back</T><View>{owed.map(line)}</View></View>}
       <View style={{ gap: 8 }}>
         <View style={s.head}><T kind="h2" accessibilityRole="header" style={{ flexGrow: 1 }}>{d.canApprove ? 'Everything spent' : 'What you spent'}</T>{d.expenses.length > 0 && <View style={{ maxWidth: '100%' }}><Choice wrap label="Which expenses" options={FILTERS} value={filter} onChange={setFilter} /></View>}</View>
         <View>{list.map(line)}</View>
