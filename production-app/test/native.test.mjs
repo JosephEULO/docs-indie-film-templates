@@ -14,6 +14,9 @@ import { CATS, draftLine, GROUPS, pageOf, pagesOf, stripOf, withCamera, withGrou
 import * as calls from '../native/src/lib/calls.js';
 import { makeDraft, savedWord } from '../native/src/lib/draft.js';
 import * as cot from '../native/src/lib/cot.js';
+import * as pay from '../native/src/lib/money.js';
+import { makeMoney } from '../preview/money.js';
+import { makePeople } from '../preview/people.js';
 import { checkPerson, ITEM_STATUSES, ITEM_CATEGORIES } from '../worker/src/cotChecks.js';
 import { reportBlocks, sheetBlocks } from '../native/src/lib/paper.js';
 import { pageHtml } from '../native/src/lib/paperHtml.js';
@@ -83,7 +86,7 @@ test('every name the app imports from its own files is really there', () => {   
   const root = fileURLToPath(new URL('../native/src', import.meta.url)); const files = readdirSync(root, { recursive: true }).map(String).filter((f) => /\.jsx?$/.test(f)).map((f) => join(root, f));
   for (const f of files) for (const m of readFileSync(f, 'utf8').matchAll(/import\s+(?:\w+\s*,\s*)?\{([^}]+)\}\s+from '(\.[^']+)'/g)) {
     const at = resolve(dirname(f), m[2]); const p = [at, `${at}.js`, `${at}.jsx`].find((x) => existsSync(x) && statSync(x).isFile()); assert.ok(p, `${f} imports ${m[2]}`);
-    for (const n of m[1].split(',').map((x) => x.trim().split(' as ')[0]).filter(Boolean)) assert.match(readFileSync(p, 'utf8'), new RegExp(`export (?:async )?(?:const|let|function|class) ${n}\\b`), `${f}: ${n}`);
+    for (const n of m[1].split(',').map((x) => x.trim().split(' as ')[0]).filter(Boolean)) assert.match(readFileSync(p, 'utf8'), new RegExp(`export (?:async )?(?:const|let|function|class) ${n}\\b|export \\{[^}]*\\b${n}\\b[^}]*\\} from`), `${f}: ${n}`);
   }
 });
 test('a month is laid out in weeks from Sunday, and days stay plain text', () => {
@@ -199,4 +202,30 @@ test('the packet lists who signed which file, what is open, and can\'t be broken
 });
 test('starting a right from a template keeps the words already typed', () => {
   const t = { id: 't', name: 'Location release', category: 'location' }; assert.equal(cot.fromTemplate(cot.itemDraft(), t).title, 'Location release'); assert.equal(cot.fromTemplate({ ...cot.itemDraft(), title: 'Diner' }, t).title, 'Diner'); assert.equal(cot.fromTemplate({ ...cot.itemDraft(), templateId: 't' }, undefined).templateId, '');
+});
+
+const RULES = pay.DEFAULT_RULES; const T0 = { call: 900, meal1Out: 1230, meal1In: 1260, meal2Out: 180, meal2In: 210, wrap: 390 };
+test('a worked day is drawn as clips that add up to the hours, past midnight too', () => {
+  const hours = pay.computeDay(T0, RULES); const card = { ...T0, hours }; const clips = pay.clipsOf(card); const sum = (k) => clips.filter((x) => x.kind === k).reduce((t, x) => t + x.to - x.from, 0);
+  assert.deepEqual([sum('regular'), sum('half'), sum('double'), sum('meal')], [hours.regularMin, hours.ot15Min, hours.ot2Min, 60]); assert.equal(clips[0].from, 900); assert.equal(clips.at(-1).to, 1830); clips.forEach((x, i) => i && assert.equal(x.from, clips[i - 1].to));
+  const axis = pay.axisOf([card]); assert.ok(axis.from <= 900 && axis.to >= 1830); const p = pay.place(clips[0], axis); assert.ok(p.left >= 0 && p.left + p.width <= 1); assert.equal(pay.axisOf([{ hours: null }]), null);
+  assert.match(pay.dayLine(card), /^3:00 PM to 6:30 AM, 14\.5 h worked, 6\.5 h overtime/);
+});
+test('hours typed in the form reach the server as it reads them, and come back the same', () => {
+  const f = pay.hoursDraft(T0); assert.equal(f.wrap, 1830); assert.equal(f.second, true); assert.deepEqual(pay.hoursOf(f), T0); const one = pay.hoursOf({ ...f, second: false }); assert.equal(one.meal2Out, null); assert.equal(one.meal2In, null);
+  assert.equal(pay.hoursNow(pay.hoursDraft(), RULES), null); assert.ok(pay.hoursNow({ ...f, meal1In: null }, RULES).error); assert.equal(pay.hoursNow(f, RULES).calc.workedMin, 870);
+});
+test('money reads plainly, and a form says what is still missing', () => {
+  assert.equal(pay.cash(120000), '$1,200'); assert.equal(pay.cash(8640), '$86.40'); assert.equal(pay.rateLine({ rateCents: 45000, rateUnit: 'day' }), '$450 a day'); assert.equal(pay.rateLine({ deferred: true }), 'No cash rate (deferred)');
+  const f = pay.expenseDraft(null, { paidWith: 'petty_cash' }); assert.equal(pay.expenseNeeds(f, true), 'the amount'); const g = { ...f, amount: '12.50', vendor: 'Deli' }; assert.equal(pay.expenseNeeds(g, true), 'whose petty cash it was'); assert.equal(pay.expenseNeeds(g, false), 'a link to the receipt');
+  assert.equal(pay.expenseNeeds({ ...g, noReceipt: true, noReceiptReason: 'Meter' }, false), ''); assert.equal(pay.expenseBody({ ...g, receiptUrl: 'https://a.co/x', noReceipt: true }).receiptUrl, '');
+  assert.deepEqual(pay.barOf({ plannedCents: 100, actualCents: 150 }, 200), { plan: 0.5, spent: 0.5, over: 0.25 }); assert.match(pay.budgetLine({ totals: { plannedCents: 100000, actualCents: 120000, remainingCents: -20000 } }), /\$200 over\.$/);
+});
+test('in the preview, approving hours and expenses moves the budget, and nobody signs in someone else\'s place', async () => {
+  const { rec, project, other } = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../preview/sample-data.json', import.meta.url), 'utf8')); const copy = (v) => structuredClone(v); const ok = (d, status = 200) => ({ ok: status < 400, status, d: copy(d) });
+  const people = makePeople({ rec, project, other, ok, copy }); const go = makeMoney({ rec, project, other, ok, copy, people }); const at = `/api/projects/${project}`; const spent = () => go('GET', `${at}/budget`, {}).d.totals.actualCents; const before = spent();
+  const wait = go('GET', `${at}/timecards`, {}).d.cards.filter((k) => k.status === 'submitted'); assert.ok(wait.length >= 2); const gross = wait.reduce((t, k) => t + k.pay.grossCents, 0); assert.equal(go('POST', `${at}/timecards/approve`, { ids: wait.map((k) => k.id) }).d.approved, wait.length); assert.equal(spent(), before + gross);
+  const e = go('GET', `${at}/expenses`, {}).d.expenses.find((z) => z.status === 'submitted'); go('POST', `/api/expenses/${e.id}/approve`, {}); assert.equal(spent(), before + gross + e.amountCents); go('POST', `/api/expenses/${e.id}/reject`, { reason: 'Wrong total' }); assert.equal(spent(), before + gross);
+  const cal = go('GET', `${at}/rates`, {}).d.people.find((p) => p.name === 'Cal Ortiz'); const body = { ...pay.rateDraft(cal.rate), rate: '500' }; assert.equal(go('PUT', `/api/people/${cal.id}/rate`, body).status, 409); assert.equal(go('PUT', `/api/people/${cal.id}/rate`, { ...body, confirmReset: true }).d.acceptanceReset, true); assert.equal(spent(), before + gross);
+  assert.equal(go('GET', `/api/me/work/${cal.id}/pay`, {}), null); const mine = go('GET', '/api/me/work/sam-edits/pay', {}).d; assert.equal(mine.rate.accepted, false); go('POST', '/api/me/work/sam-edits/rate/accept', { version: 1 }); assert.equal(go('GET', '/api/me/work/sam-edits/pay', {}).d.rate.accepted, true);
 });

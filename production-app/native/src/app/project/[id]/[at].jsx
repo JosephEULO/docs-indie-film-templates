@@ -6,16 +6,19 @@ import { useAction, useLayout } from '../../../lib/hooks';
 import { useProject } from '../../../lib/project';
 import { ABOUT, labelOf, SCREENS } from '../../../lib/screens';
 import { c } from '../../../theme';
+import Budget from '../../../components/Budget';
 import Business, { ScriptDone } from '../../../components/Business';
 import Calls from '../../../components/Calls';
 import Cast from '../../../components/Cast';
 import Cot from '../../../components/Cot';
+import Expenses from '../../../components/Expenses';
+import Pay from '../../../components/Pay';
 import ProjectIdea from '../../../components/ProjectIdea';
 import Script from '../../../components/Script';
 import Shots from '../../../components/Shots';
 import { ErrorNote, OnTheWeb, T, Toggle } from '../../../components/ui';
 
-const HERE = { idea: ProjectIdea, business: Business, cast: Cast, calls: Calls, cot: Cot, script: Script, shots: Shots };
+const HERE = { idea: ProjectIdea, business: Business, cast: Cast, calls: Calls, cot: Cot, script: Script, shots: Shots, pay: Pay, expenses: Expenses, budget: Budget };
 
 export default function Center() {
   const { at = '' } = useLocalSearchParams(); const x = useProject(); const { layout } = useLayout();

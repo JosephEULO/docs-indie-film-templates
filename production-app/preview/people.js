@@ -12,6 +12,9 @@ export function makePeople({ rec, project, other, ok, copy, addToList }) {
   for (const p of rec[`/api/projects/${project}/people`].people) add(project, { ...copy(p), status: p.storedStatus, delivery: '{}', deliveries: [], signatures: copy(rec[`/api/people/${p.id}`]?.signatures ?? []).map((x) => ({ doc_sha256: docs[p.kind].sha256, ...x })) });
   const me = rec['/api/me'].user;
   add(other, { id: 'sam-directs', kind: 'crew', name: me.name, email: me.email, role: 'Director', roleType: '', department: 'Production', unionStatus: 'Non-Union', isMember: true, linked: true, status: 'Invited', user: me.id });
+  // The same Sam also cuts Paper Boats, signed already, so entering hours and sending in a receipt can be tried too.
+  add(other, { id: 'sam-edits', kind: 'crew', name: me.name, email: me.email, role: 'Editor', roleType: '', department: 'Post-production', unionStatus: 'Non-Union', isMember: true, linked: true, status: 'Signed', user: me.id, profile: { legalName: me.name, imdb: '', noImdb: true, address: '' }, deal: { ...copy(rec[`/api/projects/${project}/cot`].defaults), compensation: ['day_rate', 'credit'], roles: ['Editor'], scopeOfWork: 'Edit to picture lock', laborValue: 4000 },
+    signatures: ['person', 'producer'].map((signer) => ({ document: docs.crew.key, doc_sha256: docs.crew.sha256, signer, signer_name: me.name, method: 'in_app', signed_at: '2026-12-20T15:00:00Z' })) });
   const count = (id) => { for (const s of Object.keys(rec)) if (/^\/api\/studios\/[^/]+$/.test(s)) { const p = rec[s].projects?.find((x) => x.id === id); if (p) p.people = [...rows.values()].filter((r) => r.project_id === id).length; } };
   count(other);
   const full = (r) => {

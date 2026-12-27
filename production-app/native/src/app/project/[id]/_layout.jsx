@@ -8,9 +8,12 @@ import { useLayout, useLoad } from '../../../lib/hooks';
 import { ProjectCtx } from '../../../lib/project';
 import { labelOf, openScreens } from '../../../lib/screens';
 import { Btn, ErrorNote, Loading, T } from '../../../components/ui';
+import BudgetCard, { budgetTitle } from '../../../components/BudgetCard';
 import CastCard from '../../../components/CastCard';
 import CotCard, { cotTitle } from '../../../components/CotCard';
 import DayPanel from '../../../components/DayPanel';
+import ExpenseCard, { expenseTitle } from '../../../components/ExpenseCard';
+import PayCard from '../../../components/PayCard';
 import SceneCard from '../../../components/SceneCard';
 import ShotCard, { shotTitle } from '../../../components/ShotCard';
 import { ProjectFacts } from '../../../components/Inspector';
@@ -21,20 +24,28 @@ import Workspace from '../../../components/Workspace';
 
 // The screens that open something in the side panel, and what the panel is called then.
 const PANELS = {
+  budget: { Card: BudgetCard, title: budgetTitle },
   cast: { Card: CastCard, title: (o) => (o.id ? 'Card' : 'Add a person') },
   calls: { Card: DayPanel, title: (o) => o.name },
   cot: { Card: CotCard, title: cotTitle },
+  expenses: { Card: ExpenseCard, title: expenseTitle },
+  pay: { Card: PayCard, title: (o) => (o.kind === 'rate' ? 'Rate' : 'Timecard') },
   script: { Card: SceneCard, title: (o) => `Scene ${o.number}` },
   shots: { Card: ShotCard, title: shotTitle },
 };
-const SHARED = ['script', 'shots', 'cot'];   // here the screen and its panel read the same answer
+// Here the screen and its panel read the same answer. Pay is three answers in one, and a part someone may not see comes back empty.
+const may = (path) => get(path).catch((e) => { if (e.status === 403) return null; throw e; });
+const SHARED = {
+  ...Object.fromEntries(['script', 'shots', 'cot', 'expenses', 'budget'].map((k) => [k, (p) => get(`${p}/${k}`)])),
+  pay: async (p) => { const [time, rates, rules] = await Promise.all(['timecards', 'rates', 'pay-rules'].map((k) => may(`${p}/${k}`))); return { time, rates, rules: rules?.rules ?? null }; },
+};
 
 export default function ProjectFrame() {
   const { id } = useLocalSearchParams(); const { at = '' } = useGlobalSearchParams(); const { layout } = useLayout(); const router = useRouter(); const last = useRef('');
   // What's open in the panel (someone's card, a scene, a shot), words typed there and not saved yet, and a count that reloads the list.
   const [open1, show] = useState(null); const kept = useRef({}); const [tick, setTick] = useState(0); useEffect(() => { show((o) => (o?.at === at ? o : null)); }, [at]);
   const p = useLoad(() => get(`/api/projects/${id}`), [id]);
-  const w = useLoad(async () => (SHARED.includes(at) ? { at, ...(await get(`/api/projects/${id}/${at}`)) } : null), [id, at, tick]);
+  const w = useLoad(async () => (SHARED[at] ? { at, ...(await SHARED[at](`/api/projects/${id}`)) } : null), [id, at, tick]);
   if (!p.data) return <Workspace title="Project" back={{ to: '/', label: 'Back to your studio' }}>{p.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={p.error} /><Btn onPress={p.reload}>Try again</Btn></View> : <Loading />}</Workspace>;
 
   const { project, studio, role, asAdmin, modules } = p.data; const isProducer = asAdmin || ['owner', 'producer'].includes(role); const canEdit = isProducer || role === 'editor';

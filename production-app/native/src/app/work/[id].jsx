@@ -11,7 +11,8 @@ import { c } from '../../theme';
 import { Agreement, SendLink, Tag, Track } from '../../components/CastParts';
 import { TextConsent } from '../../components/DayExtras';
 import { Check } from '../../components/forms';
-import { Btn, ErrorNote, Fact, Field, Loading, OnTheWeb, T } from '../../components/ui';
+import { Btn, ErrorNote, Fact, Field, Loading, T } from '../../components/ui';
+import MyPay from '../../components/MyPay';
 import Workspace from '../../components/Workspace';
 
 export default function Work() {
@@ -34,6 +35,7 @@ export default function Work() {
       {at === 'Awaiting guardian' && <T>You signed. Your guardian, {p.guardianName}, signs next. Nothing counts as signed until they do.</T>}
       {at === 'Awaiting countersign' && <T>You signed. The producer countersigns next, and then the agreement counts for both of you.</T>}
       {['Signed', 'Wrapped'].includes(at) && <Copies {...x} />}
+      <MyPay id={id} title={project.title} />
     </View>
   );
   const papers = (
@@ -42,7 +44,6 @@ export default function Work() {
       {!early && !['Signed', 'Wrapped'].includes(at) && <View><T kind="h2" accessibilityRole="header">When you get your copy</T>{p.delivery.items.map((i) => <Fact key={i.kind} k={i.kind === 'scenes' ? 'Scenes' : 'Full copy'} v={i.due ? owedLine(i) : `${i.kind === 'scenes' ? p.delivery.setting.scenesDays : p.delivery.setting.fullDays} days after ${i.triggerLabel}`} />)}</View>}
       <View style={{ gap: 6 }}><T kind="h2" accessibilityRole="header">Your agreement</T><Agreement document={document} signatures={signatures} /></View>
       <TextConsent id={id} phone={p.phone} />
-      <View style={{ gap: 6 }}><T kind="small">Hours and pay are in the web version for now.</T><OnTheWeb small to={`/work/${id}`}>Open on the web</OnTheWeb></View>
     </View>
   );
   const readFirst = !wide && ['Memo sent', 'Memo agreed'].includes(at); // one column: the memo and agreement come before the button that agrees to them
