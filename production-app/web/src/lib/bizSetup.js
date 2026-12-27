@@ -12,6 +12,7 @@ export const STEPS = [
 export const PAPERS = {
   certificate: 'The state\'s approval of the LLC',
   agreement: 'Operating agreement',
+  notice: 'Newspaper notice run and certificate of publication filed',   // only where the state asks for it
   ein_letter: 'EIN confirmation letter from the IRS',
   bank_open: 'The account is open in the company\'s name',
   wb_form: 'Contact form sent to Wrapbook',
@@ -41,6 +42,14 @@ export const looksLikeNumber = (text) => (String(text ?? '').match(/\p{Nd}/gu) |
 export const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v ?? '') && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;
 export const addDays = (ymd, n) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * 86400e3).toISOString().slice(0, 10);
 export const stepStatus = (setup, id) => setup?.steps?.[id]?.status || 'todo';
+/** A step's ticks. Some states add one to a new LLC. */
+export const papersFor = (setup, step) => (step.id === 'llc' && setup.companyKind !== 'existing' && STATE_FACTS[setup.state]?.noticeDays ? [...step.papers, 'notice'] : step.papers);
+/** The day a new LLC's notice and certificate are due, while they still are. */
+export function noticeDue(setup) {
+  const days = setup.companyKind !== 'existing' && STATE_FACTS[setup.state]?.noticeDays;
+  const at = setup.steps?.llc;
+  return days && at?.status === 'done' && at.date && !setup.papers?.notice ? addDays(at.date, days) : null;
+}
 export const doneCount = (setup) => STEPS.filter((s) => stepStatus(setup, s.id) === 'done').length;
 /** The first step that isn't done: the one that opens by itself. */
 export const nextStep = (setup) => STEPS.find((s) => stepStatus(setup, s.id) !== 'done')?.id ?? null;

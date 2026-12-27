@@ -3,7 +3,7 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startWorker, seedProduction } from './harness.mjs';
-import { STEPS, PAPERS, STATES, STATE_FACTS, LINKS, looksLikeNumber, isDate, addDays, nextStep, doneCount } from '../web/src/lib/bizSetup.js';
+import { STEPS, PAPERS, STATES, STATE_FACTS, LINKS, looksLikeNumber, isDate, addDays, nextStep, doneCount, papersFor, noticeDue } from '../web/src/lib/bizSetup.js';
 import { placeFor, roomsOf } from '../web/src/lib/pages.js';
 
 let w, S, B;
@@ -126,6 +126,11 @@ test('the list itself: order, links, facts, and where it sits', () => {
   for (const u of [...Object.values(LINKS), ...Object.values(STATE_FACTS).map((s) => s.url)]) assert.match(u, /^https:\/\/([a-z]+\.)*(irs\.gov|nj\.gov|ny\.gov|wrapbook\.com)\//);
   assert.equal(Object.keys(STATES).length, 52);
   assert.equal(addDays('2026-12-14', 120), '2027-04-13');
+  const ny = { companyKind: 'film', state: 'NY', steps: { llc: { status: 'done', date: '2026-12-14' } }, papers: {} };
+  assert.equal(noticeDue(ny), '2027-04-13');
+  assert.equal(noticeDue({ ...ny, papers: { notice: true } }), null);
+  assert.equal(noticeDue({ ...ny, state: 'NJ' }), null); assert.equal(noticeDue({ ...ny, companyKind: 'existing' }), null);
+  assert.equal(papersFor(ny, STEPS[0]).includes('notice'), true); assert.equal(papersFor({ ...ny, state: 'NJ' }, STEPS[0]).includes('notice'), false);
   assert.equal(roomsOf('prep', ['script', 'business', 'cast'])[0], 'business');
   assert.deepEqual(placeFor({ tab: 'business', last: 'story', open: ['business', 'editor'], status: 'Development' }), { page: 'prep', tab: 'business' });
 });

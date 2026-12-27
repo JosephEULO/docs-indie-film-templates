@@ -1,7 +1,7 @@
 /* Production business setup: one path of four steps, the next one open. */
 .biz{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px;align-items:start}
 .biz .btn,.bask .btn{min-height:42px}
-.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px;border:0;margin:12px 0 0;padding:0}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px;border:0;margin:0;padding:0}
 .kinds legend{padding:0;margin-bottom:10px;font:700 18px/1.25 var(--f-display)}
 .kinds label{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;padding:13px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
 .kinds label:has(input:checked){border-color:var(--gold);background:var(--gold-soft)}
@@ -27,6 +27,7 @@
 .bbody a:not(.btn),.baside a{color:var(--gold)}
 .tick{display:flex;gap:11px;align-items:center;min-height:44px;cursor:pointer;font-size:14px}
 .tick input{width:20px;height:20px;flex:none;accent-color:var(--gold)}
+.bdue{margin:4px 0 6px;font-size:13.5px;color:var(--warn);max-width:66ch}
 .btools{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:end}
 .btools .field{margin:0;flex:1 1 170px}
 .baside{display:grid;gap:16px;position:sticky;top:76px}

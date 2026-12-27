@@ -6,7 +6,7 @@ import './Business.css';
 import { get, put, patch } from '../api.js';
 import { ErrorNote, Loading, Pill, useAction, useLoad, useToast, fmtDate } from '../ui.jsx';
 import { go } from '../App.jsx';
-import { STEPS, PAPERS, LINKS, STATES, STATE_FACTS, STATUSES, CHECKED, addDays, stepStatus, doneCount, nextStep } from '../lib/bizSetup.js';
+import { STEPS, PAPERS, LINKS, STATES, STATE_FACTS, STATUSES, CHECKED, papersFor, noticeDue, doneCount, nextStep } from '../lib/bizSetup.js';
 
 const out = { target: '_blank', rel: 'noreferrer' };
 const QUESTION = 'Do you want to prepare this for pre-production?';
@@ -105,7 +105,7 @@ function Company({ setup, canEdit, busy, save }) {
       <fieldset className="kinds"><legend>Which company makes this film?</legend>{pick('film')}{pick('existing')}</fieldset>
       <div className="two-f">
         <div className="field"><label htmlFor="biz-name">Company name</label>
-          <input id="biz-name" className="inp" type="text" maxLength={120} value={name} disabled={!canEdit} placeholder={setup.companyKind === 'existing' ? 'Your production company' : 'The name you want, or the one you filed'}
+          <input id="biz-name" className="inp" type="text" maxLength={120} value={name} disabled={!canEdit} placeholder={setup.companyKind === 'existing' ? 'Your production company' : 'The name on the filing'}
             onChange={(e) => setName(e.target.value)} onBlur={() => name.trim() !== setup.companyName && save({ companyName: name })} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} /></div>
         <div className="field"><label htmlFor="biz-state">State</label>
           <select id="biz-state" className="inp" value={setup.state} disabled={!canEdit || busy} onChange={(e) => save({ state: e.target.value })}>
@@ -134,10 +134,11 @@ function Steps({ setup, canEdit, busy, save }) {
               <span><b>{(existing && s.existing) || s.title}</b></span>
               {done ? <small>Done{at.date ? ` ${fmtDate(at.date)}` : ''}</small> : at.status === 'doing' ? <Pill tone="info">Waiting</Pill> : s.id === next ? <Pill tone="gold">Next</Pill> : <small>Not started</small>}
             </button>
+            {s.id === 'llc' && noticeDue(setup) && <p className="bdue">Run the newspaper notice and file its certificate by {fmtDate(noticeDue(setup))}, 120 days from the date you entered. Open this step to tick it off.</p>}
             {isOpen && (
               <div className="bbody">
                 <Guide id={s.id} setup={setup} existing={existing} />
-                <div>{s.papers.map((p) => <label key={p} className="tick"><input type="checkbox" checked={Boolean(setup.papers[p])} disabled={!canEdit || busy} onChange={(e) => save({ paper: { id: p, on: e.target.checked } })} />{PAPERS[p]}</label>)}</div>
+                <div>{papersFor(setup, s).map((p) => <label key={p} className="tick"><input type="checkbox" checked={Boolean(setup.papers[p])} disabled={!canEdit || busy} onChange={(e) => save({ paper: { id: p, on: e.target.checked } })} />{PAPERS[p]}</label>)}</div>
                 <div className="btools">
                   <div className="field"><label htmlFor={`st-${s.id}`}>Where it stands</label>
                     <select id={`st-${s.id}`} className="inp" value={at.status} disabled={!canEdit || busy} onChange={(e) => set(e.target.value)}>{Object.entries(STATUSES).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
@@ -157,13 +158,11 @@ function Guide({ id, setup, existing }) {
   const st = STATE_FACTS[setup.state];
   if (id === 'llc') {
     if (existing) return <p>The bank and Wrapbook ask for these. Find the paper your state sent when the company was approved, and your operating agreement. If a yearly report is due, file it first.</p>;
-    const llc = setup.steps.llc;
     return (
       <>
         <p>You file on your state's own site, and the state charges the fee.</p>
         {st ? <><ul>{st.facts.map((f) => <li key={f}>{f}</li>)}</ul><p><a href={st.url} {...out}>{st.page}</a></p></>
           : <p>{setup.state ? `This guide doesn't have ${STATES[setup.state]}'s fees yet, so read them on the state's own site.` : 'Pick your state above to see what it asks for.'} The IRS keeps <a href={LINKS.states} {...out}>a list that leads to every state's business site</a>.</p>}
-        {st?.noticeDays && stepStatus(setup, 'llc') === 'done' && llc.date && <p className="note" style={{ marginTop: 0 }}>Newspaper notice and certificate: file by {fmtDate(addDays(llc.date, st.noticeDays))}, counted from the date below.</p>}
       </>
     );
   }
