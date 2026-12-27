@@ -6,9 +6,9 @@ const plus = (t, days) => t + days * DAY;
 
 /** What a project's dates come to as clips, or none when it has no shoot dates. */
 function clipsOf(project) {
-  const { shootStart, shootEnd, lock } = project?.dates ?? {};
+  const { prep, shootStart, shootEnd, lock } = project?.dates ?? {};
   const start = at(shootStart); if (start === null) return [];
-  const end = at(shootEnd) ?? start; const locked = at(lock); const made = at(project.created_at);
+  const end = at(shootEnd) ?? start; const locked = at(lock); const made = at(prep) ?? at(project.created_at);   // prep starts the day they said, or the day the project was made
   const clips = [];
   if (made !== null && made < start) clips.push({ track: 'prep', label: 'Prep', from: made, to: start });
   clips.push({ track: 'shoot', label: 'Shoot', from: start, to: plus(end, 1) });

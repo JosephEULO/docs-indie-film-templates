@@ -23,8 +23,7 @@ export function makeDates({ rec, studio, project, ok, copy, people, calls }) {
     return autoDates({ project: x, dates: p.dates ?? {}, events, people: cast, today: day(), rights: on(id, 'cot') ? rec[`/api/projects/${id}/cot`]?.items ?? [] : [], sheets: all && on(id, 'calls') ? calls.mine(id).map((d) => ({ id: d.id, day_number: d.day, shoot_date: d.date, status: d.sent ? 'published' : 'draft' })) : [] });
   };
   function answer(method, path, b) {
-    let m = /^\/api\/projects\/([^/]+)$/.exec(path);
-    m = /^\/api\/projects\/([^/]+)\/dates(\/post)?$/.exec(path);
+    let m = /^\/api\/projects\/([^/]+)\/dates(\/post)?$/.exec(path);
     if (m) {
       const id = m[1]; const list = of(id); const p = rec[`/api/projects/${id}`].project;
       try {

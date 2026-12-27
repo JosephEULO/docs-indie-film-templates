@@ -2,6 +2,7 @@
 import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { startWorker, seedProduction } from './harness.mjs';
+import { scheduleOf } from '../native/src/lib/schedule.js';
 import { changesOf, dateTrouble, fresh, NO_NAME, offered, owedTrouble, setupBody, setupTrouble, startsIn, TYPES, withEdits } from '../native/src/lib/setup.js';
 
 let w; let S; const P = () => `/api/projects/${S.project}`; const call = (m, p, b, t = S.joey) => w.call(m, p, b, t); const film = async () => (await call('GET', P())).data.project;
@@ -13,6 +14,10 @@ test('dates in the wrong order are pointed out, and any of them can be missing',
   assert.equal(dateTrouble({ shootStart: '2027-01-15', shootEnd: '2027-01-10' }), 'The last shoot day is before the first shoot day. Check the two dates.');
   assert.equal(dateTrouble({ shootEnd: '2027-05-15', shootStart: '', lock: '2027-03-01' }), 'Picture lock is before the last shoot day. Check the two dates.');
 });
+test('prep on the schedule starts the day they picked', () => {
+  const p = { created_at: '2026-12-01T10:00:00Z', dates: { shootStart: '2027-01-15' } }; const days = (x) => scheduleOf(x).clips.find((k) => k.track === 'prep').days;
+  assert.equal(days(p), 45); assert.equal(days({ ...p, dates: { ...p.dates, prep: '2027-01-05' } }), 10);
+});
 test('only what changed is sent', () => {
   const p = { title: 'A', type: 'Short', dates: { lock: '2027-03-01' }, settings: { delivery: { actor: { scenesOn: true, scenesDays: 14, fullDays: 30, extensionDays: 30, fullTrigger: 'picture_lock' }, crew: { fullDays: 60, extensionDays: 30 } } } };
   assert.equal(changesOf(p, null), null); assert.equal(changesOf(p, { title: 'A ', dates: { release: '' }, delivery: { actor: { fullDays: '30', backstop: null } } }), null);
@@ -21,7 +26,7 @@ test('only what changed is sent', () => {
   assert.equal(setupTrouble(withEdits(p, { title: ' ' })), 'Give the project a title. A working title is fine.'); assert.equal(owedTrouble({ fullTrigger: 'fixed_date', extensionDays: 0 }), 'Pick the date the full copy is due.');
 });
 test('a project can be made with nothing filled in, and a module switched off stays off', async () => {
-  const st = (await call('GET', `/api/studios/${S.studio}`)).data; const ask = offered(st.modules); assert.ok(ask.some((m) => m.id === 'cast')); assert.ok(!ask.some((m) => m.phase === 'service' || !m.appOn || m.id === 'activity_log'));
+  const st = (await call('GET', `/api/studios/${S.studio}`)).data; const ask = offered(st.modules); assert.ok(ask.some((m) => m.id === 'cast')); assert.ok(!ask.some((m) => ['service', 'core'].includes(m.phase) || !m.appOn || m.id === 'activity_log'));
   const { id } = (await call('POST', `/api/studios/${S.studio}/projects`, setupBody(fresh()))).data; const a = (await call('GET', `/api/projects/${id}`)).data;
   assert.deepEqual([a.project.title, a.project.type, a.project.status], [NO_NAME, 'Other', startsIn([0])]); assert.ok(a.modules.find((m) => m.id === 'cast').on);
   const b = (await call('POST', `/api/studios/${S.studio}/projects`, setupBody({ ...fresh(), title: ' Night Ferry ', type: 'Short', phases: [2, 3], dates: { shootStart: '2027-02-01', lock: '' }, off: ['shots'] }))).data; const n = (await call('GET', `/api/projects/${b.id}`)).data;

@@ -18,8 +18,8 @@ export const startsIn = (phases) => PHASES[Math.min(...(phases.length ? phases :
 export const fresh = () => ({ title: '', type: '', phases: [0, 1, 2, 3, 4], dates: {}, signing: 'in_app', off: [] });
 /** What the server is sent. A module left on isn't mentioned, so it keeps following the app's own switch. */
 export const setupBody = (f) => ({ title: f.title.trim() || NO_NAME, type: f.type || 'Other', phases: f.phases, dates: Object.fromEntries(Object.entries(f.dates).filter(([, v]) => v)), settings: { signing: f.signing }, modules: Object.fromEntries(f.off.map((m) => [m, false])) });
-/** The modules worth asking about: the ones a Super Admin has on for the app, leaving out services like email. */
-export const offered = (modules = []) => modules.filter((m) => m.appOn && m.phase !== 'service');
+/** The modules worth asking about: the ones a Super Admin has on for the app, leaving out services like email and the parts that can't be switched. */
+export const offered = (modules = []) => modules.filter((m) => m.appOn && !['core', 'service'].includes(m.phase));
 
 const blank = (v) => v === undefined || v === null || v === '';
 const same = (a, b) => (blank(a) && blank(b)) || String(a) === String(b);
