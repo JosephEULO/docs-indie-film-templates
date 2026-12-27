@@ -46,7 +46,7 @@ export default function Board({ p, sel, pick, onPlan }) {
   const order = n > 1 ? <Choice wrap label="Which order" value={b.order} onChange={(x) => look({ order: x })} options={[['seen', 'As we see it'], ['happened', 'As it happened']]} /> : null;
   const which = series ? <Pick bare label="Which part of the series" value={b.ep ?? 0} onChange={(x) => { look({ ep: x || null }); pick(null); }} options={[[0, 'The whole season'], ...Array.from({ length: now.episodes }, (_, i) => [i + 1, `Episode ${i + 1}`])]} style={{ marginTop: 0, width: 190 }} /> : null;
   // On a small screen the cards come first, so this waits under them.
-  const crowdNote = crowded && !tight && b.order !== 'happened' ? <View style={s.note}><T kind="small" style={{ flexShrink: 1 }}>At this length there's usually time for {fits(fit)}. You have {now.stories.length}. Park what can wait, or keep them if it works.</T><Btn small onPress={() => look({ kept: true })}>Keep them</Btn></View> : null;
+  const crowdNote = crowded && !tight && b.order !== 'happened' ? <View style={s.note}><T kind="small" style={{ flexShrink: 1 }}>At this length there's usually time for {fits(fit)}. You have {now.stories.length}.{height < 760 && !small ? '' : ' Park what can wait, or keep them if it works.'}</T><Btn small onPress={() => look({ kept: true })}>Keep them</Btn></View> : null;
   const notes = (
     <>
       {p.saveError && !clash && <View style={s.note}><T color={c.bad} style={{ flexShrink: 1 }}>{p.saveError.message}</T><Btn small onPress={p.d.save}>Try again</Btn></View>}

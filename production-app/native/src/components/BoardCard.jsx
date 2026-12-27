@@ -78,7 +78,7 @@ function Beat({ b, beat, open, show }) {
 
       {!b.hide.includes(TURNS) && <Part title="Do things get better or worse?"><Choice label="Better or worse" value={beat.turn ?? ''} onChange={(turn) => canEdit && set({ turn: turn || null }, 'changing the turn')} options={[['', 'Neither'], ['+', 'Better'], ['-', 'Worse']]} /></Part>}
 
-      <Part title="Tied to other beats">
+      {(mine.length > 0 || inPlay(now, ep).length > 1) && <Part title="Tied to other beats">
         {mine.map((l) => { const out = l.from === beat.id; const other = now.beats.find((x) => x.id === (out ? l.to : l.from)); if (!other) return null; const word = l.kind === 'cause' ? (out ? 'Causes' : 'Caused by') : out ? 'Sets up' : 'Pays off'; const bad = b.bad.find((x) => x.link === l.id); return (
           <View key={l.id} style={s.tie}><Pressable accessibilityRole="button" onPress={() => show({ id: other.id })} style={{ flex: 1, gap: 2 }}><T kind="small">{word}{other.parked ? ', parked' : ` beat ${num(other.id)}`}</T><T numberOfLines={2}>{wordsOf(other)}</T>{bad && <T kind="small" color={c.bad}>{bad.say}</T>}</Pressable>{canEdit && <Btn small quiet onPress={() => act({ links: now.links.filter((x) => x.id !== l.id) }, 'untying the beats')}>Untie</Btn>}</View>); })}
         {canEdit && inPlay(now, ep).length > 1 && (link1 ? (
@@ -89,7 +89,7 @@ function Beat({ b, beat, open, show }) {
           </View>
         ) : <Btn small onPress={() => setLink('setup')}>Tie it to another beat</Btn>)}
         {!mine.length && !canEdit && <T kind="small">Nothing yet.</T>}
-      </Part>
+      </Part>}
 
       {(seq || (canEdit && inOrder && before)) && (
         <Part title="Sequence">
