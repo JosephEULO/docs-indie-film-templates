@@ -9,6 +9,8 @@ import { cardOf } from './dates.js';
 import { DEFAULT_DATA, sheetForPerson } from './production.js';
 import { waitingCount } from './entry.js';
 import { activityNews } from './activity.js';
+import { deletionsWaiting } from './deletion.js';
+import { reportsOpen } from './safety.js';
 
 const MINE = `select x.id from projects x join studios s on s.id = x.studio_id where x.archived_at is null and s.archived_at is null
   and (x.studio_id in (select studio_id from studio_members where user_id = ?1) or x.id in (select project_id from people where user_id = ?1))`;
@@ -74,7 +76,7 @@ async function home({ env, actor }) {
     else if (signed && dates.shootStart) films.push({ id: x.id, title: x.title, studioId: null, dates: { shootStart: dates.shootStart, shootEnd: dates.shootEnd } });
   }
   days.sort((a, b) => (a.date === b.date ? (a.call ?? 0) - (b.call ?? 0) : a.date < b.date ? -1 : 1));
-  if (actor.role === 'super_admin') { const n = await waitingCount(env); if (n) needs.unshift({ kind: 'access', n }); const news = await activityNews(env, actor); if (news?.n) needs.push({ kind: 'news', n: news.n, latest: news.latest }); }
+  if (actor.role === 'super_admin') { for (const [kind, n] of [['access', await waitingCount(env)], ['deletions', await deletionsWaiting(env)], ['reports', await reportsOpen(env)]]) if (n) needs.unshift({ kind, n }); const news = await activityNews(env, actor); if (news?.n) needs.push({ kind: 'news', n: news.n, latest: news.latest }); }
   return json({ needs, days, work, studios: studios.map((s) => ({ ...s, projects: films.filter((f) => f.studioId === s.id).map(({ id, title }) => ({ id, title })) })), projects: films });
 }
 

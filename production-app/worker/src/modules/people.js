@@ -9,6 +9,7 @@ import { deliveryPlan, personState, SIGNED_STATUSES } from '../delivery.js';
 import { cleanDelivery } from './studios.js';
 import { cotGate, loadDefaults } from './cot.js';
 import { keepOnList } from './studiolist.js';
+import { refuseIfBlocked } from './safety.js';
 
 export const DOCUMENTS = {
   actor: { key: 'actors_bill_of_rights', title: 'Actor Deal Memo and Actor\'s Bill of Rights Agreement (April 8, 2025)',
@@ -64,7 +65,7 @@ async function enrich(env, person, project, eventsCache) {
   return {
     id: person.id, kind: person.kind, name: person.name, email: person.email, phone: person.phone, role: person.role, roleType: person.role_type,
     department: person.department, unionStatus: person.union_status, isMember: person.is_member === 1, isMinor: person.is_minor === 1,
-    guardianName: person.guardian_name, guardianEmail: person.guardian_email, linked: Boolean(person.user_id), storedStatus: person.status,
+    guardianName: person.guardian_name, guardianEmail: person.guardian_email, linked: Boolean(person.user_id), userId: person.user_id, storedStatus: person.status,
     ...state, profile: parseJson(person.profile, {}), deal: parseJson(person.deal, {}), credit: parseJson(person.credit, {}), callOffset: person.call_offset,
     memoComment: person.memo_comment, delivery: plan, deliveries,
   };
@@ -99,6 +100,7 @@ async function addPerson({ env, request, actor, params }) {
   const email = cleanEmail(b.email);
   if (name.length < 2) return json({ error: 'Add their name.' }, 400);
   if (!EMAIL_RE.test(email)) return json({ error: 'Add their email address so they can get the invite.' }, 400);
+  await refuseIfBlocked(env, actor, email);
   const dup = await env.DB.prepare('select 1 from people where project_id = ?1 and email = ?2 and kind = ?3').bind(project.id, email, kind).first();
   if (dup) return json({ error: 'They\'re already on this project.' }, 400);
   const id = newId();
@@ -335,7 +337,7 @@ async function myWork({ env, actor, params }) {
   const signatures = (await env.DB.prepare('select signer, signer_name, signed_at from signatures where person_id = ?1 order by id').bind(person.id).all()).results;
   const p = await enrich(env, person, project);
   delete p.memoComment;
-  return json({ person: p, project: { title: project.title, type: project.type }, signatures, document: DOCUMENTS[person.kind] });
+  return json({ person: p, project: { id: project.id, title: project.title, type: project.type }, signatures, document: DOCUMENTS[person.kind] });
 }
 
 async function saveProfile({ env, request, actor, params }) {

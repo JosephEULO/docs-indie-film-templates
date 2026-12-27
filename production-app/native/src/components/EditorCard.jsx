@@ -16,6 +16,7 @@ import { c, f } from '../theme';
 import Beats from './Beats';
 import { ScriptDone } from './Business';
 import { Ask } from './DayExtras';
+import Flag from './Flag';
 import { Check, Pick } from './forms';
 import { Avatar, Btn, Choice, ErrorNote, Field, Loading, T } from './ui';
 
@@ -68,13 +69,14 @@ function Comments({ x, ed, w, away }) {
         const on = w.els.find((e) => e.id === k.element_id);
         return (
           <View key={k.id} style={s.thread}>
-            <Pressable accessibilityRole="button" disabled={!on} onPress={() => { ed.goTo(k.element_id); away(); }}><Quote>{on ? SP.displayText(on) || k.quote : `${k.quote || 'A line'} (no longer in the script)`}</Quote></Pressable>
-            {[k, ...w.comments.filter((r) => r.parent_id === k.id)].map((r) => (
+            <Pressable accessibilityRole="button" disabled={!on} onPress={() => { ed.goTo(k.element_id); away(); }}><Quote>{on ? SP.displayText(on) || k.quote : k.hidden ? 'A line' : `${k.quote || 'A line'} (no longer in the script)`}</Quote></Pressable>
+            {[k, ...w.comments.filter((r) => r.parent_id === k.id)].map((r) => (r.hidden ? <T key={r.id} kind="small">A comment from someone you blocked.</T> : (
               <View key={r.id} style={{ flexDirection: 'row', gap: 9 }}><Avatar name={r.author_name} size={26} />
                 <View style={{ flex: 1 }}><T kind="small">{r.author_name}, {when(r.created_at)}</T><T>{r.body}</T>
                   {ed.canEdit && (r.author_id === me?.id || x.isProducer) && (ask === r.id ? <Ask title={r.id === k.id ? 'Delete this and its replies?' : 'Delete this reply?'} yes="Delete it" no="Keep it" busy={a.busy} onNo={() => setAsk(null)} onYes={() => a.run(async () => { await ed.uncomment(r); setAsk(null); })} /> : <Btn small quiet style={s.in} accessibilityLabel={`Delete what ${r.author_name} wrote`} onPress={() => setAsk(r.id)}>Delete</Btn>)}
+                  {r.author_id && r.author_id !== me?.id && <Flag kind="comment" id={r.id} what={`what ${r.author_name} wrote`} person={{ id: r.author_id, name: r.author_name }} onBlocked={ed.freshComments} style={s.in} />}
                 </View></View>
-            ))}
+            )))}
             {k.resolved_at && <T kind="small">Settled by {k.resolved_by_name}, {when(k.resolved_at)}</T>}
             {ed.canEdit && (reply?.id === k.id ? <View style={{ gap: 8 }}><Field bare label="Reply" value={reply.body} multiline maxLength={2000} onChangeText={(v) => setReply({ id: k.id, body: v })} style={{ marginTop: 0 }} /><View style={s.line}><Btn small main disabled={a.busy || !reply.body.trim()} onPress={() => a.run(async () => { await ed.comment(reply.body, k.id); setReply(null); })}>Reply</Btn><Btn small quiet onPress={() => setReply(null)}>Cancel</Btn></View></View>
               : <View style={[s.line, s.in]}><Btn small quiet onPress={() => setReply({ id: k.id, body: '' })}>Reply</Btn><Btn small quiet disabled={a.busy} onPress={() => a.run(() => ed.settle(k))}>{k.resolved_at ? 'Open again' : 'Mark as settled'}</Btn></View>)}

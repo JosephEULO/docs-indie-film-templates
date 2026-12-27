@@ -10,6 +10,7 @@ import { makeCalls } from './calls.js';
 import { makeBinder } from './binder.js';
 import { makeDates } from './dates.js';
 import { makeHome } from './home.js';
+import { makeSafety } from './safety.js';
 import { makeCot } from './cot.js';
 import { makeScripts } from './editor.js';
 import { makeMoney } from './money.js';
@@ -102,9 +103,10 @@ const scenes = window.IFC_NATIVE ? makeScenes({ rec, ok, copy }) : null;
 const calls = window.IFC_NATIVE ? makeCalls({ rec, ok, copy, people: people.on }) : null;
 const cot = window.IFC_NATIVE ? makeCot({ rec, project, ok, copy, people }) : null;
 const money = window.IFC_NATIVE ? makeMoney({ rec, project, other, ok, copy, people }) : null;
+const safety = window.IFC_NATIVE ? makeSafety({ rec, studio, ok, copy }) : null;
 const plans = window.IFC_NATIVE ? makePlans({ rec, items, studio, ok, copy, held: (id) => (rec[`/api/projects/${id}`].modules.some((m) => m.id === 'beat_script' && m.on) ? scripts.held(id) : null) }) : null;
 const visions = window.IFC_NATIVE ? makeVisions({ rec, items, studio, ok, copy, start: (id) => plans.on('POST', `/api/projects/${id}/plan`, {}) }) : null;
-const scripts = window.IFC_NATIVE ? makeScripts({ rec, ok, copy }) : null;
+const scripts = window.IFC_NATIVE ? makeScripts({ rec, ok, copy, safety }) : null;
 const dates = window.IFC_NATIVE ? makeDates({ rec, studio, project, ok, copy, people, calls }) : null;
 const binder = window.IFC_NATIVE ? makeBinder({ rec, project, ok, copy, ask: async (x) => { const r = await window.fetch(x); return r.ok ? r.json() : null; } }) : null;
 const homes = window.IFC_NATIVE ? makeHome({ rec, studio, ok, copy, people, calls, money, dates }) : null;
@@ -121,7 +123,7 @@ window.fetch = async (input, opts = {}) => {
   if (!calls) path = path.replace(/^\/api\/c\/[^/]+/, '/api/c/sample');
   path = path.replace(/^\/api\/guardian\/[^/]+/, '/api/guardian/sample');
   const body = opts.body ? JSON.parse(opts.body) : {};
-  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') && !path.startsWith('/api/c/') ? null : homes?.(method, path + (path.endsWith('/invites') || path === '/api/admin/log' ? url.search : ''), body) ?? binder?.on(method, path, body) ?? dates?.(method, path, body) ?? plans?.on(method, path, body) ?? visions?.on(method, path, body) ?? scripts?.(method, path, body) ?? money?.(method, path, body) ?? calls?.(method, path, body) ?? people?.(method, path, body) ?? scenes?.(method, path, body) ?? cot?.(method, path, body); if (held) return held;
+  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') && !path.startsWith('/api/c/') && !path.startsWith('/api/deletion-receipt/') ? null : safety?.(method, path, body) ?? homes?.(method, path + (path.endsWith('/invites') || path === '/api/admin/log' ? url.search : ''), body) ?? binder?.on(method, path, body) ?? dates?.(method, path, body) ?? plans?.on(method, path, body) ?? visions?.on(method, path, body) ?? scripts?.(method, path, body) ?? money?.(method, path, body) ?? calls?.(method, path, body) ?? people?.(method, path, body) ?? scenes?.(method, path, body) ?? cot?.(method, path, body); if (held) return held;
   if (method === 'GET') {
     if (path === '/api/me' && !localStorage.getItem('ifc_prod_token')) return ok({ user: null });
     if (path === `/api/studios/${studio}/story`) return ok(story.list());

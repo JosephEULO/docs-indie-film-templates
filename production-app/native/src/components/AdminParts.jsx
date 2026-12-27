@@ -13,8 +13,8 @@ import { Avatar, Btn, ErrorNote, Field, Loading, T, Toggle } from './ui';
 const GROUPS = [['core', 'Always on'], ['mvp', 'The first version'], ['phase2', 'Added since'], ['service', 'Services and access'], ['later', 'Not built yet, or built early']];
 
 export function Switches({ d, reload }) {
-  const { reload: again } = useSession(); const a = useAction(); const [said, say] = useState('');
-  const flip = (m) => (enabled) => a.run(async () => { await put(`/api/admin/modules/${m.id}`, { enabled }); await reload(); if (['invite_only', 'my_dashboard', 'studio_list', 'activity_log'].includes(m.id)) again(); });
+  const { reload: again, loadTerms } = useSession(); const a = useAction(); const [said, say] = useState('');
+  const flip = (m) => (enabled) => a.run(async () => { await put(`/api/admin/modules/${m.id}`, { enabled }); await reload(); if (['invite_only', 'my_dashboard', 'studio_list', 'activity_log', 'account_delete', 'safety', 'terms'].includes(m.id)) again(); if (m.id === 'terms') loadTerms(); });
   return (
     <View>
       <T>Switching a module on makes it available to every project. A producer can still switch it off for theirs. New ones start off.</T><ErrorNote error={a.error} />
@@ -88,12 +88,12 @@ export function Activity({ d }) {
 }
 
 /** Something that takes a second press, with what it does said in between. */
-function Sure({ ask, sure, why, onSure, disabled, small }) {
+export function Sure({ ask, sure, why, onSure, disabled, small }) {
   const [on, set] = useState(false);
   if (!on) return <Btn small quiet={small} disabled={disabled} onPress={() => set(true)}>{ask}</Btn>;
   return <View style={{ gap: 8, flexShrink: 1 }}>{why && <T>{why}</T>}<View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}><Btn small main disabled={disabled} onPress={() => { set(false); onSure(); }}>{sure}</Btn><Btn small quiet onPress={() => set(false)}>Keep as is</Btn></View></View>;
 }
-const Who = ({ name, line, more, children }) => <View style={[s.row, { flexWrap: 'wrap' }]}><View style={{ flexGrow: 1, flexBasis: 200, flexShrink: 1 }}><T kind="strong">{name}</T><T kind="small">{line}</T>{more ? <T style={{ marginTop: 4 }}>{more}</T> : null}</View><View style={{ flexDirection: 'row', gap: 6, flexShrink: 1 }}>{children}</View></View>;
+export const Who = ({ name, line, more, children }) => <View style={[s.row, { flexWrap: 'wrap' }]}><View style={{ flexGrow: 1, flexBasis: 200, flexShrink: 1 }}><T kind="strong">{name}</T><T kind="small">{line}</T>{more ? <T style={{ marginTop: 4 }}>{more}</T> : null}</View><View style={{ flexDirection: 'row', gap: 6, flexShrink: 1 }}>{children}</View></View>;
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 54, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: c.soft }, ask: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'flex-end' },
   person: { borderBottomWidth: 1, borderBottomColor: c.soft }, head: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 56, paddingVertical: 8 }, more: { paddingLeft: 44, paddingBottom: 18, gap: 12, alignItems: 'flex-start' },

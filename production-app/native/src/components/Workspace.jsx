@@ -98,6 +98,7 @@ function Account() {
       {typeof me.hasProfile === 'boolean' && <Btn small accessibilityRole="link" onPress={() => router.push('/profile')}>Your profile</Btn>}
       <Btn small accessibilityRole="link" onPress={() => router.push('/work')}>My work</Btn>
       {me.role === 'super_admin' && <Btn small accessibilityRole="link" onPress={() => router.push('/admin')}>Super Admin</Btn>}
+      <Btn small accessibilityRole="link" onPress={() => router.push('/account')}>Your account</Btn>
       <Btn small onPress={() => Linking.openURL('mailto:support@theindiefilmcollective.org')}>Contact us</Btn>
       <Btn small onPress={signOut}>Sign out</Btn>
     </View>

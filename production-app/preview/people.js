@@ -21,7 +21,7 @@ export function makePeople({ rec, project, other, ok, copy, addToList }) {
     const f = film(r.project_id); const row = { kind: r.kind, status: r.status, side_status: r.side_status, delivery: r.delivery, credit: JSON.stringify(r.credit) };
     const plan = deliveryPlan(row, { settings: JSON.stringify(f.settings ?? {}) }, events.get(r.project_id) ?? [], r.deliveries, today());
     const { project_id, side_status, delivery, user, signatures, ...rest } = r;   // eslint-disable-line no-unused-vars
-    return copy({ ...rest, storedStatus: r.status, ...personState(row, plan), delivery: plan });
+    return copy({ ...rest, userId: user ?? (rec['/api/admin']?.users.find((u) => r.linked && u.name === r.name)?.id ?? null), storedStatus: r.status, ...personState(row, plan), delivery: plan });
   };
   const byKind = (a, b) => (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0);
   const card = (r) => ({ person: full(r), signatures: copy(signed.get(r.id)), document: docs[r.kind], crewAddendumOn: false });
@@ -62,7 +62,7 @@ export function makePeople({ rec, project, other, ok, copy, addToList }) {
     if (path === '/api/me/work') return ok({ work: [...rows.values()].filter((x) => x.user === me.id).map((x) => ({ id: x.id, kind: x.kind, role: x.role, status: full(x).status, project_title: film(x.project_id).title })) });
     m = /^\/api\/me\/work\/([^/]+)(?:\/([\w-]+))?$/.exec(path); r = m && rows.get(m[1]);
     if (!r || r.user !== me.id) return null;
-    if (method === 'GET') { if (m[2]) return null; const { person, signatures, document } = card(r); delete person.memoComment; return ok({ person, signatures, document, project: { title: film(r.project_id).title, type: film(r.project_id).type } }); }
+    if (method === 'GET') { if (m[2]) return null; const { person, signatures, document } = card(r); delete person.memoComment; return ok({ person, signatures, document, project: { id: r.project_id, title: film(r.project_id).title, type: film(r.project_id).type } }); }
     if (m[2] === 'profile') {
       if (b.under18 && (!b.guardianName || !b.guardianEmail)) return no('Add your parent or guardian\'s name and email. They sign with you.');
       Object.assign(r, { status: 'Profile complete', phone: b.phone, isMinor: Boolean(b.under18), guardianName: b.under18 ? b.guardianName : '', guardianEmail: b.under18 ? b.guardianEmail : '', profile: { legalName: b.legalName.trim(), imdb: b.imdb, noImdb: b.noImdb, address: b.address } });

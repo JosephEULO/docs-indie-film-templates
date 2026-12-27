@@ -3,9 +3,11 @@
 import * as SP from '../web/src/lib/screenplay.js';
 import { lengthsOf } from '../web/src/lib/storyScript.js';
 
-export function makeScripts({ rec, ok, copy }) {
+export function makeScripts({ rec, ok, copy, safety }) {
   const docs = new Map(); let n = 100; const now = () => new Date().toISOString(); const me = () => rec['/api/me']?.user ?? { id: 'me', name: 'Sam Rivera' };
   for (const k of Object.keys(rec)) { const m = /^\/api\/editor\/([^/]+)$/.exec(k); if (m) { const r = copy(rec[k]); docs.set(m[1], { ...r.doc, comments: r.comments, versions: (rec[`${k}/versions`]?.versions ?? []).map((v) => ({ ...copy(v), content: copy(r.doc.content) })), project: Object.keys(rec).find((p) => p.endsWith('/editor') && rec[p].docs.some((d) => d.id === m[1]))?.split('/')[3] }); } }
+  if (safety) { safety.comments = () => [...docs.values()].flatMap((d) => d.comments); const d = [...docs.values()].find((x) => x.title === 'Static Bloom'); const e = d?.content.elements.filter((x) => x.type === 'action')[1]; if (e) d.comments.push({ id: ++n, element_id: e.id, parent_id: null, body: 'Can we shoot this from the hallway? The kitchen is too tight for two cameras.', quote: SP.displayText(e).slice(0, 160), created_at: new Date(Date.now() - 26 * 36e5).toISOString(), resolved_at: null, resolved_by_name: null, ...safety.line }); }
+  const shown = (list) => (safety ? safety.hide(list) : list);
   // The sample was recorded before beats could have pages, so the script's scenes are tied to the sample story's first beats here.
   const at = ['s1', 's2', 's3', 's4']; for (const d of docs.values()) if (d.title === 'Static Bloom') d.content.elements.filter((e) => e.type === 'scene').forEach((e, i) => { if (at[i]) e.beat = at[i]; });
   const head = ({ content, comments, versions, project, gone, ...d }) => d; // eslint-disable-line no-unused-vars
@@ -38,7 +40,7 @@ export function makeScripts({ rec, ok, copy }) {
     if (part === 'presence') return ok({ others: [], version: d.version, updatedByName: d.updatedByName, updatedAt: d.updatedAt, scenesLocked: d.scenesLocked, revision: d.revision });
     if (part === 'versions') { if (method === 'GET') return ok({ versions: d.versions.map((v) => bare(v, 'content')), current: d.version }); keep(d, b.label || `Saved version ${d.version}`, 'manual'); return ok({ ok: true }); }
     if (part === 'comments') {
-      if (method === 'GET') return ok({ comments: d.comments }); const up = b.parentId && d.comments.find((k) => k.id === b.parentId);
+      if (method === 'GET') return ok({ comments: shown(d.comments) }); const up = b.parentId && d.comments.find((k) => k.id === b.parentId);
       const k = { id: ++n, element_id: up ? up.element_id : b.elementId, parent_id: up ? up.id : null, body: b.body.trim(), quote: b.quote || '', created_at: now(), resolved_at: null, author_id: me().id, author_name: me().name, resolved_by_name: null }; d.comments.push(k); return ok({ comment: k });
     }
     if (part === 'revisions') {
@@ -47,7 +49,7 @@ export function makeScripts({ rec, ok, copy }) {
       if (b.clearMarks) write(d, { ...d.content, elements: d.content.elements.map((e) => bare(e, 'revision')) }); return ok({ ok: true, name, version: d.version, revision: d.revision });
     }
     if (part === 'lock') { keep(d, b.locked ? 'Before locking scene numbers' : 'Before unlocking scene numbers', 'lock'); d.scenesLocked = b.locked; write(d, { ...d.content, elements: SP.numberScenes(b.locked ? d.content.elements : d.content.elements.filter((e) => !e.omitted), false) }); return ok({ ok: true, version: d.version, scenesLocked: b.locked }); }
-    if (method === 'GET') return ok({ doc: { ...head(d), content: d.content }, comments: d.comments, presence: [], role: 'owner', asAdmin: false, scriptOn: true, beatsOn: isOn(d.project, 'beat_script') });
+    if (method === 'GET') return ok({ doc: { ...head(d), content: d.content }, comments: shown(d.comments), presence: [], role: 'owner', asAdmin: false, scriptOn: true, beatsOn: isOn(d.project, 'beat_script') });
     if (method === 'DELETE') { d.gone = true; return ok({ ok: true }); }
     if (method === 'PATCH') { d.title = b.title; return ok({ ok: true, title: b.title }); }
     if (b.baseVersion !== d.version) return ok({ error: 'Someone else saved this script since you opened it.', code: 'conflict', latest: { ...head(d), content: d.content } }, 409);

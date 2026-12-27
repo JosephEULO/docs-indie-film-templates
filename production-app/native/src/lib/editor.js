@@ -177,7 +177,7 @@ export function makeEditor({ id, first, canEdit, name, api, set = setTimeout, cl
     /** The script with its scene numbers worked out, for a file or the breakdown. */
     doc: () => ({ titlePage: s.tp, elements: SP.numberScenes(s.els.map((e) => ({ ...e })), s.meta.scenesLocked) }),
     async comment(body, parentId) { const e = s.els[find(s.focusId)]; const r = await api.post(`${at}/comments`, parentId ? { parentId, body } : { elementId: e.id, body, quote: SP.displayText(e).slice(0, 160) }); put({ comments: [...s.comments, r.comment] }); },
-    settle: (c) => comments(() => api.patch(`/api/editor/comments/${c.id}`, { resolved: !c.resolved_at })), uncomment: (c) => comments(() => api.del(`/api/editor/comments/${c.id}`)),
+    freshComments: () => comments(async () => {}), settle: (c) => comments(() => api.patch(`/api/editor/comments/${c.id}`, { resolved: !c.resolved_at })), uncomment: (c) => comments(() => api.del(`/api/editor/comments/${c.id}`)),
     async keep(label) { await settled(); await api.post(`${at}/versions`, { label }); },
     async look(row) { const r = await api.get(`/api/editor/versions/${row.id}`); const d = plain(r.version.content); put({ looking: { row, els: d.elements, info: SP.outline(d.elements, s.meta.scenesLocked) } }); }, stopLooking: () => put({ looking: null }),
     async restore(row) { await settled(); await api.post(`/api/editor/versions/${row.id}/restore`, {}); put({ looking: null }); await latest('Restored. The script as it was just before is in History too.'); },
@@ -188,6 +188,6 @@ export function makeEditor({ id, first, canEdit, name, api, set = setTimeout, cl
 }
 
 /** What each open line of comments hangs on: line id to how many. */
-export const openOn = (comments) => { const m = new Map(); for (const c of comments) if (!c.parent_id && !c.resolved_at) m.set(c.element_id, (m.get(c.element_id) || 0) + 1); return m; };
+export const openOn = (comments) => { const m = new Map(); for (const c of comments) if (!c.parent_id && !c.resolved_at && !c.hidden) m.set(c.element_id, (m.get(c.element_id) || 0) + 1); return m; };
 export const sceneAt = (els, x) => { for (let k = els.findIndex((e) => e.id === x); k >= 0; k--) if (els[k].type === 'scene') return els[k].id; return null; };
 export const hereLine = (list) => { if (!list.length) return ''; const w = list.filter((p) => p.editing); const who = (w.length ? w : list).map((p) => p.name.split(' ')[0]); return `${who.join(' and ')} ${who.length > 1 ? 'are' : 'is'} ${w.length ? 'writing' : 'reading'}`; };

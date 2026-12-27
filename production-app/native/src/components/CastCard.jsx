@@ -10,6 +10,7 @@ import { callTo } from '../lib/youGot';
 import { c } from '../theme';
 import { Agreement, Fold, Owed, Section, SendLink, Tag, Track } from './CastParts';
 import Delivery from './Delivery';
+import Flag from './Flag';
 import { Check, DayField, Pick } from './forms';
 import { Avatar, Btn, Choice, ErrorNote, Fact, Field, Loading, T, Toggle } from './ui';
 
@@ -91,7 +92,7 @@ function Person({ id, link: first, list, x }) {
     <View style={{ gap: 16 }}>
       <View style={s.line}><Avatar name={p.name} size={52} /><View style={{ flex: 1 }}><T kind="h2">{p.name}</T><T kind="small">{[doing(p), p.kind === 'actor' ? p.roleType : p.department, p.unionStatus === 'SAG-AFTRA' && 'SAG-AFTRA'].filter(Boolean).join(', ')}</T></View></View>
       <View style={{ gap: 8 }}><View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 14 }}><Tag tone={p.tone}>{p.status}</Tag>{p.side && <Tag tone={p.sideTone}>{p.side}</Tag>}{p.isMinor && <Tag tone="warn">Under 18, guardian {p.guardianName}</Tag>}</View><Track stage={p.stage} named /></View>
-      <View style={s.row}>{p.phone ? <Btn small accessibilityRole="link" onPress={() => Linking.openURL(callTo(p.phone))}>Call</Btn> : null}<Btn small accessibilityRole="link" onPress={() => Linking.openURL(`mailto:${p.email}`)}>Email</Btn></View>
+      <View style={s.row}>{p.phone ? <Btn small accessibilityRole="link" onPress={() => Linking.openURL(callTo(p.phone))}>Call</Btn> : null}<Btn small accessibilityRole="link" onPress={() => Linking.openURL(`mailto:${p.email}`)}>Email</Btn>{p.userId ? <Flag kind="person" id={p.userId} what={p.name} person={{ id: p.userId, name: p.name }} /> : null}</View>
       {said ? <T color={c.ok} accessibilityLiveRegion="polite">{said}</T> : null}
       <Next {...p1} isProducer={isProducer} canEdit={canEdit} setLink={setLink} document={document} unsaved={kept[memo]} saveMemo={saveMemo} />
       {link && <SendLink intro={`Send ${p.name} this invite link.`} link={link} />}

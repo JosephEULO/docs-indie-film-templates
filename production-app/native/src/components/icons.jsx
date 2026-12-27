@@ -17,6 +17,7 @@ const SHAPES = {
   card: [<Rect key="a" x="3.5" y="5.5" width="17" height="13" rx="1.5" />, <Circle key="b" cx="8.5" cy="10.6" r="1.9" />, <Path key="c" d="M5.8 15.6c.3-1.6 1.3-2.4 2.7-2.4s2.4.8 2.7 2.4M14 10h4M14 13.5h4" />],
   pin: [<Path key="a" d="M12 21c-4.4-4.3-6.6-7.8-6.6-10.9a6.6 6.6 0 0 1 13.2 0c0 3.1-2.2 6.6-6.6 10.9z" />, <Circle key="b" cx="12" cy="10" r="2.3" />],
   activity: [<Path key="a" d="M9.5 6h10M9.5 12h10M9.5 18h6" />, <Circle key="b" cx="5" cy="6" r="1.2" />, <Circle key="c" cx="5" cy="12" r="1.2" />, <Circle key="d" cx="5" cy="18" r="1.2" />],
+  flag: [<Path key="a" d="M5.5 21V4M5.5 4.8h12.2l-2.6 4 2.6 4H5.5" />],
   clock: [<Circle key="a" cx="12" cy="12" r="8.5" />, <Path key="b" d="M12 7v5.2l3.4 2" />],
   pay: [<Rect key="a" x="3" y="6.5" width="18" height="11" rx="1.5" />, <Circle key="b" cx="12" cy="12" r="2.5" />, <Path key="c" d="M6.3 9.7v4.6M17.7 9.7v4.6" />],
   back: [<Path key="a" d="M14.5 5.5 8 12l6.5 6.5" />],

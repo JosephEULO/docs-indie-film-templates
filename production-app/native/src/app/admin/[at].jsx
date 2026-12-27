@@ -6,12 +6,13 @@ import { useLayout, useLoad } from '../../lib/hooks';
 import { useSession } from '../../lib/session';
 import ActivityLog from '../../components/ActivityLog';
 import { Access, Activity, AllPeople, AllStudios, Switches } from '../../components/AdminParts';
+import { Deletions, Reports, TermsPages } from '../../components/AdminSafety';
 import ListRow, { Strip } from '../../components/ListRow';
 import { YouBar } from '../../components/PageBar';
 import { Btn, ErrorNote, Loading, T } from '../../components/ui';
 import Workspace from '../../components/Workspace';
 
-const PARTS = [['modules', 'Module switches', Switches], ['access', 'Access', Access], ['studios', 'Studios', AllStudios], ['people', 'People', AllPeople], ['activity', 'Activity', Activity]];
+const PARTS = [['modules', 'Module switches', Switches], ['access', 'Access', Access], ['studios', 'Studios', AllStudios], ['people', 'People', AllPeople], ['reports', 'Reports', Reports], ['deletions', 'Account deletions', Deletions], ['terms', 'Terms', TermsPages], ['activity', 'Activity', Activity]];
 
 export default function SuperAdmin() {
   const { at, studio, person, kind } = useLocalSearchParams(); const { me } = useSession(); const { layout } = useLayout(); const router = useRouter(); const mine = me.role === 'super_admin'; const r = useLoad(() => (mine ? get('/api/admin') : Promise.resolve(null)), [mine]);
@@ -20,7 +21,7 @@ export default function SuperAdmin() {
   if (!mine) return frame(<View style={{ padding: 24 }}><T>Only Super Admins can open this.</T></View>);
   if (!d) return frame(r.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={r.error} /><Btn onPress={r.reload}>Try again</Btn></View> : <Loading />);
   const log = d.modules.some((m) => m.id === 'activity_log' && m.enabled); const Shown = id === 'activity' && log ? ActivityLog : Part;
-  const counts = { access: me.accessWaiting || undefined, activity: me.activityNew ? `${me.activityNew} new` : undefined, studios: d.studios.length, people: d.users.length }; const rows = PARTS.map(([k, l]) => <ListRow key={k} to={`/admin/${k}`} on={k === id} replace count={counts[k]}>{l}</ListRow>);
+  const counts = { access: me.accessWaiting || undefined, reports: me.reportsOpen || undefined, deletions: me.deletionsWaiting || undefined, activity: me.activityNew ? `${me.activityNew} new` : undefined, studios: d.studios.length, people: d.users.length }; const rows = PARTS.map(([k, l]) => <ListRow key={k} to={`/admin/${k}`} on={k === id} replace count={counts[k]}>{l}</ListRow>);
   return (
     <Workspace title="Super Admin" back={back} bar={bar} left={beside ? { label: 'The whole app', body: <View>{rows}</View> } : null}>
       {!beside && <Strip>{rows}</Strip>}

@@ -7,6 +7,7 @@ import { useAction } from '../lib/hooks';
 import { day, span } from '../lib/schedule';
 import { useSession } from '../lib/session';
 import { c } from '../theme';
+import Flag from './Flag';
 import { Icon } from './icons';
 import { Avatar, Btn, Choice, ErrorNote, Fact, Field, T } from './ui';
 
@@ -38,15 +39,16 @@ export function Team({ studioId, data, onChanged }) {
   const [email, setEmail] = useState(''); const [title, setTitle] = useState(''); const [as, setAs] = useState('editor'); const [said, setSaid] = useState('');
   const a = useAction();
   const add = () => a.run(async () => { setSaid(''); const r = await post(`/api/studios/${studioId}/team`, { email: email.trim(), role: as, title: title.trim() }); setEmail(''); setTitle(''); setSaid(r.joined ? 'Added to the studio.' : 'Invited. They join when they sign in.'); onChanged(); });
-  const row = (key, name, line, remove, say) => (
+  const row = (key, name, line, remove, say, who) => (
     <View key={key} style={s.person}>
       <Avatar name={name} /><View style={{ flex: 1, minWidth: 0 }}><T kind="strong" numberOfLines={1}>{name}</T><T kind="small" numberOfLines={1}>{line}</T></View>
+      {who && <Flag kind="person" id={who} what={name} person={{ id: who, name }} />}
       {remove && <Pressable accessibilityRole="button" accessibilityLabel={say} hitSlop={12} disabled={a.busy} onPress={() => a.run(async () => { await remove(); onChanged(); })}><Icon name="close" size={16} color={c.muted} /></Pressable>}
     </View>
   );
   return (
     <View>
-      {team.map((t) => row(t.user_id, t.name, t.title && t.title.toLowerCase() !== t.role ? `${t.title}, ${t.role}` : cap(t.role), canRemove && t.role !== 'owner' && t.user_id !== me.id ? () => del(`/api/studios/${studioId}/team/${t.user_id}`) : null, `Remove ${t.name}`))}
+      {team.map((t) => row(t.user_id, t.name, t.title && t.title.toLowerCase() !== t.role ? `${t.title}, ${t.role}` : cap(t.role), canRemove && t.role !== 'owner' && t.user_id !== me.id ? () => del(`/api/studios/${studioId}/team/${t.user_id}`) : null, `Remove ${t.name}`, t.user_id))}
       {invites.map((i) => row(i.email, i.email, `Invited as ${i.role}`, canManage ? () => del(`/api/studios/${studioId}/invites?email=${encodeURIComponent(i.email)}`) : null, `Cancel invite for ${i.email}`))}
       {canManage && (
         <View style={s.add}>
@@ -60,6 +62,7 @@ export function Team({ studioId, data, onChanged }) {
       )}
       <ErrorNote error={a.error} />
       <T kind="small" style={{ marginTop: 18 }}>Only this team can see the studio. Cast and crew see just their own page on a project. Super Admins can open every studio, and what they change is logged.</T>
+      {role !== 'owner' && <Flag kind="studio" id={studioId} what="this studio" label="Report this studio" style={{ marginTop: 6, marginLeft: -12 }} />}
     </View>
   );
 }

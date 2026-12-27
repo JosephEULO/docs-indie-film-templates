@@ -5,6 +5,7 @@ import { get, patch } from '../../../../lib/api';
 import { useAction, useLayout, useLoad } from '../../../../lib/hooks';
 import { blankOf, nameOf } from '../../../../lib/story';
 import { studioBar } from '../../../../lib/youGot';
+import Flag from '../../../../components/Flag';
 import Guide, { useGuide } from '../../../../components/Guide';
 import { Napkin, Scenes, ToProject, useIdea } from '../../../../components/Idea';
 import { Btn, ErrorNote, Loading, T } from '../../../../components/ui';
@@ -34,7 +35,7 @@ function Open({ id, data, all }) {
         {planOn && <View style={{ gap: 8 }}><T>{script ? 'Give this script a logline, a premise and its beats, so there is something to check it against.' : 'When you\'re ready, find the logline, the premise and the beats.'}</T><Btn onPress={() => a.run(async () => { await idea.flush(); router.push(`/studio/${id}/plan/${item.id}`); })}>Logline, premise and beats</Btn></View>}
         {visionOn && <View style={{ gap: 8 }}><T>Already see it? Start the vision book: how it should feel, its colors, and pictures that look like it.</T><Btn onPress={() => a.run(async () => { await idea.flush(); router.push(`/studio/${id}/vision/${item.id}`); })}>Director's vision book</Btn></View>}
         {item.project ? <View style={{ gap: 8 }}><T>This is a project now.</T><Btn onPress={() => router.push(`/project/${item.project.id}/idea`)}>Open {item.project.title || 'the project'}</Btn></View> : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{canEdit && !item.project && <ToProject item={item} idea={idea} />}{canEdit && !item.away && <Btn quiet disabled={a.busy} onPress={putAway}>Put away</Btn>}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{canEdit && !item.project && <ToProject item={item} idea={idea} />}{canEdit && !item.away && <Btn quiet disabled={a.busy} onPress={putAway}>Put away</Btn>}<Flag kind="story" id={item.id} what={script ? 'this script' : 'this idea'} /></View>
         <ErrorNote error={a.error} />
         {script && <Scenes item={item} />}
       </ScrollView>

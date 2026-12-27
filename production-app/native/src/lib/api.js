@@ -5,8 +5,10 @@ import { writeToken } from './store';
 export const SITE = process.env.EXPO_PUBLIC_SITE_URL || 'https://studio.theindiefilmcollective.org';
 export const PREVIEW = process.env.EXPO_PUBLIC_PREVIEW === '1';
 const BASE = Platform.OS === 'web' ? '' : SITE;
-let token = null; let onSignedOut = () => {};
+let token = null; let onSignedOut = () => {}; let onTerms = () => {};
 export const useTokenFor = (t, signedOut) => { token = t; if (signedOut) onSignedOut = signedOut; };
+/** Called when something wasn't saved because the terms haven't been accepted. */
+export const askForTerms = (fn) => { onTerms = fn; };
 
 export class ApiError extends Error {
   constructor(status, data) { super(data?.error || data?.message || 'Something went wrong. Please try again.'); this.status = status; this.data = data; }
@@ -19,7 +21,7 @@ async function send(url, method, body, auth, asFile) {
   if (asFile === 'bytes' && res.ok) return new Uint8Array(await res.arrayBuffer());
   if (asFile && res.ok) return { name: /filename="([^"]+)"/.exec(res.headers.get('content-disposition') || '')?.[1], text: await res.text() };
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) { if (auth && res.status === 401 && token) { token = null; await writeToken(null); onSignedOut(); } throw new ApiError(res.status, data); }
+  if (!res.ok) { if (auth && res.status === 401 && token) { token = null; await writeToken(null); onSignedOut(); } if (data?.code === 'terms_needed') onTerms(); throw new ApiError(res.status, data); }
   return data;
 }
 export const get = (p) => send(BASE + p, 'GET', undefined, true);
