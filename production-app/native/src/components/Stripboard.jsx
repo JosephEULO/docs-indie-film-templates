@@ -92,7 +92,7 @@ function Strips({ p, b, canEdit, width, pad, sel, pick, head }) {
   return (
     <View ref={box} style={{ flex: 1 }} onLayout={(e) => { view.h = e.nativeEvent.layout.height; }}>
       <ScrollView ref={sv} keyboardShouldPersistTaps="handled" scrollEnabled={!held && !go} scrollEventThrottle={16} onScroll={(e) => { view.y = e.nativeEvent.contentOffset.y; }} contentContainerStyle={{ paddingHorizontal: pad, paddingTop: 8, paddingBottom: 48 }}>
-        <View style={{ width }}>
+        <View style={{ maxWidth: width }}>
           {head}
           {b.days.length > 0 && (
             <View ref={drag.spot} {...drag.handlers} onLayout={(e) => setTop(e.nativeEvent.layout.y)} style={{ height: high }}>

@@ -44,7 +44,7 @@ function OneDay({ x, p, b, d }) {
     <View style={{ gap: 16 }}>
       <View><T kind="h2">Day {d.n} of {b.days.length}</T><T>{dateOf(d.date)}</T></View>
       {watch.map((w) => <T key={w} color="#f2b66a">{w}.</T>)}
-      <View><Fact k="Length" v={d.list.length ? lengthOf(d.eighths) : ''} /><Fact k="Scenes" v={d.list.map((z) => z.number).join(', ')} /><Fact k={places.length > 1 ? 'Places' : 'Place'} v={places.join(', ')} /><Fact k="Cast" v={namesIn(d.list).join(', ')} /></View>
+      <View><Fact k="Length" v={d.list.length ? lengthOf(d.eighths) : ''} /><Fact k={d.list.length === 1 ? 'Scene' : 'Scenes'} v={d.list.map((z) => z.number).join(', ')} /><Fact k={places.length > 1 ? 'Places' : 'Place'} v={places.join(', ')} /><Fact k="Cast" v={namesIn(d.list).join(', ')} /></View>
       {all.canEdit && <DayField label="Date" clearable value={d.date} onChange={(date) => p.act(set({ date })(now), `changing day ${d.n}'s date`)} style={{ marginTop: 0 }} />}
       {all.canEdit ? <Field label="Note" multiline maxLength={300} value={d.note} placeholder="High tide is at 2, so shoot the dock first" onChangeText={(note) => p.d.change(set({ note }))} style={{ marginTop: 0 }} /> : d.note ? <T>{d.note}</T> : null}
       {all.callsOn && d.list.length > 0 && (sheet
