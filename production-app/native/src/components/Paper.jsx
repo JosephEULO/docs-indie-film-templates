@@ -27,11 +27,11 @@ const DRAW = {
   },
   banner: ({ b }) => <P kind="banner">{b.text}</P>,
   cols: ({ b, w }) => { const n = w >= 720 ? Math.min(3, b.items.length) : w >= 460 ? 2 : 1; return <View style={s.cols}>{b.items.map((i) => <View key={i.label} style={{ width: `${100 / n}%`, paddingRight: 14, paddingBottom: 8 }}><P kind="label">{i.label}</P><P>{i.text}</P>{i.small ? <P kind="dim">{i.small}</P> : null}{i.map ? <P accessibilityRole="link" onPress={() => Linking.openURL(i.map)} style={{ textDecorationLine: 'underline' }}>Open the map</P> : null}</View>)}</View>; },
-  table: ({ b, w }) => {
-    const cell = (i) => (b.widths[i] ? { width: b.widths[i] } : { flex: 1, minWidth: 0 }); const tight = w < 460;
+  table: ({ b }) => {
+    const cell = (i) => (b.widths[i] ? { width: b.widths[i] } : { flex: 1, minWidth: 0 });
     return (
       <View>
-        {!tight && <View style={s.row}>{b.head.map((h, i) => <P key={i} kind="dim" style={cell(i)}>{h}</P>)}</View>}
+        {b.rows.length > 0 && <View style={s.row}>{b.head.map((h, i) => <P key={i} kind="dim" style={cell(i)}>{h}</P>)}</View>}
         {b.rows.map((r, n) => <View key={n} accessible accessibilityLabel={r.cells.map((v, i) => v && `${b.head[i]} ${v}`).filter(Boolean).join(', ')} style={[s.row, s[r.tone]]}>{r.cells.map((v, i) => <P key={i} style={[cell(i), b.bold === i && s.bold, r.tone === 'wait' && s.dim]}>{v}</P>)}</View>)}
         {!b.rows.length && <P kind="dim">{b.none}</P>}{b.foot ? <P kind="dim" style={{ marginTop: 6 }}>{b.foot}</P> : null}
       </View>

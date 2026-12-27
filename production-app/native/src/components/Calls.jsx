@@ -70,9 +70,9 @@ function Day({ x, id, sheets }) {
       {(report ? rep : s1).saveError && <View style={s.line}><ErrorNote error={(report ? rep : s1).saveError} /><Btn small onPress={(report ? d.report : d.sheet).save}>Save again</Btn></View>}
       <View style={s.line}>
         {options.length > 1 && <View style={{ flexGrow: 1, minWidth: 240, maxWidth: 380 }}><Choice label="What to show" options={options} value={see} onChange={(v) => d.sheet.look({ see: v })} /></View>}
-        {all.reportOn && <Btn small onPress={turn}>{report ? 'Back to the call sheet' : 'Production report'}</Btn>}
-        {see === 'paper' && blocks && <Btn small quiet onPress={print}>Print or save as a PDF</Btn>}
-        {big && !card.open && <Btn small main onPress={() => show()}>Fill it in</Btn>}
+        {all.reportOn && <Btn small style={s.mid} onPress={turn}>{report ? 'Back to the call sheet' : 'Production report'}</Btn>}
+        {see === 'paper' && blocks && <Btn small quiet style={s.mid} onPress={print}>Print or save as a PDF</Btn>}
+        {big && !card.open && <Btn small main style={s.mid} onPress={() => show()}>Fill it in</Btn>}
       </View>
       {said ? <T kind="small" accessibilityLiveRegion="polite">{said}</T> : null}<ErrorNote error={p.error || (report && rep.error)} />
       {see === 'fill' ? <View style={{ maxWidth: 620 }}><DayPanel x={x} open={{ id }} /></View> : see === 'phone' ? <OnAPhone sheet={sheet} /> : blocks ? <Paper blocks={blocks} label={report ? 'Production report' : 'Call sheet'} /> : <Loading />}
@@ -93,6 +93,7 @@ function OnAPhone({ sheet }) {
   );
 }
 const s = StyleSheet.create({
+  mid: { alignSelf: 'center' },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }, line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   day: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 66, paddingHorizontal: 10, marginHorizontal: -10, borderBottomWidth: 1, borderBottomColor: c.soft, borderRadius: 4 }, no: { fontFamily: f.display, fontSize: 34, lineHeight: 38, minWidth: 34, color: c.fg },
   phone: { width: '100%', maxWidth: 390, height: 680, borderRadius: 26, borderWidth: 6, borderColor: c.line, overflow: 'hidden' },
