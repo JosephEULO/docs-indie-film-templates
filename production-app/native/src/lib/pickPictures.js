@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'jpeg-js';
 import { paletteOf } from '../../../web/src/lib/visionBook.js';
-import { fit, SIZES } from './pictureSize';
+import { fit, MOST, SIZES, within } from './pictureSize';
 
 /** Resolves to what was picked, or an empty list when the person changed their mind. */
 export async function pickPictures(most) {
@@ -12,8 +12,9 @@ export async function pickPictures(most) {
   return r.canceled ? [] : r.assets.slice(0, most).map((a) => ({ uri: a.uri, w: a.width, h: a.height }));
 }
 export async function shrink(file) {
-  const at = async (side, compress) => { const { w, h } = fit(file.w, file.h, side); const img = await ImageManipulator.manipulate(file.uri).resize({ width: w, height: h }).renderAsync(); return img.saveAsync({ format: SaveFormat.JPEG, compress, base64: true }); };
-  const [large, small, dot] = [await at(SIZES.large, 0.78), await at(SIZES.small, 0.7), await at(SIZES.dot, 0.9)];
-  const raw = atob(dot.base64); const bytes = Uint8Array.from(raw, (x) => x.charCodeAt(0));
-  return { large: large.base64, small: small.base64, w: large.width, h: large.height, colors: paletteOf(decode(bytes, { useTArray: true }).data) };
+  const draw = async (side) => { const { w, h } = fit(file.w, file.h, side); return ImageManipulator.manipulate(file.uri).resize({ width: w, height: h }).renderAsync(); };
+  const jpeg = async (img, compress) => (await img.saveAsync({ format: SaveFormat.JPEG, compress, base64: true })).base64;
+  const [big, wee, dot] = [await draw(SIZES.large), await draw(SIZES.small), await draw(SIZES.dot)];
+  const raw = atob(await jpeg(dot, 0.9)); const bytes = Uint8Array.from(raw, (x) => x.charCodeAt(0));
+  return { large: await within(MOST.large, (q) => jpeg(big, q)), small: await within(MOST.small, (q) => jpeg(wee, q)), w: big.width, h: big.height, colors: paletteOf(decode(bytes, { useTArray: true }).data) };
 }

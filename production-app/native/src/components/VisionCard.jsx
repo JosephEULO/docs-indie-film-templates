@@ -31,7 +31,7 @@ function Look({ p, look, fresh, show }) {
   return (
     <View style={{ gap: 22 }}>
       {look.colors.length > 0 && <Bars colors={look.colors} style={{ height: 54, borderRadius: 4 }} />}
-      {canEdit ? <View><Field label="Name" autoFocus={Boolean(fresh)} placeholder={lookName({ name: '' }, [])} maxLength={LIMITS.name} value={look.name} onChangeText={(name) => set({ name })} style={{ marginTop: 0 }} /><Field label="How it feels" placeholder="Cold, and a little too quiet" maxLength={LIMITS.feel} value={look.feel} onChangeText={(feel) => set({ feel })} /></View>
+      {canEdit ? <View><Field label="Name" autoFocus={Boolean(fresh)} placeholder={`Look ${now.looks.findIndex((l) => l.id === look.id) + 1}`} maxLength={LIMITS.name} value={look.name} onChangeText={(name) => set({ name })} style={{ marginTop: 0 }} /><Field label="How it feels" placeholder="Cold, and a little too quiet" maxLength={LIMITS.feel} value={look.feel} onChangeText={(feel) => set({ feel })} /></View>
         : <View><T kind="h2">{lookName(look, now.looks)}</T>{look.feel ? <T>{look.feel}</T> : null}</View>}
       <Colors look={look} pics={pics} canEdit={canEdit} step={step} />
       <Part title="Light"><Words label="Light" value={look.light} max={LIMITS.words} canEdit={canEdit} onChange={(light) => set({ light })} hint="One lamp, always behind them." min={66} /></Part>

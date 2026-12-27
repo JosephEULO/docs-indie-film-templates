@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { startWorker, seedProduction } from './harness.mjs';
 import * as V from '../web/src/lib/visionBook.js';
 import { columns, makeVision, stripOf } from '../native/src/lib/vision.js';
-import { fit } from '../native/src/lib/pictureSize.js';
+import { fit, within } from '../native/src/lib/pictureSize.js';
 import { openScreens } from '../native/src/lib/screens.js';
 
 let w, S; const JPEG = `/9j/${'A'.repeat(200)}`;
@@ -73,6 +73,9 @@ test('a picture gives up its own colors, dark to light', () => {
   assert.deepEqual(p, ['#0a0e1e', '#3c322d', '#c81e28', '#e69628']); assert.deepEqual(V.paletteOf(px([[10, [5, 5, 5]]])), ['#050505']); assert.deepEqual(V.paletteOf([]), []); assert.deepEqual([fit(4000, 3000, 1440), fit(100, 50, 1440)], [{ w: 1440, h: 1080 }, { w: 100, h: 50 }]);
   assert.deepEqual([V.linkOf('example.com/a b'), V.linkOf('ftp://a.com'), V.linkOf('https://me:pw@a.com'), V.linkOf('a.com')], ['', '', '', 'https://a.com/']);
   assert.deepEqual(columns([{ id: 1, h: 2 }, { id: 2, h: 1 }, { id: 3, h: 1 }, { id: 4, h: 1 }], 2, (r) => r.h).map((c) => c.map((r) => r.id)), [[1, 4], [2, 3]]);
+});
+test('a picture that is too heavy is saved a little softer until it fits', async () => {
+  const tried = []; const out = await within(50, async (q) => { tried.push(q); return 'x'.repeat(Math.round(q * 100)); }); assert.deepEqual([out.length, tried], [46, [0.78, 0.62, 0.46]]);
 });
 test('two people can work on it at once', () => {
   const base = book({ looks: [look('a', { name: 'Night', colors: ['#111111'] })], scenes: [{ id: '1', look: 'a', head: '' }] }); const mine = { ...base, looks: [look('a', { name: 'Night', colors: ['#111111', '#222222'] })], scenes: [...base.scenes, { id: '2', look: 'a', head: '' }] }; const theirs = { ...base, looks: [look('a', { name: 'Late night', colors: ['#111111'] })], scenes: [...base.scenes, { id: '3', look: 'a', head: '' }] };
