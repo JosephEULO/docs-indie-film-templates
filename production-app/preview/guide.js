@@ -1,5 +1,5 @@
 // The story guide in the preview. Every answer here was written by hand for the sample ideas: no AI service is asked, no key is needed,
-// and anything typed into the key box only becomes four dots on this page.
+// and anything typed into the key box is dropped here.
 import { remindAt, serviceOf, YOURS } from '../web/src/lib/guide.js';
 
 const R = (x) => ({ methods: [], explain: '', choices: [], report: [], suggestions: [], question: '', ...x });
@@ -25,7 +25,7 @@ const OTHER = [R({ explain: 'This sample conversation was written for the ferry 
 
 export function makeGuide({ rec, ok }) {
   const me = rec['/api/me'].user; me.guideOn = true; const now = () => new Date().toISOString(); const state = { on: true, connected: true, sample: true, service: 'claude' };
-  let keys = [{ service: 'claude', last4: '••••', inUse: true, trouble: '', addedAt: '2026-12-27T17:08:00Z', usedAt: null }]; const all = () => ok({ keys: keys.map((k) => ({ ...k })) });
+  let keys = [{ service: 'claude', last4: '0000', inUse: true, trouble: '', addedAt: '2026-12-27T17:08:00Z', usedAt: null }]; const all = () => ok({ keys: keys.map((k) => ({ ...k })) });
   return {
     state,
     /** Each idea has its own conversation, and it moves on one answer at a time whatever is said. */
@@ -40,7 +40,7 @@ export function makeGuide({ rec, ok }) {
       const m = /^\/api\/me\/ai(?:\/(\w+)(\/use)?)?$/.exec(path); if (!m) return null; const [, service, use] = m; if (method === 'GET') return all();
       if (method === 'DELETE') { const had = keys.find((k) => k.service === service)?.inUse; keys = keys.filter((k) => k.service !== service); if (had && keys.length) keys.at(-1).inUse = true; }
       else if (use) keys = keys.map((k) => ({ ...k, inUse: k.service === service }));
-      else if (serviceOf(service)) keys = [...keys.filter((k) => k.service !== service).map((k) => ({ ...k, inUse: false })), { service, last4: '••••', inUse: true, trouble: '', addedAt: now(), usedAt: null }];
+      else if (serviceOf(service)) keys = [...keys.filter((k) => k.service !== service).map((k) => ({ ...k, inUse: false })), { service, last4: '0000', inUse: true, trouble: '', addedAt: now(), usedAt: null }];
       return all();
     },
   };

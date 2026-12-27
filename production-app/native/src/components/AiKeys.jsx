@@ -33,7 +33,7 @@ export default function AiKeys({ r }) {
       {open ? (
         <View style={s.form}>
           <View style={{ gap: 5 }}><T kind="small">Which one do you use?</T><Choice wrap label="AI service" value={at} onChange={(v) => { setPick(v); setKey(''); }} options={SERVICES.map((x) => [x.id, x.name])} /></View>
-          <T>Make a key on <A href={page}>{maker === name ? `${name}'s own page` : `${maker}'s page for ${name}`}</A>, then paste it here. It's separate from a {name} chat plan, and {maker} bills your account there for what the guide uses.</T>
+          <T>Make a key on <A href={page}>{maker === name ? `${name}'s own page` : `${maker}'s page for ${name}`}</A>, then paste it here. It's separate from a {name} chat plan, and what the guide uses goes on your account there.</T>
           <Field label={had ? `Your new ${name} key` : `Your ${name} key`} value={key} onChangeText={setKey} secureTextEntry autoCapitalize="none" autoCorrect={false} autoComplete="off" spellCheck={false} maxLength={400} style={{ marginTop: 0 }} hint="Only you can use it, and nobody can read it here again, you included." />
           <T kind="small">When you ask your guide something, your question and the idea or script you have open go to {maker}, under your account and its terms.</T>
           <View style={s.acts}><Btn main disabled={a.busy || !key.trim()} onPress={add}>{a.busy ? 'Checking…' : had ? 'Change it' : 'Add it'}</Btn>{keys.length > 0 && <Btn quiet onPress={() => { setAdding(false); setKey(''); setPick(null); }}>Never mind</Btn>}</View>
