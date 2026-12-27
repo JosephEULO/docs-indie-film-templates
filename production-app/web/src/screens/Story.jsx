@@ -147,7 +147,7 @@ function ItemPage({ studioId, itemId }) {
 }
 
 /** One idea or imported script: the words, saved as they're written, with the guide beside them when its switch is on. */
-function ItemEditor({ item, canEdit, guide, saver, children }) {
+function ItemEditor({ item, canEdit, guide, saver, noTitle, children }) {
   const [f, setF] = useState({ title: item.title, body: item.body });
   const [state, setState] = useState('saved');   // saved | waiting | saving | conflict | error
   const [theirs, setTheirs] = useState(null);
@@ -201,7 +201,7 @@ function ItemEditor({ item, canEdit, guide, saver, children }) {
     <div className={`idea ${withGuide ? 'with-guide' : ''}`}>
       <div className="stack">
         <div className={`napkin ${script ? 'plain' : ''}`}>
-          <input type="text" aria-label="Working title" maxLength={120} placeholder={canEdit ? 'Working title, if it has one' : 'No working title'} value={f.title} disabled={!canEdit} onChange={(e) => change({ title: e.target.value })} />
+          {!noTitle && <input type="text" aria-label="Working title" maxLength={120} placeholder={canEdit ? 'Working title, if it has one' : 'No working title'} value={f.title} disabled={!canEdit} onChange={(e) => change({ title: e.target.value })} />}
           <textarea aria-label={script ? 'Your notes on this script' : 'Your idea'} maxLength={40000} placeholder={!canEdit ? 'Nothing here yet' : script ? 'Your notes on this script' : 'What do you want to make a story about?'} value={f.body} disabled={!canEdit} onChange={(e) => change({ body: e.target.value })} />
           {canEdit && <div className="state"><Mic onText={(t) => change({ body: joinWords(live.current.f.body, t) })} /><span role="status">{said}</span>{state === 'error' && <button type="button" className="mic" onClick={save}>Try again</button>}</div>}
         </div>
@@ -302,7 +302,7 @@ export function ProjectStory({ project, isProducer, reload }) {
   const rename = (e) => { e.preventDefault(); a.run(async () => { await patch(`/api/projects/${project.id}`, { title }); toast('Title changed'); reload(); }); };
   return (
     <div className="stack">
-      {items.map((i) => <ItemEditor key={i.id} item={i} canEdit={canEdit} guide={guide} />)}
+      {items.map((i) => <ItemEditor key={i.id} item={i} canEdit={canEdit} guide={guide} noTitle />)}
       {!items.length && <section className="pempty"><h2>This project didn't start from an idea here</h2><p>Ideas and imported scripts live in your studio's Story Department. Turn one into a project and it shows up on this page.</p></section>}
       {isProducer && <form className="panel panel-b" style={{ maxWidth: 560 }} onSubmit={rename}><div className="field" style={{ marginTop: 0 }}><label htmlFor="pwt">Project's working title</label><input id="pwt" type="text" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} /></div>
         <div className="row"><button className="btn sm" disabled={a.busy || !title.trim() || title.trim() === project.title}>Change title</button></div><ErrorNote error={a.error} /></form>}
