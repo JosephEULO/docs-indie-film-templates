@@ -9,17 +9,28 @@ import { ProjectCtx } from '../../../lib/project';
 import { labelOf, openScreens } from '../../../lib/screens';
 import { Btn, ErrorNote, Loading, T } from '../../../components/ui';
 import CastCard from '../../../components/CastCard';
+import SceneCard from '../../../components/SceneCard';
+import ShotCard, { shotTitle } from '../../../components/ShotCard';
 import { ProjectFacts } from '../../../components/Inspector';
 import ListRow, { Strip } from '../../../components/ListRow';
 import PageBar from '../../../components/PageBar';
 import Schedule from '../../../components/Schedule';
 import Workspace from '../../../components/Workspace';
 
+// The screens that open something in the side panel, and what the panel is called then.
+const PANELS = {
+  cast: { Card: CastCard, title: (o) => (o.id ? 'Card' : 'Add a person') },
+  script: { Card: SceneCard, title: (o) => `Scene ${o.number}` },
+  shots: { Card: ShotCard, title: shotTitle },
+};
+const SHARED = ['script', 'shots'];   // here the screen and its panel read the same answer
+
 export default function ProjectFrame() {
   const { id } = useLocalSearchParams(); const { at = '' } = useGlobalSearchParams(); const { layout } = useLayout(); const last = useRef('');
-  // Whoever is open in Cast & Crew ({ id }, or {} for someone new), words typed there and not saved yet, and a count that reloads the list.
-  const [open1, show] = useState(null); const kept = useRef({}); const [tick, setTick] = useState(0); useEffect(() => { if (at !== 'cast') show(null); }, [at]);
+  // What's open in the panel (someone's card, a scene, a shot), words typed there and not saved yet, and a count that reloads the list.
+  const [open1, show] = useState(null); const kept = useRef({}); const [tick, setTick] = useState(0); useEffect(() => { show(null); }, [at]);
   const p = useLoad(() => get(`/api/projects/${id}`), [id]);
+  const w = useLoad(async () => (SHARED.includes(at) ? { at, ...(await get(`/api/projects/${id}/${at}`)) } : null), [id, at, tick]);
   if (!p.data) return <Workspace title="Project" back={{ to: '/', label: 'Back to your studio' }}>{p.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={p.error} /><Btn onPress={p.reload}>Try again</Btn></View> : <Loading />}</Workspace>;
 
   const { project, studio, role, asAdmin, modules } = p.data; const isProducer = asAdmin || ['owner', 'producer'].includes(role); const canEdit = isProducer || role === 'editor';
@@ -28,7 +39,7 @@ export default function ProjectFrame() {
   const page = PAGES.find((x) => x.id === place.page); const onPage = !OFF_PAGE.includes(at) && !open.includes(at);
   // With the pages switched off, every screen that is on is listed together, as it was before there were pages.
   const rooms = paged ? (page ? roomsOf(page.id, open) : []) : open.filter((r) => !OFF_PAGE.includes(r));
-  const to = (x) => `/project/${id}/${x}`; const desk = layout === 'desk'; const card = at === 'cast' ? open1 : null; const beside = desk || (layout === 'two-pane' && !card);   // an open card takes the side panel's room on a two-pane screen
+  const to = (x) => `/project/${id}/${x}`; const desk = layout === 'desk'; const panel = PANELS[at]; const card = panel && open1?.at === at ? open1 : null; const beside = desk || (layout === 'two-pane' && !card);   // an open card takes the side panel's room on a two-pane screen
   const off = open.filter((r) => OFF_PAGE.includes(r));
 
   const left = beside ? {
@@ -41,12 +52,12 @@ export default function ProjectFrame() {
       </View>
     ),
   } : null;
-  const x = { ...p.data, page, rooms, isProducer, canEdit, to, reload: p.reload, kept: kept.current, tick, changed: () => setTick((n) => n + 1), card: { open: card, show: (o) => show(o && { ...o }) } };
+  const x = { ...p.data, page, rooms, isProducer, canEdit, to, reload: p.reload, kept: kept.current, tick, changed: () => setTick((n) => n + 1), card: { open: card, show: (o) => show(o && { ...o, at }) }, work: { data: w.data?.at === at ? w.data : null, loading: w.loading, error: w.error, reload: w.reload } };
   const facts = { label: 'Inspector', body: <ProjectFacts project={project} role={asAdmin ? 'Super Admin' : role} /> };
   return (
     <ProjectCtx.Provider value={x}>
       <Workspace title={project.title} under={studio.name} back={{ to: `/studio/${studio.id}`, label: `Back to ${studio.name}` }} left={left} beside={card ? 'right' : 'left'}
-        right={card ? { label: card.id ? 'Card' : 'Add a person', icon: 'card', wide: true, now: card, onClose: () => { if (!desk) show(null); }, body: <CastCard key={card.id ?? 'new'} x={x} open={card} /> } : facts}
+        right={card ? { label: panel.title(card), icon: 'card', wide: true, now: card, onClose: () => { if (!desk) show(null); }, body: <panel.Card key={[card.id, card.setup].join()} x={x} open={card} /> } : facts}
         schedule={<Schedule project={project} narrow={layout !== 'desk'} />}
         bar={paged ? (x) => <PageBar to={to} current={place.page} extra={[{ to: `/studio/${studio.id}`, icon: 'home', label: studio.name }, { to: to('modules'), icon: 'switches', label: 'Modules', on: at === 'modules' }]} {...x} /> : null}>
         {!beside && (

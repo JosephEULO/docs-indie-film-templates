@@ -1,10 +1,11 @@
 // The Story Department: one per studio. Napkin ideas ask for nothing, imported scripts are kept apart, and either can become a project.
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { get, patch, post, PREVIEW } from '../../../../lib/api';
+import { get, patch, post } from '../../../../lib/api';
+import { useDrop } from '../../../../lib/drop';
 import { useAction, useLayout, useLoad } from '../../../../lib/hooks';
-import { pickScript, readScript } from '../../../../lib/pickScript';
+import { FORMATS, pickScript, readScript } from '../../../../lib/pickScript';
 import { blankOf, dayOf, foldersOf, nameOf } from '../../../../lib/story';
 import { studioBar } from '../../../../lib/youGot';
 import { c, f } from '../../../../theme';
@@ -16,18 +17,13 @@ import Workspace from '../../../../components/Workspace';
 
 export default function Shelf() {
   const { id, folder } = useLocalSearchParams(); const router = useRouter(); const { layout } = useLayout(); const hand = useHand();
-  const s = useLoad(() => get(`/api/studios/${id}/story`), [id]); const a = useAction(); const [room, setRoom] = useState(0); const drop = useRef(null);
+  const s = useLoad(() => get(`/api/studios/${id}/story`), [id]); const a = useAction(); const [room, setRoom] = useState(0);
   // Coming back from an idea shows it as it is now.
   const first = useRef(true); const { reload } = s; useFocusEffect(useCallback(() => { if (first.current) first.current = false; else reload(); }, [reload]));
   const at = (x) => `/studio/${id}/story/${x}`; const back = { to: `/studio/${id}`, label: 'Back to the studio' };
   const bring = (file) => a.run(async () => { if (file) router.push(at((await post(`/api/studios/${id}/story`, await readScript(file))).id)); });
-  const latest = useRef(bring); latest.current = bring;
   const shown = folder === 'scripts' || (folder === 'away' && s.data?.away.length) ? folder : 'napkins'; const canEdit = Boolean(s.data?.canEdit);
-  useEffect(() => {   // on a Mac a script can be dropped straight onto the folder
-    const el = Platform.OS === 'web' && shown === 'scripts' && canEdit ? drop.current : null; if (!el) return undefined;
-    const over = (e) => e.preventDefault(); const letGo = (e) => { e.preventDefault(); latest.current(e.dataTransfer.files[0]); };
-    el.addEventListener('dragover', over); el.addEventListener('drop', letGo); return () => { el.removeEventListener('dragover', over); el.removeEventListener('drop', letGo); };
-  }, [shown, canEdit]);
+  const drop = useDrop(shown === 'scripts' && canEdit, bring);
   if (!s.data) return <Workspace title="Story Department" back={back}>{s.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={s.error} /><Btn onPress={s.reload}>Try again</Btn></View> : <Loading />}</Workspace>;
 
   const { studio, napkins, pagesOn } = s.data; const folders = foldersOf(s.data); const here = folders.find((x) => x.id === shown); const blank = blankOf(napkins);
@@ -58,7 +54,7 @@ export default function Shelf() {
       <T kind="title" accessibilityRole="header">{here.label}</T><ErrorNote error={a.error} />
       {shown === 'scripts' && canEdit && (
         <View ref={drop} style={[st.drop, layout === 'compact' && { flexDirection: 'column', alignItems: 'flex-start' }]}>
-          <View style={{ flexShrink: 1, gap: 4 }}><T kind="h2">Bring in a script you already wrote</T><T kind="small">Final Draft, Fountain, Highland, Fade In, Celtx, Word, RTF{Platform.OS === 'web' && !PREVIEW ? ', PDF' : ''} or plain text. It's read on your device, and its scenes are saved here.</T></View>
+          <View style={{ flexShrink: 1, gap: 4 }}><T kind="h2">Bring in a script you already wrote</T><T kind="small">{FORMATS} It's read on your device, and its scenes are saved here.</T></View>
           <Btn main disabled={a.busy} onPress={() => a.run(async () => bring(await pickScript()))}>{a.busy ? 'Reading…' : 'Choose a file'}</Btn>
         </View>
       )}

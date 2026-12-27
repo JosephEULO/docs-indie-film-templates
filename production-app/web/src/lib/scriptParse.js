@@ -26,10 +26,13 @@ export function buildScenes(paragraphs) {
   const scenes = [];
   let cur = null;
   let lines = 0;
+  let last = ''; // the kind of line before this one, or 'blank', so what follows a speech starts a new paragraph
   const close = () => { if (cur) { cur.eighths = Math.max(1, Math.round((lines / LINES_PER_PAGE) * 8)); cur.body = cur.bodyLines.join('\n').slice(0, 20000); delete cur.bodyLines; scenes.push(cur); } };
   for (const p of paragraphs) {
     const text = p.text.trim();
-    if (!text) continue;
+    if (!text) { last = 'blank'; continue; }
+    const before = last;
+    last = p.type;
     if (p.type === 'heading') {
       close();
       const h = splitHeading(text) || { number: '', intExt: '', location: text, timeOfDay: '' };
@@ -46,6 +49,7 @@ export function buildScenes(paragraphs) {
       lines += 2;
     } else {
       if (!cur.summary && p.type === 'action') cur.summary = text.slice(0, 200);
+      if (cur.bodyLines.length && (before === 'blank' || (p.type === 'action' && before !== 'action'))) cur.bodyLines.push('');
       cur.bodyLines.push(text);
       lines += Math.ceil(text.length / 60);
     }

@@ -9,14 +9,18 @@ import { c } from '../../../theme';
 import Business, { ScriptDone } from '../../../components/Business';
 import Cast from '../../../components/Cast';
 import ProjectIdea from '../../../components/ProjectIdea';
+import Script from '../../../components/Script';
+import Shots from '../../../components/Shots';
 import { ErrorNote, OnTheWeb, T, Toggle } from '../../../components/ui';
+
+const HERE = { idea: ProjectIdea, business: Business, cast: Cast, script: Script, shots: Shots };
 
 export default function Center() {
   const { at = '' } = useLocalSearchParams(); const x = useProject(); const { layout } = useLayout();
-  const isScreen = SCREENS.some((s) => s.id === at) || at === 'settings';
+  const isScreen = SCREENS.some((s) => s.id === at) || at === 'settings'; const Here = HERE[at];
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 40, gap: 14 }}>
-      {at === 'modules' ? <Modules x={x} /> : at === 'idea' ? <ProjectIdea key={x.project.id} x={x} /> : at === 'business' ? <Business key={x.project.id} x={x} /> : at === 'cast' ? <Cast key={x.project.id} x={x} /> : isScreen ? <NotHere id={at} x={x} /> : <Overview x={x} />}
+      {at === 'modules' ? <Modules x={x} /> : Here ? <Here key={x.project.id} x={x} /> : isScreen ? <NotHere id={at} x={x} /> : <Overview x={x} />}
     </ScrollView>
   );
 }

@@ -4,6 +4,7 @@ import sample from './sample-data.json';
 import { looksLikeNumber } from '../web/src/lib/bizSetup.js';
 import { mergeRoles, splitRoles } from '../web/src/lib/studioList.js';
 import { makePeople } from './people.js';
+import { makeScenes } from './scenes.js';
 
 const { rec, studio, project, other, day1, rhea } = sample;
 window.IFC_PREVIEW = true;
@@ -81,6 +82,7 @@ const ok = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(b
 const onList = (body, email = body.email) => { const roles = body.kind === 'actor' ? ['Actor'] : splitRoles(body.role); const has = got.list.people.find((x) => x.email === email); if (has) has.roles = mergeRoles(has.roles, roles); else if (email) got.add({ kind: 'person', name: body.name, email, roles }); };
 // The React Native preview keeps its people; the web one still shows them as they were recorded.
 const people = window.IFC_NATIVE ? makePeople({ rec, project, other, ok, copy, addToList: onList }) : null;
+const scenes = window.IFC_NATIVE ? makeScenes({ rec, ok, copy }) : null;
 const realFetch = window.fetch?.bind(window);
 window.fetch = async (input, opts = {}) => {
   const url = new URL(typeof input === 'string' ? input : input.url, window.location.href);
@@ -92,7 +94,7 @@ window.fetch = async (input, opts = {}) => {
   }
   path = path.replace(/^\/api\/c\/[^/]+/, '/api/c/sample').replace(/^\/api\/guardian\/[^/]+/, '/api/guardian/sample');
   const body = opts.body ? JSON.parse(opts.body) : {};
-  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') ? null : people?.(method, path, body); if (held) return held;
+  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') ? null : people?.(method, path, body) ?? scenes?.(method, path, body); if (held) return held;
   if (method === 'GET') {
     if (path === '/api/me' && !localStorage.getItem('ifc_prod_token')) return ok({ user: null });
     if (path === `/api/studios/${studio}/story`) return ok(story.list());

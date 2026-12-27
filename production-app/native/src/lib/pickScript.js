@@ -3,6 +3,10 @@ import { Platform } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { parseScriptFile } from '../../../web/src/lib/scriptParse.js';
+import { PREVIEW } from './api';
+
+/** What it can read here. A PDF is read in a browser only. */
+export const FORMATS = `Final Draft, Fountain, Highland, Fade In, Celtx, Word, RTF${Platform.OS === 'web' && !PREVIEW ? ', PDF' : ''} or plain text.`;
 
 /** Resolves to a file, or null when the person changed their mind. */
 export async function pickScript() {

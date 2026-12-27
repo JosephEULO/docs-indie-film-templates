@@ -1,5 +1,5 @@
-// Every screen a project can open, and which module switches it on. Idea, Business setup and Cast & Crew are built in this app; the
-// others say so and open on the web version until they move here. Same names and same rules as the web app.
+// Every screen a project can open, and which module switches it on. Idea, Business setup, Script & Breakdown, Shot List and Cast & Crew are built in
+// this app; the others say so and open on the web version until they move here. Same names and same rules as the web app.
 export const SCREENS = [
   { id: 'idea', label: 'Idea', module: ['story_dept'] },
   { id: 'editor', label: 'Script Editor', module: ['editor'] },

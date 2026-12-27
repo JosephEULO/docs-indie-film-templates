@@ -10,6 +10,8 @@ import { openScreens, SCREENS, ABOUT } from '../native/src/lib/screens.js';
 import { callTo, draftOf, foldersOf as gotFolders, fromThem, sourceLine, studioBar } from '../native/src/lib/youGot.js';
 import { stepMonth, todayIs, weeksOf } from '../native/src/lib/dates.js';
 import * as cast from '../native/src/lib/cast.js';
+import { CATS, draftLine, GROUPS, pageOf, pagesOf, stripOf, withCamera, withGroup } from '../native/src/lib/scenes.js';
+import { buildScenes, classifyText } from '../web/src/lib/scriptParse.js';
 import { deliveryPlan, personState, STAGES } from '../worker/src/delivery.js';
 import { cleanDeal } from '../worker/src/modules/people.js';
 import { TRIGGERS } from '../worker/src/modules/studios.js';
@@ -110,4 +112,25 @@ test('what is owed is said in words, soonest first', () => {
   assert.equal(cast.owedLine(on('2027-02-16', cut, given).delivery.items[0]), 'Delivered Feb 10, 2027, and they have it');
   assert.equal(cast.offsetLine(-90), '1 hr 30 min earlier'); assert.equal(cast.offsetLine(0), 'With the general call'); assert.ok(cast.offsets(-20).some(([m]) => m === -20)); assert.equal(cast.offsets().length, 33);
   assert.deepEqual(cast.memoLines({ kind: 'crew', deal: { compensation: ['credit', 'deferred'], deferredAmount: 750, jurisdictionState: 'New York' } }), [['Pay and terms', 'Credit, Deferred pay'], ['Deferred', '$750'], ['Law', 'New York']]);
+});
+test('a scene shows its page the way a screenplay does, and what a new paragraph is stays clear after a speech', () => {
+  const [s] = buildScenes(classifyText('INT. KITCHEN - NIGHT\n\nMara opens the fridge.\nIt hums.\n\nMARA\n(quietly)\nThere you are.\n\nShe shuts it.\n\nCOOK\nWho?\n'));
+  assert.deepEqual(pageOf(s.body), [{ kind: 'action', text: 'Mara opens the fridge.\nIt hums.' }, { kind: 'speech', who: 'MARA', text: '(quietly)\nThere you are.' }, { kind: 'action', text: 'She shuts it.' }, { kind: 'speech', who: 'COOK', text: 'Who?' }]);
+  assert.equal(pageOf('EXT. ROOFTOP - DUSK\n\nRhea waits.')[0].kind, 'heading'); assert.deepEqual(pageOf(''), []);
+  // Final Draft files have no blank lines at all, only named paragraphs.
+  const [f] = buildScenes([['heading', 'EXT. ROAD - DAY'], ['action', 'A car.'], ['character', 'JUNE'], ['text', 'Go.'], ['action', 'They go.']].map(([type, text]) => ({ type, text })));
+  assert.deepEqual(pageOf(f.body).map((p) => p.kind), ['action', 'speech', 'action']);
+});
+test('Script & Breakdown and the Shot List use the server\'s own categories, and count pages in eighths', () => {
+  const src = readFileSync(new URL('../worker/src/modules/production.js', import.meta.url), 'utf8'); const list = (name) => [...new RegExp(`const ${name} = \\[([^\\]]+)\\]`).exec(src)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+  assert.deepEqual(CATS.map(([k]) => k), list('CATEGORIES')); assert.deepEqual(GROUPS.map(([k]) => k), list('GROUPS'));
+  assert.deepEqual([4, 8, 12, 0].map(pagesOf), ['4/8', '1', '1 4/8', '0/8']);
+  assert.equal(draftLine({}, [{ eighths: 12 }, { eighths: 4 }]), '2 scenes, 2 pages');
+  const colours = [['INT', 'DAY'], ['EXT', 'DAY'], ['INT', 'NIGHT'], ['EXT', 'NIGHT'], ['EXT', 'DUSK']].map(([int_ext, time_of_day]) => stripOf({ int_ext, time_of_day })); assert.equal(new Set(colours).size, 5);
+});
+test('cameras that roll together are filed together, and one camera never is', () => {
+  assert.deepEqual(withCamera({ cameras: ['A'], groupKind: 'ots' }, 'C'), { cameras: ['A', 'C'], groupKind: 'abc' });
+  assert.deepEqual(withCamera({ cameras: ['A', 'B'], groupKind: 'abc' }, 'A'), { cameras: ['B'], groupKind: 'single' });
+  assert.deepEqual(withCamera({ cameras: ['A'], groupKind: 'icu' }, 'A'), { cameras: ['A'], groupKind: 'icu' });
+  assert.deepEqual(withGroup({ cameras: ['A'] }, 'abc').cameras, ['A', 'B']); assert.deepEqual(withGroup({ cameras: ['A', 'B'] }, 'icu').cameras, ['A']);
 });
