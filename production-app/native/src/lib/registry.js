@@ -5,16 +5,19 @@ import { day } from './schedule.js';
 
 export const STEPS = [['read', 'Hold a table read'], ['register', 'Register the script'], ['stamp', 'Get the time stamp'], ['copyright', 'Register the US copyright']];
 export const doneOnes = (d) => d.registrations.filter((r) => r.status === 'registered');
-const latest = (d) => doneOnes(d)[0];
+/** Whether this exact draft has its certificate. Without the lock there are no named drafts, so a newer version can always be registered. */
+export const hasDraft = (d, y) => Boolean(y.draft) && doneOnes(d).some((r) => r.docId === y.id && r.draft === y.draft);
+/** A finished draft that's still waiting for its certificate. */
+const ready = (d) => (d.scripts ?? []).some((y) => y.draft && !y.why && !hasDraft(d, y));
 /** Each step's state in a few words, and whether it's behind them. */
 export function standsAt(id, d) {
   if (id === 'read') return d.reads.length ? [`${many(d.reads.length, 'read')} kept`, true] : ['When you like', false];
-  if (id === 'register') { const n = doneOnes(d).length; return n ? [`${many(n, 'certificate')}`, true] : d.registrations.length ? ['Waiting', false] : ['Not yet', false]; }
+  if (id === 'register') { const n = doneOnes(d).length; if (n && ready(d)) return ['New draft to register', false]; return n ? [`${many(n, 'certificate')}`, true] : d.registrations.length ? ['Waiting', false] : ['Not yet', false]; }
   if (id === 'stamp') { const list = doneOnes(d); const left = list.filter((r) => r.stamp !== 'done').length; return !list.length ? ['After you register', false] : left ? [list.some((r) => r.stamp === 'sent') ? 'On its way' : 'Trying again', false] : ['Stamped', true]; }
   return [PLACES[d.copyright.status], d.copyright.status === 'registered'];
 }
 /** The table read can come before or after, so it never holds anything up. */
-export function nextOf(d) { if (!doneOnes(d).length) return 'register'; return d.copyright.status === 'none' ? 'copyright' : ''; }
+export function nextOf(d) { if (!doneOnes(d).length || ready(d)) return 'register'; return d.copyright.status === 'none' ? 'copyright' : ''; }
 
 /** The day and the minute, in the time every clock agrees on. */
 export const moment = (at) => (at ? `${day(at.slice(0, 10))}, ${at.slice(11, 16)} UTC` : '');

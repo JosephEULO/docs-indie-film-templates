@@ -3,6 +3,7 @@
 // work out its fingerprint, and is never sent anywhere.
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { COPYRIGHT, CHECKED, DOESNT, inGroups, NO_COPYRIGHT, PLACES, QUESTIONS, REGISTRY, STAMPS, STEPS as FORM, SURE, WHY } from '../../../web/src/lib/registry.js';
 import { fingerprintOf } from '../../../web/src/lib/sha256.js';
 import { del, get, getOwnBytes, post, PREVIEW, put } from '../lib/api';
@@ -11,7 +12,7 @@ import { useAction, useLoad } from '../lib/hooks';
 import { pageHtml } from '../lib/paperHtml';
 import { pickScript } from '../lib/pickScript';
 import { printPage } from '../lib/print';
-import { certificateBlocks, certificateTitle, doneOnes, formOf, matchFor, moment, nextOf, standsAt, stampLine, STEPS } from '../lib/registry';
+import { certificateBlocks, certificateTitle, doneOnes, formOf, hasDraft, matchFor, moment, nextOf, standsAt, stampLine, STEPS } from '../lib/registry';
 import { saveFile } from '../lib/saveFile';
 import { day } from '../lib/schedule';
 import { c, f } from '../theme';
@@ -94,10 +95,11 @@ function Reads({ d, at, a, act }) {
 
 // --- 2. the ifc script registry ---------------------------------------------------------------------------------------------------
 function Register({ d, at, a, act, show }) {
+  const router = useRouter(); const page = at.replace('/api/projects/', '/project/');
   const [now, set] = useState(null); const [sure, setSure] = useState(false); const start = (v) => { set(v); setSure(false); }; const put1 = (more) => set({ ...now, ...more });
   const send = async () => { if (await act(() => post(now.docId ? `${at}/registry` : `${at}/registry/outside`, { ...now, sure }))) start(null); };
   const outside = () => a.run(async () => { const file = await readPicked(); if (file) start({ title: file.name.replace(/\.[^.]+$/, ''), writers: '', fileName: file.name, size: file.size, fingerprint: file.fingerprint }); });
-  const left = d.scripts.filter((y) => !(y.id === now?.docId));
+  const left = d.scripts.filter((y) => !hasDraft(d, y));
   return (
     <>
       <T>The {REGISTRY} gives this draft a dated certificate with its own number. When you finish a new color draft, register that one too.</T>
@@ -114,7 +116,7 @@ function Register({ d, at, a, act, show }) {
         <>
           {left.map((y) => (
             <Box key={y.id}><View style={s.between}><T kind="strong" style={{ flexShrink: 1 }}>{y.title}</T><T kind="small">{y.draft ? `${y.draft} draft` : d.lockOn ? 'Not locked yet' : ''}</T></View>
-              {y.why ? <T kind="small">{y.why}</T> : <Btn main={!doneOnes(d).some((r) => r.docId === y.id)} small onPress={() => start({ docId: y.id, title: y.title, draft: y.draft, writers: y.writer })}>Register this draft</Btn>}</Box>
+              {y.why ? <><T kind="small">{y.why}</T><Btn small quiet onPress={() => router.push(`${page}/editor?doc=${y.id}`)}>Open the script</Btn></> : <Btn main={!doneOnes(d).some((r) => r.docId === y.id)} small onPress={() => start({ docId: y.id, title: y.title, draft: y.draft, writers: y.writer })}>Register this draft</Btn>}</Box>
           ))}
           {!d.scripts.length && <T kind="small">There's no script in this project's Script Editor yet.</T>}
           {d.canEdit && <View style={{ gap: 6 }}><T kind="small">Wrote it somewhere else?</T><Btn small disabled={a.busy} onPress={outside}>Pick the file</Btn></View>}

@@ -127,7 +127,7 @@ export function SceneAsk({ ed, w, open }) {
 
 // --- the lock --------------------------------------------------------------------------------------------------------------------
 export function LockTool({ x, ed, w }) {
-  const wait = useReviewOf(ed, w); const a = useAction(); const [ask, setAsk] = useState(false); const [other, setOther] = useState(false);
+  const wait = useReviewOf(ed, w); const router = useRouter(); const a = useAction(); const [ask, setAsk] = useState(false); const [other, setOther] = useState(false);
   if (wait) return wait; const v = w.review; const { lockedAt, revision } = w.meta; const sets = revision?.sets ?? []; const next = SP.nextRevisionName(sets); const low = (n) => n.toLowerCase();
   if (!lockedAt) return (
     <View style={{ gap: 12 }}>
@@ -157,6 +157,7 @@ export function LockTool({ x, ed, w }) {
         {sets.map((q) => <View key={q.startedAt + q.name} style={s.set}><Swatch name={q.name} /><View style={{ flex: 1 }}><T kind="strong">{q.name}</T><T kind="small">Opened {when(q.startedAt)}{q.startedBy ? ` by ${q.startedBy}` : ''}{q.finishedAt ? `, closed ${when(q.finishedAt)}` : ''}</T></View></View>)}
         <T kind="small">History keeps each one as it went out.</T>
       </View>
+      {x.modules.some((m) => m.id === 'script_registry' && m.on) && ed.canSay && <View style={s.part}><H>Protect it</H><T>Hold a table read, and get this draft a dated certificate.</T><Btn small onPress={() => router.push(`/project/${x.project.id}/registry`)}>Protect & register</Btn></View>}
       {w.scriptOn && ed.canSay && <View style={s.part}><H>What's next</H><T>Send the scenes to Script & Breakdown, so the shot list and the schedule use the same numbers.</T><Btn small onPress={() => x.card.show({ id: ed.id, tool: 'send' })}>Send to the breakdown</Btn></View>}
       <ScriptDone x={x} />
     </View>

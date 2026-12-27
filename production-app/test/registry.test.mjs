@@ -11,7 +11,7 @@ import { CALENDARS, readProof, stamp, standing, upgrade, writeProof } from '../w
 import * as SP from '../web/src/lib/screenplay.js';
 import { fill } from '../native/src/lib/binder.js';
 import { pageHtml } from '../native/src/lib/paperHtml.js';
-import { certificateBlocks, certificateTitle, matchFor, nextOf, standsAt, STEPS } from '../native/src/lib/registry.js';
+import { certificateBlocks, certificateTitle, hasDraft, matchFor, nextOf, standsAt, STEPS } from '../native/src/lib/registry.js';
 
 const bytes = (...p) => Uint8Array.from(p.flatMap((x) => (typeof x === 'string' ? [...Buffer.from(x, 'hex')] : [...x])));
 const PENDING = '83dfe30d2ef90c8e'; const BITCOIN = '0588960d73d71901';
@@ -128,7 +128,9 @@ test('a table read is kept, changed and taken away, before or after the lock', a
 });
 
 test('the screen, the printed certificate and the binder say the same thing', async () => {
-  const d = await reg(); assert.deepEqual(STEPS.map(([id]) => standsAt(id, d)[1]), [false, true, false, true]); assert.equal(nextOf({ registrations: [], reads: [], copyright: NO_COPYRIGHT }), 'register'); const r = d.registrations.at(-1);
+  const d = await reg(); assert.deepEqual(STEPS.map(([id]) => standsAt(id, d)[1]), [false, true, false, true]); assert.equal(nextOf({ registrations: [], reads: [], copyright: NO_COPYRIGHT }), 'register');
+  const pages = { reads: [], copyright: NO_COPYRIGHT, registrations: [{ status: 'registered', stamp: 'done', docId: 'a', draft: 'White' }], scripts: [{ id: 'a', draft: 'White', why: '' }] }; assert.equal(nextOf(pages), 'copyright'); assert.equal(hasDraft(pages, pages.scripts[0]), true);
+  pages.scripts[0].draft = 'Blue'; assert.equal(nextOf(pages), 'register'); assert.deepEqual(standsAt('register', pages), ['New draft to register', false]); pages.scripts[0].why = 'Finish the blue pages first.'; assert.equal(nextOf(pages), 'copyright'); const r = d.registrations.at(-1);
   const page = pageHtml(certificateTitle(r), certificateBlocks(r)); for (const x of [r.number, r.title, r.writers, inGroups(r.fingerprint), 'block 893,344', 'a US copyright registration']) assert.ok(page.includes(x), x);
   assert.match(matchFor(r.fingerprint, d).text, new RegExp(r.number)); assert.equal(matchFor('0'.repeat(64), d).found, false);
   const raw = async (x) => new Uint8Array(await (await w.mf.dispatchFetch(`https://prod.test${x}`, { headers: { Authorization: `Bearer ${S.joey}` } })).arrayBuffer());

@@ -17,7 +17,7 @@ const DRAW = {
     const left = <View key="l" style={wide && { flex: 1 }}><P kind="label">{b.left.label}</P>{b.left.lines.map(([n, r]) => <P key={n}><Text style={s.bold}>{n}</Text> <Text style={s.dim}>{r}</Text></P>)}</View>;
     const mid = (
       <View key="m" style={wide && { flex: 1.3, alignItems: 'center' }}>
-        <P kind="title" accessibilityRole="header">{b.mid.title}</P>
+        <P kind="title" accessibilityRole="header" style={wide && { textAlign: 'center' }}>{b.mid.title}</P>
         {b.mid.big ? <><P kind="label" style={{ marginTop: 6 }}>{b.mid.label}</P><P kind="big">{b.mid.big}</P><P>{b.mid.times.map(([k, v], i) => <Text key={k}>{i ? '    ' : ''}{k} <Text style={s.bold}>{v}</Text></Text>)}</P></> : null}
         <P kind="bold">{b.mid.foot}</P>
       </View>

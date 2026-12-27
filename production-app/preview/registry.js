@@ -10,7 +10,7 @@ export function makeRegistry({ rec, ok, docs, isOn, me }) {
   const bloom = [...docs.values()].find((d) => d.title === 'Static Bloom')?.project;
   const seed = (id) => (id !== bloom ? { list: [], reads: [], copyright: { ...NO_COPYRIGHT } } : {
     reads: [{ id: 'read-1', heldOn: day(6).slice(0, 10), place: 'The studio, around the big table', readers: 'Ava as Rhea, Priya as June, Dev as the cook', notes: NOTES }], copyright: { ...NO_COPYRIGHT },
-    list: [{ id: 'reg-41', n: 41, docId: null, title: 'Static Bloom, the first treatment', writers: 'Sam Rivera', draft: '', source: 'outside', status: 'registered', fingerprint: fingerprintOf(new TextEncoder().encode('Static Bloom, the first treatment')), fileName: 'static-bloom-treatment.pdf', size: 48213, by: 'Sam Rivera', askedAt: day(21), registeredAt: day(20), stamp: 'done', block: 100000, checkedAt: day(19), mine: true }],
+    list: [{ id: 'reg-41', n: 41, docId: null, title: 'Static Bloom, the first treatment', writers: 'Sam Rivera', draft: '', source: 'outside', status: 'registered', fingerprint: fingerprintOf(new TextEncoder().encode('Static Bloom, the first treatment')), fileName: 'static-bloom-treatment.pdf', size: 48213, by: 'Sam Rivera', askedAt: day(21), registeredAt: day(20), stamp: 'done', block: 930000, checkedAt: day(19), mine: true }],
   });
   const of = (id) => { if (!kept.has(id)) kept.set(id, seed(id)); return kept.get(id); };
   const draftOf = (d) => (d.lockedAt ? d.revision.sets.at(-1)?.name ?? 'White' : '');

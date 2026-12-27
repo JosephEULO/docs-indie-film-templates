@@ -18,7 +18,7 @@ export const SURE = 'I wrote this, or the writers named here asked me to registe
 export const STAMPS = {
   none: ['Not stamped yet', 'The app tries again by itself. You can also try now.'],
   sent: ['Stamp on its way', 'It usually takes a few hours to reach Bitcoin\'s public record. You don\'t have to do anything.'],
-  done: ['Stamped', 'The proof is in Bitcoin\'s public record, so nobody has to take our word for the day.'],
+  done: ['Stamped', 'Nobody has to take our word for the day.'],
 };
 
 export const COPYRIGHT = {
