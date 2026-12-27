@@ -9,11 +9,11 @@ One codebase for iPhone, Android and the web (Expo SDK 58). It uses the same ser
 - The rules without a screen (`src/lib/layout.js`, `schedule.js`, `screens.js`) are tested in `../test/native.test.mjs`.
 
 ## The frame
-`src/components/Workspace.jsx` holds every signed-in screen: a panel on each side of the work, the schedule under it, and Story, Prep, Shoot, Post and Delivery along the bottom. Only the window's size picks the layout, never the device's name:
+`src/components/Workspace.jsx` holds every signed-in screen: a panel on each side of the work, the timeline under it, and Story, Prep, Shoot, Post and Delivery along the bottom. Only the window's size picks the layout, never the device's name:
 
 | Layout | When | What you see |
 |---|---|---|
-| desk | 1200 wide or more | both panels, the schedule, the pages |
+| desk | 1200 wide or more | both panels, the timeline, the pages |
 | two-pane | 800 to 1199 wide | left panel beside the work, Inspector slides over |
 | wide | 600 to 799 wide | the work, both panels slide over |
 | compact | under 600 wide | the same, for one hand |

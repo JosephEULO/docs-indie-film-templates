@@ -23,7 +23,7 @@ export function makeShoots({ rec, project, ok, copy, calls }) {
   const plan = (id) => plans.get(id) ?? { days: [], perDay: DEFAULTS.perDay, off: [...DEFAULTS.off], version: 0, updatedAt: null, updatedByName: '' };
   const view = (id, more) => { const read = reads.get(id) ?? new Map(); const list = scenes(id); return { ideas: copy((ideas.get(id) ?? []).filter((i) => i.said === '' || (i.kind === 'flag' && i.said === 'no'))), of: list.length, unread: list.filter((s) => !read.has(s.number)).map((s) => s.number), changed: list.filter((s) => read.has(s.number) && read.get(s.number) !== markOf(s)).map((s) => s.number), canEdit: true, guide: { on: on(id, 'story_guide'), connected: true, sample: true, service: 'claude' }, ...more }; };
   const shots = (id) => scenes(id).map((s) => ({ id: s.id, number: s.number, heading: s.heading, int_ext: s.int_ext, location: s.location, time_of_day: s.time_of_day, eighths: s.eighths, summary: s.summary, cast: [...new Set(s.items.filter((i) => i.category === 'cast').map((i) => i.label))] }));
-  const sheets = async (id) => (on(id, 'calls') ? (await calls('GET', `/api/projects/${id}/callsheets`, {}).json()).sheets.map(({ id: sid, day_number, shoot_date, status }) => ({ id: sid, day_number, shoot_date, status })) : []);
+  const sheets = async (id) => (on(id, 'calls') ? (await (await calls('GET', `/api/projects/${id}/callsheets`, {})).json()).sheets.map(({ id: sid, day_number, shoot_date, status }) => ({ id: sid, day_number, shoot_date, status })) : []);
 
   function breakdown(id, method, b) {
     if (method === 'GET') return ok(view(id));
@@ -46,7 +46,7 @@ export function makeShoots({ rec, project, ok, copy, calls }) {
     if (act === 'dates') { const s = spanOf(p.days.filter((d) => d.scenes.length)); if (!s) return ok({ error: 'Give the days a date first.' }, 400); Object.assign(dates, { shootStart: s.start, shootEnd: s.end }); for (const r of Object.values(rec)) for (const x of r.projects ?? []) if (x.id === id) x.dates = dates; return ok({ ok: true, dates: s }); }
     const all = shots(id); const laid = laidOut(p.days, all).days; const d = laid.find((x) => x.id === b.day); if (!d?.list.length) return ok({ error: 'Put a scene on that day first.' }, 400);
     const was = (await sheets(id)).find((s) => s.day_number === d.n || (d.date && s.shoot_date === d.date)); if (was) return ok({ error: `Day ${was.day_number} already has a call sheet. Change it there, so nothing on it is lost.`, code: 'has_sheet', id: was.id }, 409);
-    const made = await calls('POST', `/api/projects/${id}/callsheets`, {}).json(); calls('PATCH', `/api/callsheets/${made.id}`, { data: sheetFrom(d.list, all), date: d.date, totalDays: laid.length }); return ok({ id: made.id });
+    const made = await (await calls('POST', `/api/projects/${id}/callsheets`, {})).json(); await calls('PATCH', `/api/callsheets/${made.id}`, { data: sheetFrom(d.list, all), date: d.date, totalDays: laid.length }); return ok({ id: made.id });
   }
   return (method, path, b) => { const m = /^\/api\/projects\/([^/]+)\/(breakdown|schedule)(?:\/(dates|sheet))?$/.exec(path); if (!m || !rec[`/api/projects/${m[1]}`]) return null; return m[2] === 'breakdown' ? breakdown(m[1], method, b) : schedule(m[1], method, m[3], b); };
 }
