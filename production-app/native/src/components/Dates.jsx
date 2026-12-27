@@ -50,9 +50,9 @@ function DateCard({ b, d, ghost, held, hold, onPress }) {
   return (
     <View style={[s.card, b.on === d.id && s.on, held && { opacity: 0.35 }, ghost && s.ghost]}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${left}${d.due ? `, ${day(d.due)}` : ''}`} accessibilityState={{ selected: b.on === d.id }} {...hold} onPress={onPress}
-        style={({ hovered }) => [s.cardIn, tick && { paddingRight: 46 }, { borderLeftColor: c[d.page] ?? c.line }, hovered && { backgroundColor: '#353129' }, web && { userSelect: 'none', cursor: hold && b.canEdit ? 'grab' : 'pointer' }]}>
-        <Text maxFontSizeMultiplier={1.4} style={[s.left, { color: TONE[tone] }, (tone === 'quiet' || tone === 'ok') && { fontSize: 14.5, lineHeight: 19 }]}>{left}</Text>
-        <Text numberOfLines={3} maxFontSizeMultiplier={1.4} style={[s.name, done && { color: c.muted }]}>{title}</Text>
+        style={({ hovered }) => [s.cardIn, { borderLeftColor: c[d.page] ?? c.line }, hovered && { backgroundColor: '#353129' }, web && { userSelect: 'none', cursor: hold && b.canEdit ? 'grab' : 'pointer' }]}>
+        <Text maxFontSizeMultiplier={1.4} style={[s.left, tick && s.clear, { color: TONE[tone] }, (tone === 'quiet' || tone === 'ok') && { fontSize: 14.5, lineHeight: 19 }]}>{left}</Text>
+        <Text numberOfLines={3} maxFontSizeMultiplier={1.4} style={[s.name, tick && s.clear, done && { color: c.muted }]}>{title}</Text>
         {(d.due || d.whoName || d.state === 'doing') && <View style={s.foot}>
           <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={s.on1}>{[d.due && (d.due.slice(0, 4) - b.today.slice(0, 4) <= 1 ? day(d.due).replace(/, \d+$/, '') : day(d.due)), b.by !== 'progress' && d.state === 'doing' && !done && 'under way'].filter(Boolean).join(', ')}</Text>{d.whoName ? <Avatar name={d.whoName} size={22} /> : null}
         </View>}
@@ -130,7 +130,7 @@ const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, paddingHorizontal: 4, paddingTop: 2 }, headText: { fontFamily: f.display, fontSize: 17, lineHeight: 22, color: c.fg }, count: { fontFamily: f.mid, fontSize: 13, color: c.muted },
   card: { borderRadius: 4, overflow: 'hidden' }, cardIn: { backgroundColor: c.raised, borderLeftWidth: 5, paddingLeft: 10, paddingRight: 10, paddingVertical: 9, gap: 2 },
   on: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: c.gold }, ghost: { shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 14, shadowOffset: { width: 0, height: 6 }, elevation: 10, overflow: 'visible' },
-  left: { fontFamily: f.display, fontSize: 19, lineHeight: 23 }, name: { fontFamily: f.mid, fontSize: 14, lineHeight: 19, color: c.fg }, foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 22 }, on1: { fontFamily: f.body, fontSize: 12.5, color: c.muted, flex: 1 },
+  clear: { marginRight: 36 }, left: { fontFamily: f.display, fontSize: 19, lineHeight: 23 }, name: { fontFamily: f.mid, fontSize: 14, lineHeight: 19, color: c.fg }, foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 22 }, on1: { fontFamily: f.body, fontSize: 12.5, color: c.muted, flex: 1 },
   tick: { position: 'absolute', right: 0, top: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }, ring: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, borderColor: c.faint, alignItems: 'center', justifyContent: 'center' },
   hint: { marginTop: 6, alignSelf: 'flex-start', fontFamily: f.mid, fontSize: 12.5, color: c.goldInk, backgroundColor: c.gold, borderRadius: 4, paddingHorizontal: 8, paddingVertical: 4 },
   strip: { borderRadius: 4, overflow: 'hidden', borderWidth: 1, borderColor: c.line },
