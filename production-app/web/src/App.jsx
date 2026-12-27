@@ -83,7 +83,7 @@ function TopBar({ me, onSignOut, plain }) {
         {me && !plain && <>
           <a className="btn ghost sm" href="#/work">My work</a>
           {me.role === 'super_admin' && <a className="btn ghost sm" href="#/admin">Super Admin{me.accessWaiting > 0 ? ` (${me.accessWaiting})` : ''}</a>}
-          {me.hasProfile === null || me.hasProfile === undefined ? <span className="select" title={me.email}><Who me={me} /></span> : <a className="select me" href="#/profile" title="Your profile"><Who me={me} /></a>}
+          {me.hasProfile === null || me.hasProfile === undefined ? <span className="select" title={me.email}><Who me={me} /></span> : <a className="select me" href="#/profile" title="Your profile" aria-label={`Your profile, ${me.name}`}><Who me={me} /></a>}
           <button className="btn ghost sm" type="button" onClick={onSignOut}>Sign out</button>
         </>}
       </div>

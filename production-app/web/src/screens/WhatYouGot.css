@@ -4,11 +4,11 @@
 .gfind .btn,.gform .btn,.gbring .btn,.gquick .btn,.sd .sw .btn{min-height:44px;flex:none}
 .gpeople,.gplaces,.kits ul,.gline{list-style:none;margin:0;padding:0}
 .gpeople li,.gplaces li{display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--line-soft)}
-.gpeople button,.gplaces button,.kits li>button{border:0;background:transparent;text-align:left;cursor:pointer;border-radius:9px}
-.gpeople button:hover,.gplaces button:hover,.kits li>button:hover{background:var(--surface)}
+.gpeople button,.gplaces button,.kits li>button:not(.ic){border:0;background:transparent;text-align:left;cursor:pointer;border-radius:9px}
+.gpeople button:hover,.gplaces button:hover,.kits li>button:not(.ic):hover{background:var(--surface)}
 .gpeople button{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1.1fr) minmax(0,1fr);gap:4px 12px;align-items:center;min-height:60px;padding:9px 8px}
 .gwho b,.gplaces b,.kits b,.gline b{display:block;font-weight:600;font-size:15px;overflow-wrap:anywhere}
-.gwho span,.gkit,.gplaces span,.kits li span span,.kits li>button>span,.gline span{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.gwho span:not(.av),.gkit,.gplaces span,.kits li span span,.kits li>button:not(.ic)>span,.gline span{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
 .gkit{border-left:3px solid #e9e4d4;padding-left:9px}
 .greach{display:flex;flex:none}
 .greach a,.gplaces li>a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;font-size:13px;font-weight:600;text-decoration:none}
@@ -24,13 +24,14 @@
 .tape{display:inline-block;max-width:100%;margin:0 0 6px -3px;padding:6px 20px 6px 16px;background:#ece7d8;color:#191712;font:800 17px/1.2 var(--f-display);font-stretch:88%;overflow-wrap:anywhere;
   clip-path:polygon(0 0,100% 0,calc(100% - 5px) 14%,100% 30%,calc(100% - 7px) 47%,100% 63%,calc(100% - 4px) 82%,100% 100%,0 100%,4px 84%,0 66%,6px 50%,1px 33%,5px 15%)}
 .kits li{border-bottom:1px solid var(--line-soft)}
-.kits li>button{display:flex;gap:1px 12px;align-items:baseline;flex-wrap:wrap;width:100%;min-height:46px;padding:11px 8px}
-.kits li>button b{flex:1 1 150px}
+.kits li>button:not(.ic){display:flex;gap:1px 12px;align-items:baseline;flex-wrap:wrap;width:100%;min-height:46px;padding:11px 8px}
+.kits li>button:not(.ic) b{flex:1 1 150px}
 .kits i{font-style:normal;color:var(--gold);font-weight:600}
 .gmine{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 0 6px 4px}
 .gmine>span{flex:1;min-width:0}
 .gmine>span>span{display:inline;margin-right:10px}
-.gmine .ic{min-width:44px;min-height:44px}
+.gmine .ic{flex:none;width:44px;height:44px;border:0;background:transparent;color:var(--muted);font-size:18px}
+.gmine .ic:hover{color:var(--fg);background:var(--surface-2)}
 .gform h2{padding-right:70px;overflow-wrap:anywhere}
 .gform .inp{min-height:44px}
 .groles,.gsource{border:0;margin:16px 0 0;padding:0;min-width:0}
@@ -43,7 +44,7 @@
 .gsource .seg button{min-height:42px;font-size:13.5px}
 .gsource .inp{margin-top:8px}
 .gtwo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:0 14px}
-.gquick{display:grid;grid-template-columns:minmax(0,1fr) 122px;gap:8px;margin-top:12px}
+.gquick{display:grid;grid-template-columns:minmax(0,1fr) 122px auto;gap:8px;margin-top:12px}
 .gquick .inp{min-height:44px;width:100%}
 .gquick .note{grid-column:1/-1}
 .gdl{margin:16px 0 0;display:grid;gap:10px}
@@ -52,8 +53,8 @@
 .gline li{display:flex;gap:2px 12px;justify-content:space-between;align-items:baseline;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--line-soft)}
 .gprofile{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:30px;align-items:start}
 .gprofile .kits{columns:auto}
-.gme .field:first-child{margin-top:0}
+.gme>.field:first-child{margin-top:0}
 .top a.me{color:var(--muted);text-decoration:none;min-height:36px;border-radius:8px;padding:0 6px}
 .top a.me:hover{color:var(--fg);background:var(--surface-2)}
 @media (max-width:860px){.gprofile{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:620px){.gpeople button{grid-template-columns:auto minmax(0,1fr)}.gkit{grid-column:2}}
+@media (max-width:620px){.top a.me>span:not(.av){display:none}.gquick{grid-template-columns:minmax(0,1fr) 122px}.gquick .btn{justify-self:start}.gpeople button{grid-template-columns:auto minmax(0,1fr)}.gkit{grid-column:2}}
