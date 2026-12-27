@@ -26,7 +26,7 @@ export function useGuide(itemId, { keep, settle, place = 'idea' }) {
 }
 
 export default function Guide({ item, guide, g, style }) {
-  const box = useRef(null); const router = useRouter(); const script = item.kind === 'script'; const [service, setService] = useState(guide.service ?? null); const ready = guide.sample || Boolean(service); const name = serviceOf(service)?.name;
+  const box = useRef(null); const router = useRouter(); const script = item.kind === 'script'; const [service, setService] = useState(guide.service ?? null); const ready = Boolean(service); const name = serviceOf(service)?.name;
   // They may have just added a key, changed it or taken it out on the other screen.
   useFocusEffect(useCallback(() => { let on = true; get('/api/me/ai').then((r) => on && setService(r.keys.find((k) => k.inUse)?.service ?? null), () => {}); return () => { on = false; }; }, []));
   const toKeys = () => router.push('/account/ai'); const code = g.error?.data?.code; const fresh = !g.talk.length;

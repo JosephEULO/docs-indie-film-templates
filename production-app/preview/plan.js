@@ -20,7 +20,7 @@ export function makePlans({ rec, items, studio, ok, copy, held = () => null }) {
   for (const i of items.values()) if (i.title === 'Static Bloom') plans.set(i.id, { ...copy(BLOOM), version: 1 }); else if (/^A ferry/.test(i.body)) plans.set(i.id, { ...copy(FERRY), version: 1 });
   const project = (i) => (i.project ? rec[`/api/projects/${i.project.id}`]?.project : null);
   const view = (i) => { const p = project(i); return { ...EMPTY, version: 0, updatedAt: null, updatedByName: '', ...copy(plans.get(i.id) ?? {}), ...(p ? { type: p.type === 'Other' ? '' : p.type } : {}) }; };
-  const one = (i) => { const p = project(i); return ok({ item: { id: i.id, kind: i.kind, title: i.title, body: i.body, filename: i.filename, sceneCount: i.sceneCount, away: i.away }, project: p ? { id: p.id, title: p.title } : null, studio: { id: studio, name: 'Lantern Street Films' }, plan: view(i), canEdit: true, canType: true, boardOn: true, pagesOn: true, listOn: true, scripts: p ? held(p.id) : null, guide: { on: true, connected: true, sample: true } }); };
+  const one = (i) => { const p = project(i); return ok({ item: { id: i.id, kind: i.kind, title: i.title, body: i.body, filename: i.filename, sceneCount: i.sceneCount, away: i.away }, project: p ? { id: p.id, title: p.title } : null, studio: { id: studio, name: 'Lantern Street Films' }, plan: view(i), canEdit: true, canType: true, boardOn: true, pagesOn: true, listOn: true, scripts: p ? held(p.id) : null, guide: { on: true, connected: true, sample: true, service: 'claude' } }); };
   return {
     type: (id) => plans.get(id)?.type,
     on(method, path, b) {
