@@ -270,7 +270,7 @@ function Guide({ item, guide, onKeep }) {
     <section className="panel" aria-label="Your guide">
       <div className="panel-h"><h3>Your guide</h3>{guide.sample && <span className="tag">Sample conversation</span>}</div>
       <div className="talk" ref={end} aria-live="polite">
-        <div className="say"><p>What do you want to make a story about?</p><p>Tell me any way you like. The idea is yours. I explain, I suggest, and you decide what goes on the page.</p></div>
+        <div className="say"><p>{item.kind === 'script' ? 'What would you like to look at in this script first?' : 'What do you want to make a story about?'}</p><p>Tell me any way you like. The {item.kind === 'script' ? 'story' : 'idea'} is yours. I explain, I suggest, and you decide what goes on the page.</p></div>
         {talk.map((m, n) => (m.me ? <div key={n} className="say me">{m.text}</div> : (
           <div key={n} className="say">
             {m.source && <span className="src">{m.source}</span>}

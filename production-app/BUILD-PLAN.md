@@ -5,7 +5,7 @@ Code: `production-app/` in `josepheulo/indie-film-templates`, branch `claude/pro
 
 Rules for every step: each feature is a module with an on/off switch and starts off; free tools first; keys and passwords are typed by Joey in the dashboard, never in chat; no push, merge or database change without Joey's yes to that exact step.
 
-Last updated Dec 4, 2026.
+Last updated Dec 27, 2026 (the section below; the rest is from Dec 4).
 
 ## Done
 
@@ -37,6 +37,18 @@ Last updated Dec 4, 2026.
 
 **Checks**
 - 81 automated tests pass; the new code was also checked against the old database. A click-through preview with a sample production: https://claude.ai/artifact/6UrboTzCPnhJ2QgihVu4Ws.
+
+## Built, not live: the app around Joey's workflow (Dec 27, 2026)
+
+On branch `claude/workflow-build-story-department-1liwgi`, started from the live code. Three modules, all off. Going live is in DEPLOY.md and needs Joey's yes.
+
+- **Pages along the bottom** (`pages`): Story, Prep, Shoot, Post, Delivery, left to right. Existing screens sit under the page where they're used; the map is one list in `web/src/lib/pages.js`. The page names and the grouping are a proposal, not Joey's words.
+- **Story Department** (`story_dept`): Napkin Ideas has no required fields. Imported scripts are kept apart. Either becomes a project at any time (a working choice), with nothing required, and an imported script brings its scenes along.
+- **Story guide** (`story_guide`): the chat's place, not connected to any AI service. It keeps nothing.
+
+Not checked: Cloudflare's own runtime and the Vite build (the tests ran on stand-ins), talking by voice, choosing a file in the browser, and real folding devices.
+
+The order for everything after this, one module at a time, is in Joey's private build order document.
 
 ## Left to do
 

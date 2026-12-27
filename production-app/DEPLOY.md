@@ -31,6 +31,15 @@ Starting a studio is closed to everyone except Super Admins, the member level li
 3. **The level** is read from the community site at each sign-in there, so members who are already signed in sign out and back in once.
 4. **To open it to all members again:** Super Admin > Module switches > Invite only, off.
 
+## Pages along the bottom and the Story Department (built Dec 27, 2026, not live yet)
+
+Three module switches, all off: `pages` (Story, Prep, Shoot, Post and Delivery along the bottom), `story_dept` (napkin ideas and imported scripts) and `story_guide` (the guide's chat). With them off, the app looks and works as it does today.
+
+1. **Its table.** `migrations/0008_story_pages.sql`: one new table, `story_items`, and the three switches. Run it first, with `d1 execute --remote --file` and Joey's yes. It changes no existing data.
+2. **The code.** A push to `claude/project-thread-wbji4d`, with Joey's yes. It is safe before the table: every new route checks its switch first.
+3. **Turning it on.** Super Admin > Module switches. `pages` and `story_dept` work alone or together. A producer can switch `pages` off for one project.
+4. **The guide.** Its chat has a place on the screen and no AI service behind it, so it can't answer and sends nothing anywhere. Leave `story_guide` off until Joey picks a service. The Talk button uses the browser's own speech recognition, which some browsers don't have; there the button isn't offered and typing works.
+
 ## Running it locally
 
 ```

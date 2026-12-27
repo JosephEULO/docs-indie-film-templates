@@ -58,7 +58,7 @@ window.fetch = async (input, opts = {}) => {
   const idea = /^\/api\/story\/([^/]+)(\/project|\/guide)?$/.exec(path);
   if (idea) {
     const i = items.get(idea[1]);
-    if (idea[2] === '/guide') return ok({ reply: GUIDE[Math.min(body.turn || 0, GUIDE.length - 1)] });
+    if (idea[2] === '/guide') return ok({ reply: i.kind === 'script' ? { explain: 'This sample conversation was written for a napkin idea. With a script, a connected guide would read it, suggest a logline, and say what works and what needs work.' } : GUIDE[Math.min(body.turn || 0, GUIDE.length - 1)] });
     if (idea[2] === '/project') return ok(story.project(i, body));
     if (typeof body.away === 'boolean') i.away = body.away; else Object.assign(i, { title: body.title, body: body.body, version: i.version + 1, updatedAt: new Date().toISOString() });
     return ok({ ok: true, version: i.version });
