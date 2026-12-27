@@ -42,7 +42,7 @@ const s = StyleSheet.create({
   pages: { flexDirection: 'row', justifyContent: 'center' },
   side: { flex: 1, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12 },
   item: { minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3, paddingVertical: 6 },
-  railItem: { width: 72, flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  railItem: { width: 82, flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 },
   text: { fontFamily: f.mid, fontSize: 11.5, color: c.muted },
   brand: { fontFamily: f.display, fontSize: 16, color: c.muted },
 });
