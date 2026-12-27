@@ -20,6 +20,8 @@ import { Btn, Choice, ErrorNote, Loading, T } from './ui';
 export const ProjectBoard = ({ x }) => <WithStory x={x} title="Story board">{(id) => <OnProject key={id} id={id} x={x} />}</WithStory>;
 function OnProject({ id, x }) {
   const p = usePlan(id, x.kept); const router = useRouter(); const open = x.card.open;
+  // Coming from a beat beside the script, the board opens on it.
+  useEffect(() => { const at = x.kept.boardAt; if (at) { delete x.kept.boardAt; x.card.show({ id: at, plan: id }); } }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   return <Board p={p} sel={open?.id} pick={(o) => x.card.show(o && { ...o, plan: id })} onPlan={x.has('plan') ? () => router.navigate(x.to('plan')) : null} />;
 }
 

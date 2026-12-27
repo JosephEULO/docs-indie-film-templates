@@ -7,6 +7,7 @@
 import { json, readJson, HttpError, newId, nowIso, cleanText, parseJson } from '../lib.js';
 import { needProject, needModule, logStatement, moduleOn, ROLE_RANK } from '../access.js';
 import { cleanDoc, numberScenes, markRevisions, keepOmitted, outline, blankDoc, REVISION_NAMES, nextRevisionName } from '../../../web/src/lib/screenplay.js';
+import { lengthsOf } from '../../../web/src/lib/storyScript.js';
 
 const MAX_BYTES = 1_800_000;        // a 120-page script is about 400 KB; D1 rows top out near 2 MB
 const AUTO_SNAPSHOT_EVERY = 10;     // saves between automatic snapshots
@@ -72,8 +73,12 @@ async function writeContent(env, doc, actor, content, { extra = '', binds = [], 
   const r = await env.DB.prepare(`update editor_docs set content = ?3, version = ?4, size = ?5, page_count = ?6, scene_count = ?7, updated_by = ?8, updated_at = ?9${extra}
     where id = ?1 and version = ?2`).bind(doc.id, doc.version, text, version, bytes(text), s.pages, s.scenes, actor.id, nowIso(), ...binds).run();
   if (!r.meta?.changes) throw new HttpError(409, 'conflict', 'Someone else saved this script at the same moment. Try again.');
+  // Which beats this script holds, so the story board can say so without reading every script.
+  if (await beatsOn(env, doc.project_id)) await env.DB.prepare('update editor_docs set beats = ?2 where id = ?1').bind(doc.id, JSON.stringify([...lengthsOf(content.elements)].map(([id, eighths]) => ({ id, eighths })))).run();
   return { version, text };
 }
+/** The script beside its beats (module 'beat_script') needs the beats, and the Story Department they live in. */
+async function beatsOn(env, projectId) { for (const m of ['beat_script', 'story_dept', 'story_plan']) if (!(await moduleOn(env, m, projectId))) return false; return true; }
 
 // --- list, create, rename, archive ----------------------------------------------------------------------------
 
@@ -152,7 +157,7 @@ async function getDoc({ env, actor, params }) {
   return json({
     doc: { ...meta(doc), content: parseJson(doc.content, blankDoc()) },
     comments: await listComments(env, doc.id), presence: await others(env, doc.id, actor.id),
-    role, asAdmin, scriptOn: await moduleOn(env, 'script', project.id),
+    role, asAdmin, scriptOn: await moduleOn(env, 'script', project.id), beatsOn: await beatsOn(env, project.id),
   });
 }
 

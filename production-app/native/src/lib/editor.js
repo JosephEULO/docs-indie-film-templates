@@ -2,6 +2,7 @@
 // page, the tools beside it and a phone being folded all read the same words. Which line follows which, scene numbers, page counts,
 // combining two people's changes and every file format come from the web version's own screenplay.js.
 import * as SP from '../../../web/src/lib/screenplay.js';
+import { arrange, keepStarts, letGo, makeRoom, smooth, startAt } from '../../../web/src/lib/storyScript.js';
 
 const CHAR = 9.6;            // one letter of Courier at 16, the size a script is read at
 export const FULL = 576;     // sixty letters: the width of a printed action line
@@ -40,7 +41,7 @@ export const STATUS = { saved: 'Saved', dirty: 'Saving', saving: 'Saving', offli
 
 export function makeEditor({ id, first, canEdit, name, api, set = setTimeout, clear = clearTimeout, now = Date.now }) {
   const at = `/api/editor/${id}`; const { content: c0, ...m0 } = first.doc; const d0 = plain(c0);
-  let s = { meta: m0, els: d0.elements, tp: d0.titlePage, status: 'saved', error: null, conflict: null, newer: null, comments: first.comments ?? [], presence: first.presence ?? [], scriptOn: Boolean(first.scriptOn), focusId: null, want: null, names: null, looking: null, said: '', info: SP.outline(d0.elements, m0.scenesLocked) };
+  let s = { meta: m0, els: d0.elements, tp: d0.titlePage, status: 'saved', error: null, conflict: null, newer: null, comments: first.comments ?? [], presence: first.presence ?? [], scriptOn: Boolean(first.scriptOn), beatsOn: Boolean(first.beatsOn), story: first.story ?? null, picked: '', turned: 0, focusId: null, want: null, names: null, looking: null, said: '', info: SP.outline(d0.elements, m0.scenesLocked) };
   const ears = new Set(); const put = (p) => { s = { ...s, ...p }; ears.forEach((f) => f()); };
   let base = plain(c0); let version = m0.version; let edits = 0; let dirty = false; let saving = false; let again = false; let firstDirty = 0; let typed = 0; let n = 0;
   let undo = []; let redo = []; let sel = { start: 0, end: 0 }; const T = {};   // the timers: save, page counts, an undo step, a word to the person, the check on who else is here
@@ -87,8 +88,9 @@ export function makeEditor({ id, first, canEdit, name, api, set = setTimeout, cl
   const snap = () => ({ els: s.els, tp: s.tp, focus: s.focusId ? { id: s.focusId, at: sel.start } : null });
   const step = () => { undo.push(snap()); if (undo.length > 200) undo.shift(); redo = []; clear(T.typing); T.typing = null; };
   const typing = () => { if (!T.typing) { undo.push(snap()); if (undo.length > 200) undo.shift(); redo = []; } wait('typing', 900, () => {}); };
-  const commit = (list, focus) => { put({ els: s.meta.scenesLocked ? SP.keepOmitted(base.elements, list) : list, ...(focus ? focusOn(...focus) : {}), names: null }); mark(); count(); };
-  const back = (from, to) => { const x = from.pop(); if (!x) return; to.push(snap()); clear(T.typing); T.typing = null; put({ tp: x.tp }); commit(x.els, x.focus && x.els.some((e) => e.id === x.focus.id) ? [x.focus.id, x.focus.at] : null); };
+  // `as` puts the lines in just as they are; otherwise a beat whose first line went starts on the line that took its place.
+  const commit = (list, focus, as) => { const l = as ? list : keepStarts(s.els, list); put({ els: s.meta.scenesLocked ? SP.keepOmitted(base.elements, l) : l, ...(focus ? focusOn(...focus) : {}), names: null }); mark(); count(); };
+  const back = (from, to) => { const x = from.pop(); if (!x) return; to.push({ ...snap(), moved: x.moved }); clear(T.typing); T.typing = null; put({ tp: x.tp }); commit(x.els, x.focus && x.els.some((e) => e.id === x.focus.id) ? [x.focus.id, x.focus.at] : null, true); if (x.moved) put({ turned: s.turned + 1 }); };
 
   function setType(x, type, { caret, quiet } = {}) {
     const i = find(x); const el = s.els[i]; if (!el || el.type === type || el.omitted || !canEdit) return; if (!quiet) step();
@@ -129,6 +131,17 @@ export function makeEditor({ id, first, canEdit, name, api, set = setTimeout, cl
   }
   function pickName(word, thenEnter) { const x = s.names?.id; const i = find(x); if (i < 0) return; typing(); put({ els: swap(i, touch({ ...s.els[i], text: word })), names: null }); mark(); sel = { start: word.length, end: word.length }; if (thenEnter) enter(x); else put(focusOn(x, 'end')); }
 
+  // --- the beats it's tied to (storyScript.js). `known` are the beats the story still has, `order` the ones in play, as the board has them.
+  const tie = {
+    story: (story) => put({ story }), pick: (picked) => put({ picked }),
+    /** The pages go where their beats went. Undoing it puts the beats back too, so `turned` tells the screen. */
+    arrange(order, known) { const l = arrange(s.els, order, known); if (l === s.els || !canEdit) return false; step(); undo.at(-1).moved = true; commit(l.map((e) => (e.added && !s.els.includes(e) ? touch(e) : e)), null, true); return true; },
+    write(beat, order, known) { if (!canEdit) return; step(); const r = makeRoom(s.els, beat, order, known); put({ picked: '', looking: null }); commit(r.els.map((e) => (s.els.includes(e) ? e : touch(e))), [r.id, 0, true], true); },
+    start(beat, x, known) { const l = canEdit && startAt(s.els, x, beat, known); if (!l) return false; step(); put({ picked: '' }); commit(l, null, true); return true; },
+    letGo(beat) { if (!canEdit) return; step(); commit(letGo(s.els, beat), null, true); },
+    smooth(x) { if (!canEdit) return; step(); commit(smooth(s.els, x), null, true); },
+  };
+
   // --- who else is in the script, and a newer copy when they save
   async function beat() {
     try {
@@ -142,14 +155,14 @@ export function makeEditor({ id, first, canEdit, name, api, set = setTimeout, cl
   async function resolve(how) {
     const x = s.conflict; if (!x) return; if (how === 'theirs') { dirty = false; put({ conflict: null, status: 'saved' }); adopt(x); return; }
     const mine = { titlePage: s.tp, elements: s.els }; const { doc, conflicts } = how === 'merge' ? SP.mergeDocs(base, mine, x.content) : { doc: mine, conflicts: 0 };
-    const { content, ...meta } = x; version = x.version; base = plain(content); const d = plain(doc); put({ conflict: null, meta, tp: d.titlePage }); commit(d.elements);
+    const { content, ...meta } = x; version = x.version; base = plain(content); const d = plain(doc); put({ conflict: null, meta, tp: d.titlePage }); commit(d.elements, null, true);
     if (await save({ manual: true, resolved: how === 'merge' ? 'merged' : 'kept_mine' })) say(how === 'mine' ? 'Saved your version.' : conflicts ? `Combined. ${conflicts} line${conflicts > 1 ? 's' : ''} you both changed kept your wording.` : 'Combined both sets of changes.');
   }
   const comments = async (fn) => { await fn(); put({ comments: (await api.get(`${at}/comments`)).comments }); };
   const settled = async () => { if (!(await flush())) throw new Error('Choose how to combine the changes first, then try again.'); };
 
   return {
-    id, get: () => s, on: (f) => { ears.add(f); return () => ears.delete(f); }, canEdit, type, enter, setType, joinUp, joinDown, cut, pickName, save, flush, latest, resolve, say,
+    id, get: () => s, on: (f) => { ears.add(f); return () => ears.delete(f); }, canEdit, tie, type, enter, setType, joinUp, joinDown, cut, pickName, save, flush, latest, resolve, say,
     undo: () => back(undo, redo), redo: () => back(redo, undo), can: () => ({ undo: undo.length > 0, redo: redo.length > 0 }), unsaved: () => dirty || saving || Boolean(s.conflict),
     start() { if (T.on) return; T.on = true; beat(); },
     /** Leaving: whatever is waiting is saved, and the others stop seeing this person here. */

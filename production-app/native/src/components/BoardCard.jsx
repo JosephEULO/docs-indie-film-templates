@@ -1,9 +1,11 @@
 // The panel beside the story board: everything about one beat, one story, or one sequence.
 import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { addPerson, clock, dropBeat, dropStory, editBeat, homeOf, inPlay, LETTERS, link, moveBeats, orderOf, park, rowsOf, showTrait, stack, unstack, unstackAll } from '../../../web/src/lib/storyBoard.js';
 import { LIMITS } from '../../../web/src/lib/storyPlan.js';
 import { letterOf, personName, storyName, tintOf, TURNS, useBoard, wordsOf } from '../lib/board';
+import { pagesOf } from '../lib/scenes';
 import { joinWords } from '../lib/story';
 import { c, f, paper } from '../theme';
 import { Check, Pick } from './forms';
@@ -14,13 +16,16 @@ import { Btn, Choice, Field, Loading, T } from './ui';
 
 export const boardTitle = (o) => (o.kind === 'story' ? 'Story' : o.kind === 'group' ? 'Sequence' : 'Beat');
 /** In a project, the plan is the one its board is already holding. */
-export default function BoardCard({ x, open }) { const p = usePlanBeside(open.plan, x.kept); return <BoardPanel p={p} open={open} show={(o) => x.card.show(o && { ...o, plan: open.plan })} />; }
+export default function BoardCard({ x, open }) {
+  const p = usePlanBeside(open.plan, x.kept); const router = useRouter(); const scripts = x.has('editor') ? p.all?.scripts : null;
+  return <BoardPanel p={p} open={open} show={(o) => x.card.show(o && { ...o, plan: open.plan })} scripts={scripts} toScript={(doc, beat, write) => router.navigate(`${x.to('editor')}${doc ? `?doc=${doc}&beat=${beat}${write ? '&write=1' : ''}` : ''}`)} />;
+}
 
-export function BoardPanel({ p, open, show }) {
+export function BoardPanel({ p, open, show, scripts, toScript }) {
   const b = useBoard(p); if (!b) return <Loading />;
   if (open.kind === 'story') { const story = b.now.stories.find((x) => x.id === open.id); return story ? <Story b={b} story={story} open={open} show={show} /> : <Gone />; }
   if (open.kind === 'group') { const g = b.now.groups.find((x) => x.id === open.id); return g ? <Group b={b} g={g} show={show} /> : <Gone />; }
-  const beat = b.now.beats.find((x) => x.id === open.id); return beat ? <Beat b={b} beat={beat} open={open} show={show} /> : <Gone />;
+  const beat = b.now.beats.find((x) => x.id === open.id); return beat ? <Beat b={b} beat={beat} open={open} show={show} scripts={scripts} toScript={toScript} /> : <Gone />;
 }
 const Gone = () => <T kind="small">This isn't on the board any more.</T>;
 const Part = ({ title, children }) => <View style={s.part}><T kind="strong">{title}</T>{children}</View>;
@@ -33,7 +38,18 @@ function Minutes({ value, usual, onChange, disabled }) {
   return <Field bare label="How long it runs, in minutes" inputMode="decimal" editable={!disabled} maxLength={5} placeholder={usual ? String(usual) : ''} value={t} onChangeText={(v) => { const d = v.replace(/[^\d.]/g, ''); setT(d); const n = Math.round(Number(d) * 2) / 2; onChange(n > 0 ? Math.min(600, n) : null); }} style={{ marginTop: 0, width: 84 }} />;
 }
 
-function Beat({ b, beat, open, show }) {
+/** The pages this beat has in the project's scripts (module 'beat_script'). */
+function Pages({ beat, scripts, toScript, canEdit }) {
+  const has = scripts.map((d) => ({ ...d, e: d.beats.find((x) => x.id === beat.id)?.eighths })).filter((d) => d.e !== undefined);
+  return (
+    <Part title="Its pages">
+      {has.map((d) => <View key={d.id} style={{ gap: 6 }}><T kind="small">{pagesOf(d.e)} {d.e > 8 ? 'pages' : 'page'} in {d.title}</T><Btn small onPress={() => toScript(d.id, beat.id)}>Open its pages</Btn></View>)}
+      {!has.length && canEdit && scripts.map((d) => <Btn small key={d.id} onPress={() => toScript(d.id, beat.id, true)}>{scripts.length > 1 ? `Write them in ${d.title}` : 'Write its pages'}</Btn>)}
+      {!has.length && !scripts.length && canEdit && <Btn small onPress={() => toScript()}>Start a script</Btn>}{!has.length && !canEdit && <T kind="small">No pages yet.</T>}
+    </Part>
+  );
+}
+function Beat({ b, beat, open, show, scripts, toScript }) {
   const { now, canEdit, act, change } = b; const box = useRef(null); const [link1, setLink] = useState(null); const [sure, setSure] = useState(false); const ep = beat.ep ?? null; const list = orderOf(now, b.order, ep); const i = list.indexOf(beat); const lay = b.lay.at.find((x) => x.beat.id === beat.id);
   const set = (more, say) => (say ? act(editBeat(now, beat.id, more), say) : change((n) => editBeat(n, beat.id, more))); const seen = orderOf(now, 'seen', ep); const num = (id) => seen.findIndex((x) => x.id === id) + 1; const inOrder = b.order === 'seen';
   useEffect(() => { if (!open.fresh) return undefined; const t = setTimeout(() => box.current?.focus(), 60); return () => clearTimeout(t); }, [open.fresh]);
@@ -58,6 +74,7 @@ function Beat({ b, beat, open, show }) {
       </View>
       {canEdit && list.length > 1 && <View style={s.wrap}><Btn small disabled={i <= 0} onPress={() => step(-1)}>Move earlier</Btn><Btn small disabled={i >= list.length - 1} onPress={() => step(1)}>Move later</Btn></View>}
 
+      {scripts && <Pages beat={beat} scripts={scripts} toScript={toScript} canEdit={canEdit} />}
       <Part title="What it does">
         <View><Check label="Moves the story" on={beat.moves} disabled={!canEdit} onChange={(moves) => set({ moves })} /><Check label="Shows who someone is" on={beat.reveals} disabled={!canEdit} onChange={(reveals) => set({ reveals })} /></View>
       </Part>

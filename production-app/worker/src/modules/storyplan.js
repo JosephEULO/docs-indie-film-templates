@@ -25,12 +25,17 @@ async function ctxFor(env, actor, itemId, need) {
   if (ctx.item.project_id) await needPlan(env, ctx.item.project_id);
   return { ...ctx, project: await projectOf(env, ctx.item) };
 }
+/** Which of a project's scripts hold which beats (module 'beat_script'). Null when that's switched off. */
+async function scriptsOf(env, project) {
+  if (!project || !(await moduleOn(env, 'beat_script', project.id)) || !(await moduleOn(env, 'editor', project.id))) return null;
+  return (await env.DB.prepare('select id, title, beats from editor_docs where project_id = ?1 and archived_at is null order by updated_at desc').bind(project.id).all()).results.map((r) => ({ id: r.id, title: r.title, beats: parseJson(r.beats, []) }));
+}
 async function answer(env, ctx) {
   const { item, studio, project } = ctx; const guide = { on: await moduleOn(env, 'story_guide', item.project_id), connected: false };
   return json({
     item: { id: item.id, kind: item.kind, title: item.title, body: item.body, filename: item.filename, sceneCount: item.scene_count, away: Boolean(item.archived_at) }, project: project ? { id: project.id, title: project.title } : null,
     studio: { id: studio.id, name: studio.name }, plan: view(await read(env, item.id), project), canEdit: canEdit(ctx), canType: !project || ctx.asAdmin || ROLE_RANK[ctx.role] >= ROLE_RANK.producer,
-    boardOn: await moduleOn(env, 'story_board', item.project_id), pagesOn: await moduleOn(env, 'pages'), listOn: await moduleOn(env, 'studio_list'), guide,
+    boardOn: await moduleOn(env, 'story_board', item.project_id), pagesOn: await moduleOn(env, 'pages'), listOn: await moduleOn(env, 'studio_list'), scripts: await scriptsOf(env, project), guide,
   });
 }
 

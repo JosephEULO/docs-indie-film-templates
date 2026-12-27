@@ -13,6 +13,7 @@ import { saveFile } from '../lib/saveFile';
 import { pagesOf } from '../lib/scenes';
 import { useSession } from '../lib/session';
 import { c, f } from '../theme';
+import Beats from './Beats';
 import { ScriptDone } from './Business';
 import { Ask } from './DayExtras';
 import { Check, Pick } from './forms';
@@ -24,7 +25,7 @@ function Tools({ x, ed, open }) {
   const w = useDraft(ed); const { layout } = useLayout(); const n = [...openOn(w.comments).values()].reduce((a, b) => a + b, 0);
   // Where the tools lie over the page, picking something in it puts them away.
   const away = () => { if (layout !== 'desk' && layout !== 'two-pane') x.card.show(null); };
-  const all = [['scenes', 'Scenes', Scenes], ['comments', n ? `Comments (${n})` : 'Comments', Comments], ['history', 'History', History], ['title', 'Title page', Title], ['export', 'Export', Export], ...(w.scriptOn && x.canEdit ? [['send', 'Send to breakdown', Send]] : []), ...(x.isProducer ? [['shoot', 'Production', Production]] : []), ...(Platform.OS === 'web' ? [['keys', 'Keys', Keys]] : [])];
+  const all = [...(w.beatsOn ? [['beats', 'Beats', Beats]] : []), ['scenes', 'Scenes', Scenes], ['comments', n ? `Comments (${n})` : 'Comments', Comments], ['history', 'History', History], ['title', 'Title page', Title], ['export', 'Export', Export], ...(w.scriptOn && x.canEdit ? [['send', 'Send to breakdown', Send]] : []), ...(x.isProducer ? [['shoot', 'Production', Production]] : []), ...(Platform.OS === 'web' ? [['keys', 'Keys', Keys]] : [])];
   const at = all.find(([k]) => k === open.tool) ?? all[0]; const Tool = at[2];
   return (
     <View>

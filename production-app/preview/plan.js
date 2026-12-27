@@ -14,13 +14,13 @@ const BLOOM = { ...EMPTY, genres: ['Mystery', 'Drama'], type: 'Short', minutes: 
     person('june', 0, 'June', { want: 'To be found before she goes.', flaw: 'She tests people instead of telling them.', traits: [{ id: 't3', text: 'Smiles right before she lies' }] }), person('cook', 2, 'The cook', {})] };
 const FERRY = { ...EMPTY, genres: ['Horror'], angle: 'It\'s about the captain, not the passengers. She could stop any time she wants to.' };
 
-export function makePlans({ rec, items, studio, ok, copy }) {
+export function makePlans({ rec, items, studio, ok, copy, held = () => null }) {
   const plans = new Map(); const by = 'Sam Rivera';
-  for (const k of Object.keys(rec)) if (/^\/api\/projects\/[^/]+$/.test(k) && rec[k].modules && !rec[k].modules.some((m) => m.id === 'story_plan')) { const at = rec[k].modules.findIndex((m) => m.id === 'story_guide'); rec[k].modules.splice(at + 1, 0, ...[['story_plan', 'Logline, premise and beats'], ['story_board', 'Story board, timeline and characters']].map(([id, label]) => ({ id, label, phase: 'phase2', appOn: true, on: true }))); }
+  for (const k of Object.keys(rec)) if (/^\/api\/projects\/[^/]+$/.test(k) && rec[k].modules && !rec[k].modules.some((m) => m.id === 'story_plan')) { const at = rec[k].modules.findIndex((m) => m.id === 'story_guide'); rec[k].modules.splice(at + 1, 0, ...[['story_plan', 'Logline, premise and beats'], ['story_board', 'Story board, timeline and characters'], ['beat_script', 'Script beside its beats']].map(([id, label]) => ({ id, label, phase: 'phase2', appOn: true, on: true }))); }
   for (const i of items.values()) if (i.title === 'Static Bloom') plans.set(i.id, { ...copy(BLOOM), version: 1 }); else if (/^A ferry/.test(i.body)) plans.set(i.id, { ...copy(FERRY), version: 1 });
   const project = (i) => (i.project ? rec[`/api/projects/${i.project.id}`]?.project : null);
   const view = (i) => { const p = project(i); return { ...EMPTY, version: 0, updatedAt: null, updatedByName: '', ...copy(plans.get(i.id) ?? {}), ...(p ? { type: p.type === 'Other' ? '' : p.type } : {}) }; };
-  const one = (i) => { const p = project(i); return ok({ item: { id: i.id, kind: i.kind, title: i.title, body: i.body, filename: i.filename, sceneCount: i.sceneCount, away: i.away }, project: p ? { id: p.id, title: p.title } : null, studio: { id: studio, name: 'Lantern Street Films' }, plan: view(i), canEdit: true, canType: true, boardOn: true, pagesOn: true, listOn: true, guide: { on: true, connected: true, sample: true } }); };
+  const one = (i) => { const p = project(i); return ok({ item: { id: i.id, kind: i.kind, title: i.title, body: i.body, filename: i.filename, sceneCount: i.sceneCount, away: i.away }, project: p ? { id: p.id, title: p.title } : null, studio: { id: studio, name: 'Lantern Street Films' }, plan: view(i), canEdit: true, canType: true, boardOn: true, pagesOn: true, listOn: true, scripts: p ? held(p.id) : null, guide: { on: true, connected: true, sample: true } }); };
   return {
     type: (id) => plans.get(id)?.type,
     on(method, path, b) {

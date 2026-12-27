@@ -21,19 +21,21 @@ export function makePlan({ load, send, ...timers }) {
     throw new Error('Someone else is changing this right now. It will try again when you write something.');
   };
   d = makeDraft({ load: async () => { const all = await load(); const { dirty, saving } = d.get(); if (all.plan && !dirty && !saving) base = all.plan; return all; }, pick: (all) => all.plan ?? null, save, ...timers });
+  // The beats changed places here, so a script open beside them can move its pages without asking.
+  const shifted = (was, c) => { if (!c.beats) return; const had = new Set(was.beats.map((b) => b.id)); const now = c.beats.filter((b) => had.has(b.id)); const old = was.beats.filter((b) => c.beats.some((x) => x.id === b.id)); if (now.some((b, i) => b.id !== old[i].id)) d.look({ moved: true }); };
   const steps = []; const told = () => d.look({ undo: steps.at(-1)?.say ?? '' });
   return {
     d,
     /** A move, a link, a beat parked: one step, saved like anything else and easy to take back. `say` names it. */
     act(change, say) {
       const now = d.get().now; const keys = Object.keys(change).filter((k) => !same(change[k], now[k])); if (!keys.length) return;
-      const of = (x) => Object.fromEntries(keys.map((k) => [k, x[k]])); steps.push({ say, before: of(now), after: of(change) }); if (steps.length > 60) steps.shift(); d.change(of(change)); told();
+      const of = (x) => Object.fromEntries(keys.map((k) => [k, x[k]])); steps.push({ say, before: of(now), after: of(change) }); if (steps.length > 60) steps.shift(); d.change(of(change)); told(); shifted(now, change);
     },
     /** Takes back the last step and nothing else: words written since, and what someone else changed, stay. */
     undo() {
       for (let s = steps.pop(); s; s = steps.pop()) {
         const now = d.get().now; const { now: back, clashes } = mergePlans({ ...now, ...s.after }, { ...now, ...s.before }, now);
-        const out = Object.fromEntries(Object.keys(s.before).filter((k) => !clashes.includes(k) && !same(back[k], now[k])).map((k) => [k, back[k]])); if (Object.keys(out).length) { d.change(out); told(); return s.say; }
+        const out = Object.fromEntries(Object.keys(s.before).filter((k) => !clashes.includes(k) && !same(back[k], now[k])).map((k) => [k, back[k]])); if (Object.keys(out).length) { d.change(out); told(); shifted(now, out); return s.say; }
       }
       told(); return '';
     },

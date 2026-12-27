@@ -91,7 +91,7 @@ const scenes = window.IFC_NATIVE ? makeScenes({ rec, ok, copy }) : null;
 const calls = window.IFC_NATIVE ? makeCalls({ rec, ok, copy, people: people.on }) : null;
 const cot = window.IFC_NATIVE ? makeCot({ rec, project, ok, copy, people }) : null;
 const money = window.IFC_NATIVE ? makeMoney({ rec, project, other, ok, copy, people }) : null;
-const plans = window.IFC_NATIVE ? makePlans({ rec, items, studio, ok, copy }) : null;
+const plans = window.IFC_NATIVE ? makePlans({ rec, items, studio, ok, copy, held: (id) => (rec[`/api/projects/${id}`].modules.some((m) => m.id === 'beat_script' && m.on) ? scripts.held(id) : null) }) : null;
 const scripts = window.IFC_NATIVE ? makeScripts({ rec, ok, copy }) : null;
 const realFetch = window.fetch?.bind(window);
 window.fetch = async (input, opts = {}) => {

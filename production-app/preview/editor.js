@@ -1,17 +1,21 @@
 // The Script Editor's sample server: the rules the real one keeps for saves, versions, comments, colored revisions and locked scene
 // numbers, held in memory. A page load starts it over.
 import * as SP from '../web/src/lib/screenplay.js';
+import { lengthsOf } from '../web/src/lib/storyScript.js';
 
 export function makeScripts({ rec, ok, copy }) {
   const docs = new Map(); let n = 100; const now = () => new Date().toISOString(); const me = () => rec['/api/me']?.user ?? { id: 'me', name: 'Sam Rivera' };
   for (const k of Object.keys(rec)) { const m = /^\/api\/editor\/([^/]+)$/.exec(k); if (m) { const r = copy(rec[k]); docs.set(m[1], { ...r.doc, comments: r.comments, versions: (rec[`${k}/versions`]?.versions ?? []).map((v) => ({ ...copy(v), content: copy(r.doc.content) })), project: Object.keys(rec).find((p) => p.endsWith('/editor') && rec[p].docs.some((d) => d.id === m[1]))?.split('/')[3] }); } }
+  // The sample was recorded before beats could have pages, so the script's scenes are tied to the sample story's first beats here.
+  const at = ['s1', 's2', 's3', 's4']; for (const d of docs.values()) if (d.title === 'Static Bloom') d.content.elements.filter((e) => e.type === 'scene').forEach((e, i) => { if (at[i]) e.beat = at[i]; });
   const head = ({ content, comments, versions, project, gone, ...d }) => d; // eslint-disable-line no-unused-vars
+  const isOn = (project, id) => Boolean(rec[`/api/projects/${project}`]?.modules.find((x) => x.id === id)?.on);
   const revOf = (d) => (d.revision.active ? d.revision.current : null);
   const write = (d, content) => { const o = SP.outline(content.elements, d.scenesLocked); Object.assign(d, { content, version: d.version + 1, pageCount: o.pageCount, sceneCount: o.scenes.filter((s) => !s.omitted).length, size: JSON.stringify(content).length, updatedAt: now(), updatedByName: me().name }); };
   const keep = (d, label, kind) => d.versions.unshift({ id: ++n, version: d.version, label, kind, size: d.size, created_at: now(), created_by_name: me().name, content: copy(d.content) });
   const bare = (e, ...keys) => { const c = { ...e }; keys.forEach((k) => delete c[k]); return c; };
 
-  return (method, path, b) => {
+  const go = (method, path, b) => {
     let m = /^\/api\/projects\/([^/]+)\/editor$/.exec(path);
     if (m) {
       const list = rec[path]; if (!list) return null;
@@ -43,7 +47,7 @@ export function makeScripts({ rec, ok, copy }) {
       if (b.clearMarks) write(d, { ...d.content, elements: d.content.elements.map((e) => bare(e, 'revision')) }); return ok({ ok: true, name, version: d.version, revision: d.revision });
     }
     if (part === 'lock') { keep(d, b.locked ? 'Before locking scene numbers' : 'Before unlocking scene numbers', 'lock'); d.scenesLocked = b.locked; write(d, { ...d.content, elements: SP.numberScenes(b.locked ? d.content.elements : d.content.elements.filter((e) => !e.omitted), false) }); return ok({ ok: true, version: d.version, scenesLocked: b.locked }); }
-    if (method === 'GET') return ok({ doc: { ...head(d), content: d.content }, comments: d.comments, presence: [], role: 'owner', asAdmin: false, scriptOn: true });
+    if (method === 'GET') return ok({ doc: { ...head(d), content: d.content }, comments: d.comments, presence: [], role: 'owner', asAdmin: false, scriptOn: true, beatsOn: isOn(d.project, 'beat_script') });
     if (method === 'DELETE') { d.gone = true; return ok({ ok: true }); }
     if (method === 'PATCH') { d.title = b.title; return ok({ ok: true, title: b.title }); }
     if (b.baseVersion !== d.version) return ok({ error: 'Someone else saved this script since you opened it.', code: 'conflict', latest: { ...head(d), content: d.content } }, 409);
@@ -52,4 +56,6 @@ export function makeScripts({ rec, ok, copy }) {
     next.elements = SP.markRevisions(d.content.elements, SP.numberScenes(next.elements, d.scenesLocked), revOf(d)); write(d, next);
     return ok({ version: d.version, updatedAt: d.updatedAt, marks: next.elements.filter((e) => e.sceneNumber || e.revision).map((e) => [e.id, e.sceneNumber || '', e.revision || '']), snapshot: false, ...(next.elements.map((e) => e.id).join() !== sent ? { content: next } : {}) });
   };
+  go.held = (project) => [...docs.values()].filter((d) => d.project === project && !d.gone).map((d) => ({ id: d.id, title: d.title, beats: [...lengthsOf(d.content.elements)].map(([id, eighths]) => ({ id, eighths })) }));
+  return go;
 }

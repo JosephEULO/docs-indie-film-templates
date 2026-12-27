@@ -341,7 +341,7 @@ export function cleanDoc(raw) {
   for (const k of TITLE_KEYS) tp[k] = String(raw?.titlePage?.[k] ?? '').replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, ' ').slice(0, k === 'contact' ? 600 : 300);
   const src = Array.isArray(raw?.elements) ? raw.elements : [];
   if (src.length > MAX_ELEMENTS) throw new RangeError('too_many');
-  const seen = new Set();
+  const seen = new Set(), begun = new Set();
   const elements = [];
   for (const e of src) {
     if (!e || typeof e !== 'object') continue;
@@ -357,6 +357,9 @@ export function cleanDoc(raw) {
       if (e.omitted) { out.omitted = true; out.text = 'OMITTED'; }
     }
     if (typeof e.revision === 'string' && REVISION_NAMES.includes(e.revision)) out.revision = e.revision;
+    // Where a beat starts, and a join nobody has read since it moved (see storyScript.js). A beat starts once.
+    if (typeof e.beat === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(e.beat) && !begun.has(e.beat)) { out.beat = e.beat; begun.add(e.beat); }
+    if (typeof e.join === 'string' && /^(\^|[A-Za-z0-9_-]{1,40})$/.test(e.join)) { out.join = e.join; if (e.added && type === 'scene') out.added = true; }
     elements.push(out);
   }
   if (!elements.length) elements.push(makeElement('scene'));
@@ -367,11 +370,33 @@ export function cleanDoc(raw) {
 
 const same = (a, b) => a.type === b.type && a.text === b.text && Boolean(a.omitted) === Boolean(b.omitted);
 
+const TIES = ['beat', 'join', 'added'];
+/** The winning copy of a line, with each side's changes to what beat it starts kept, whoever wrote the words. */
+function tied(x, b, m, t) {
+  if (TIES.every((k) => m[k] === t[k])) return x;
+  const c = { ...x };
+  for (const k of TIES) { const v = m[k] !== b?.[k] ? m[k] : t[k]; if (v === undefined) delete c[k]; else c[k] = v; }
+  return c;
+}
+/** The lines `next` has in another order than `prev`: the fewest that explain it, so one moved scene is that scene and not the rest. */
+export function movedLines(prev, next) {
+  const at = new Map(prev.map((e, i) => [e.id, i]));
+  const list = next.filter((e) => at.has(e.id));
+  const n = list.map((e) => at.get(e.id));
+  if (n.every((x, i) => !i || x > n[i - 1])) return new Set();
+  const ends = [], from = [];   // the longest run still in order stays put; everything else moved
+  n.forEach((x, i) => { let lo = 0, hi = ends.length; while (lo < hi) { const m = (lo + hi) >> 1; if (n[ends[m]] < x) lo = m + 1; else hi = m; } from[i] = lo ? ends[lo - 1] : -1; ends[lo] = i; });
+  const stay = new Set();
+  for (let i = ends.at(-1); i >= 0; i = from[i]) stay.add(i);
+  return new Set(list.filter((_, i) => !stay.has(i)).map((e) => e.id));
+}
+
 /**
  * Three-way merge, line by line: `base` is what both started from, `mine` and `theirs` are the two saves.
  * A line only one of you changed takes that change; a line you both changed differently keeps yours (counted
  * in `conflicts`); new lines from each side stay where they were written; a delete wins unless the other side
- * changed that line.
+ * changed that line. Lines either of you moved stay moved, and what the other wrote among them goes along; if
+ * you both moved the same lines, yours is where they end up.
  */
 export function mergeDocs(base, mine, theirs) {
   const B = new Map(base.elements.map((e) => [e.id, e]));
@@ -384,20 +409,44 @@ export function mergeDocs(base, mine, theirs) {
     if (!m) { if (!b) out.push(t); else if (!same(t, b)) { out.push(t); conflicts++; } continue; }
     if (!b) { out.push(m); continue; }
     const mc = !same(m, b), tc = !same(t, b);
-    if (mc && tc && !same(m, t)) { conflicts++; out.push(m); } else out.push(mc ? m : t);
+    if (mc && tc && !same(m, t)) { conflicts++; out.push(tied(m, b, m, t)); } else out.push(tied(mc ? m : t, b, m, t));
   }
-  const placed = new Set(out.map((e) => e.id));
-  const after = new Map();
-  let anchor = '^';
+  const merged = new Map(out.map((e) => [e.id, e]));
+  // What I moved comes out of their order, with what they wrote among it, and goes back in where I put it.
+  const moved = movedLines(base.elements, mine.elements);
+  const along = new Map();
+  const still = [];
+  if (moved.size) {
+    let on = null;
+    for (const e of out) {
+      if (moved.has(e.id)) { on = e.id; continue; }
+      if (on && !B.has(e.id) && !M.has(e.id) && !e.beat) { along.set(on, [...(along.get(on) || []), e]); continue; }
+      on = null; still.push(e);
+    }
+  } else still.push(...out);
+  const placed = new Set(still.map((e) => e.id));
+  const after = new Map(), later = new Map();   // `later` goes in below anything new they wrote in the same spot
+  let anchor = '^', low = false;
   for (const m of mine.elements) {
-    if (placed.has(m.id)) { anchor = m.id; continue; }
-    const b = B.get(m.id);
-    if (b && !T.has(m.id)) { if (same(m, b)) continue; conflicts++; }
-    if (!after.has(anchor)) after.set(anchor, []);
-    after.get(anchor).push(m);
+    if (placed.has(m.id)) { anchor = m.id; low = false; continue; }
+    const move = moved.has(m.id) && merged.has(m.id);
+    if (!move) { const b = B.get(m.id); if (b && !T.has(m.id)) { if (same(m, b)) continue; conflicts++; } }
+    if (move) low = true;
+    const to = low ? later : after;
+    if (!to.has(anchor)) to.set(anchor, []);
+    to.get(anchor).push(...(move ? [merged.get(m.id), ...(along.get(m.id) || [])] : [m]));
   }
-  const elements = [...(after.get('^') || [])];
-  for (const e of out) { elements.push(e); const g = after.get(e.id); if (g) elements.push(...g); }
+  const elements = [...(after.get('^') || []), ...(later.get('^') || [])];
+  let hold = null;
+  for (const e of still) {
+    if (hold && !(!B.has(e.id) && !M.has(e.id) && !e.beat)) { elements.push(...hold); hold = null; }
+    elements.push(e);
+    const g = after.get(e.id); if (g) elements.push(...g);
+    const l = later.get(e.id); if (l) hold = l;
+  }
+  if (hold) elements.push(...hold);
+  const begun = new Set();   // a beat starts once, also when each of you started it somewhere else
+  elements.forEach((e, i) => { if (!e.beat) return; if (!begun.has(e.beat)) { begun.add(e.beat); return; } const c = { ...e }; delete c.beat; elements[i] = c; });
   const titlePage = {};
   for (const k of TITLE_KEYS) {
     const b = base.titlePage?.[k] ?? '', m = mine.titlePage?.[k] ?? '', t = theirs.titlePage?.[k] ?? '';
