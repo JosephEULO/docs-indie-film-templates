@@ -10,7 +10,7 @@ const DATE = { lock: 'Lock the picture', release: 'Release the film' };
 const WORDS = {
   access: (n) => [`Answer ${many(n.n, 'request')} for access`, 'They want to start a studio', '/admin/access', 'team'],
   reports: (n) => [n.n === 1 ? 'Look at a report' : `Look at ${n.n} reports`, 'Someone said something is wrong', '/admin/reports', 'flag'],
-  deletions: (n) => [n.n === 1 ? 'Approve deleting an account' : `Approve deleting ${n.n} accounts`, 'They go on their date either way', '/admin/deletions', 'card'],
+  deletions: (n) => [n.n === 1 ? 'Approve deleting an account' : `Approve deleting ${n.n} accounts`, 'It\'s erased on its date either way', '/admin/deletions', 'card'],
   news: (n) => (n.n === 1 ? [sentence(n.latest), 'New in the activity log', '/admin/activity', 'activity'] : [`Look at ${n.n} new things in the activity log`, `The latest: ${sentence(n.latest)}`, '/admin/activity', 'activity']),
   own_profile: () => ['Fill in your profile', 'Your roles and gear, once, for every project', '/profile', 'card'],
   profile: (n) => ['Fill in your details', `${n.project} invited you`, `/work/${n.personId}`, 'card'],
