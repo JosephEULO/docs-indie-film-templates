@@ -9,6 +9,7 @@ import { isLink } from '../../../web/src/lib/visionBook.js';
 import * as P from './binderPapers.js';
 import { many } from './calls.js';
 import { packetBlocks } from './cot.js';
+import { certificateBlocks, certificateTitle, doneOnes } from './registry.js';
 import { reportBlocks, sheetBlocks } from './paper.js';
 import { pageHtml } from './paperHtml.js';
 import { paperPdf } from './pdfPaper.js';
@@ -53,7 +54,7 @@ export const FOLDERS = [
       }
       b.paper('Vision book', P.visionPaper(b.c, book, d.scenes, pics));
     } },
-  { id: 'rights', name: '04_AGREEMENTS_&_RIGHTS', page: 'prep', about: 'Everyone\'s deal memo and signatures, the approved agreements word for word, and the chain of title.', what: (h) => [h.people > 0 && `${h.signed ?? 0} of ${h.people} signed`, h.rights > 0 && many(h.rights, 'outside right')].filter(Boolean).join(', '),
+  { id: 'rights', name: '04_AGREEMENTS_&_RIGHTS', page: 'prep', about: 'Everyone\'s deal memo and signatures, the approved agreements word for word, the script\'s certificates and the chain of title.', what: (h) => [h.people > 0 && `${h.signed ?? 0} of ${h.people} signed`, h.registered > 0 && many(h.registered, 'script certificate'), h.rights > 0 && many(h.rights, 'outside right')].filter(Boolean).join(', '),
     async make(b) {
       const d = await b.ask(['cast'], '/people', 'Cast and crew'); const people = d?.people ?? []; const rates = new Map(((await b.ask(['rates'], '/rates', 'Rates'))?.people ?? []).map((p) => [p.id, p.rate])); const names = new Map(); const files = new Map();
       for (const p of people) {
@@ -61,6 +62,12 @@ export const FOLDERS = [
         if (!files.has(doc.file)) files.set(doc.file, await b.bytes(doc.file, `The wording of ${doc.title}`));
         const base = safeName(p.name, 'Someone'); const n = (names.get(base.toLowerCase()) ?? 0) + 1; names.set(base.toLowerCase(), n); const dir = `People/${n > 1 ? `${base} (${n})` : base}/`; const own = files.get(doc.file);
         b.paper(`${dir}Deal memo and signatures`, P.dealPaper(b.c, one.person, one.signatures, doc, rates.get(p.id), own && file), `${p.name}, deal memo and signatures`); if (own) b.put(`${dir}${file}`, own);
+      }
+      const reg = await b.ask(['script_registry'], '/registry', 'The script registry');
+      for (const r of reg ? doneOnes(reg) : []) {
+        const dir = `Script registry/${r.number}/`; b.paper(`${dir}Certificate`, certificateBlocks(r), certificateTitle(r));
+        const own = r.source === 'app' && (await b.own(`/api/registrations/${r.id}/file`, `The registered file of ${r.title}`)); if (own) b.put(`${dir}${r.fileName}`, own);
+        const proof = r.stamp !== 'none' && (await b.own(`/api/registrations/${r.id}/proof`, `The time stamp of ${r.title}`)); if (proof) b.put(`${dir}${safeName(r.fileName)}.ots`, proof);
       }
       const cot = await b.ask(['cot'], '/cot', 'Chain of Title'); if (cot) { b.paper('Chain of Title', packetBlocks(cot)); await b.sheet(['cot'], '/cot/packet.csv', 'Chain of Title.csv', 'The Chain of Title spreadsheet'); }
     } },
@@ -97,7 +104,7 @@ export function fromBase64(t) { const bin = globalThis.atob(t); const out = new 
 const OFF = (e) => e?.data?.code === 'module_off';
 
 /**
- * Fills the folders asked for. `api` is { get, getFile, getBytes }, handed in so it can be tested without a phone. A piece that can't be
+ * Fills the folders asked for. `api` is { get, getFile, getBytes, getOwnBytes }, handed in so it can be tested without a phone. A piece that can't be
  * read is left out, and `left` says which and why, so a binder is never quietly missing something.
  */
 export async function fill({ project, studio, modules, today, footage = [], pick, api, step = () => {} }) {
@@ -110,6 +117,7 @@ export async function fill({ project, studio, modules, today, footage = [], pick
       c, on, footage, put: (path, data, pages = 0) => files.push({ path, data: typeof data === 'string' ? strToU8(data) : data, pages }),
       paper(path, blocks, title = `${project.title}, ${path.split('/').pop().replace(/^./, (x) => x.toLowerCase())}`) { const p = paperPdf(title, blocks); b.put(`${path}.pdf`, p.bytes, p.pages); if (p.missed.length) { letters = true; b.put(`${path}.html`, pageHtml(title, blocks)); } },
       read: (path, what) => once(path, () => api.get(path), what), ask: (needs, path, what) => (needs.every(on) ? b.read(at + path, what) : Promise.resolve(null)),
+      own: (path, what) => once(path, () => api.getOwnBytes(path), what),   // the exact bytes of something of theirs
       bytes: (path, what) => once(path, async () => { const f = await api.getBytes(path); if (String.fromCharCode(...f.slice(0, 5)) !== '%PDF-') throw new Error('The file didn\'t come back as a PDF.'); return f; }, what), async sheet(needs, path, name, what) { const t = needs.every(on) && (await once(at + path, () => api.getFile(at + path), what)); if (t) b.put(name, t.text); },
       set letters(v) { letters = letters || v; },
     };
@@ -120,7 +128,7 @@ export async function fill({ project, studio, modules, today, footage = [], pick
   return { name: binderName(project.title, today), start: { path: 'START HERE.pdf', data: start.bytes, pages: start.pages }, folders, left };
 }
 const pause = () => new Promise((r) => { setTimeout(r, 0); });   // lets the screen draw between folders
-const PACKED = /\.(pdf|jpg|jpeg|png|docx|celtx)$/i;   // already as small as they get
+const PACKED = /\.(pdf|ots|jpg|jpeg|png|docx|celtx)$/i;   // already as small as they get
 
 /** One ZIP, everything inside a folder of the binder's own name, so opening it doesn't scatter files. */
 export async function pack({ name, start, folders }, now = new Date()) {

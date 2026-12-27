@@ -19,13 +19,14 @@ import Expenses from '../../../components/Expenses';
 import Pay from '../../../components/Pay';
 import { ProjectPlan } from '../../../components/Plan';
 import ProjectIdea from '../../../components/ProjectIdea';
+import Registry from '../../../components/Registry';
 import Script from '../../../components/Script';
 import Settings from '../../../components/Settings';
 import Shots from '../../../components/Shots';
 import { ProjectVision } from '../../../components/Vision';
 import { ErrorNote, OnTheWeb, T, Toggle } from '../../../components/ui';
 
-const HERE = { idea: ProjectIdea, business: Business, cast: Cast, calls: Calls, cot: Cot, script: Script, shots: Shots, pay: Pay, expenses: Expenses, budget: Budget, dates: Dates, binder: Binder, settings: Settings };
+const HERE = { idea: ProjectIdea, business: Business, cast: Cast, calls: Calls, registry: Registry, cot: Cot, script: Script, shots: Shots, pay: Pay, expenses: Expenses, budget: Budget, dates: Dates, binder: Binder, settings: Settings };
 
 export default function Center() {
   const { at = '' } = useLocalSearchParams(); const x = useProject(); const { layout } = useLayout();

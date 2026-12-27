@@ -12,11 +12,11 @@ export function makeBinder({ rec, project, ok, copy, ask }) {
   const of = (id) => { if (!kept.has(id)) kept.set(id, { footage: [], version: 0, taken: null }); return kept.get(id); }; const n = (l) => l?.length ?? 0;
   async function counts(id) {
     const at = `/api/projects/${id}`; const on = (m) => rec[at]?.modules.find((x) => x.id === m)?.on; const get = (m, path) => (on(m) ? ask(at + path) : null);
-    const [story, plan, vision, editor, script, shots, people, cot, biz, dates, sheets, rates, time, spent, budget] = await Promise.all([get('story_dept', '/story'), get('story_plan', '/plan'), get('vision_book', '/vision'), get('editor', '/editor'), get('script', '/script'), get('shots', '/shots'), get('cast', '/people'), get('cot', '/cot'),
-      get('biz_setup', '/business'), get('dates_board', '/dates'), get('calls', '/callsheets'), get('rates', '/rates'), get('timecards', '/timecards'), get('expenses', '/expenses'), get('budget_report', '/budget')]);
+    const [story, plan, vision, editor, script, shots, people, cot, biz, dates, sheets, reg, rates, time, spent, budget] = await Promise.all([get('story_dept', '/story'), get('story_plan', '/plan'), get('vision_book', '/vision'), get('editor', '/editor'), get('script', '/script'), get('shots', '/shots'), get('cast', '/people'), get('cot', '/cot'),
+      get('biz_setup', '/business'), get('dates_board', '/dates'), get('calls', '/callsheets'), get('script_registry', '/registry'), get('rates', '/rates'), get('timecards', '/timecards'), get('expenses', '/expenses'), get('budget_report', '/budget')]);
     const p = plan?.plan; const b = vision?.book;
     return { ideas: n(story?.items), beats: n(p?.beats), plans: p?.logline ? 1 : 0, characters: n(p?.people), looks: n(b?.looks), refs: n(b?.refs), statements: b?.statement ? 1 : 0, scripts: n(editor?.docs), scenes: n(script?.scenes), setups: n(shots?.setups), people: n(people?.people),
-      signed: n(people?.people?.filter((x) => ['Signed', 'Wrapped', 'Awaiting guardian'].includes(x.status))), rights: n(cot?.items), business: biz?.setup?.answer === 'yes' ? 1 : 0, dates: n(dates?.cards?.filter((x) => !x.auto)), sheets: n(sheets?.sheets), reports: on('cs_report') ? Math.min(1, n(sheets?.sheets)) : 0,
+      signed: n(people?.people?.filter((x) => ['Signed', 'Wrapped', 'Awaiting guardian'].includes(x.status))), rights: n(cot?.items), registered: n(reg?.registrations?.filter((x) => x.status === 'registered')), business: biz?.setup?.answer === 'yes' ? 1 : 0, dates: n(dates?.cards?.filter((x) => !x.auto)), sheets: n(sheets?.sheets), reports: on('cs_report') ? Math.min(1, n(sheets?.sheets)) : 0,
       rates: n(rates?.people?.filter((x) => x.rate)), timecards: n(time?.cards?.filter((x) => x.status !== 'draft')), expenses: n(spent?.expenses), budget: n(budget?.categories?.flatMap((x) => x.lines)) };
   }
   function on(method, path, b) {

@@ -32,6 +32,8 @@ export const get = (p) => send(BASE + p, 'GET', undefined, true);
 export const getFile = (p) => send(BASE + p, 'GET', undefined, true, true);
 /** A file that comes with the app, like an approved agreement, byte for byte. */
 export const getBytes = (p) => send(BASE + p, 'GET', undefined, false, 'bytes');
+/** A file of theirs, byte for byte, like a registered script or its proof. */
+export const getOwnBytes = (p) => send(BASE + p, 'GET', undefined, true, 'bytes');
 export const post = (p, b = {}) => send(BASE + p, 'POST', b, true);
 export const put = (p, b) => send(BASE + p, 'PUT', b, true);
 export const patch = (p, b) => send(BASE + p, 'PATCH', b, true);

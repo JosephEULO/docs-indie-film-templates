@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { cleanFootage, LIMITS } from '../../../web/src/lib/binderRules.js';
-import { get, getBytes, getFile, post, PREVIEW, put } from '../lib/api';
+import { get, getBytes, getFile, getOwnBytes, post, PREVIEW, put } from '../lib/api';
 import { fill, FOLDERS, pack, sizeOf } from '../lib/binder';
 import { many, when } from '../lib/calls';
 import { todayIs } from '../lib/dates';
@@ -27,7 +27,7 @@ export default function Binder({ x }) {
   const make = () => a.run(async () => {
     say(''); setMade(null); setStep({ n: 0, of: pick.length, id: pick[0] });
     try {
-      const b = await fill({ project, studio, modules, today: todayIs(), footage: d.footage, pick, api: { get, getFile, getBytes }, step: setStep }); const zip = await pack(b);
+      const b = await fill({ project, studio, modules, today: todayIs(), footage: d.footage, pick, api: { get, getFile, getBytes, getOwnBytes }, step: setStep }); const zip = await pack(b);
       const m = { from: d.version, name: b.name, zip, left: b.left, files: Object.fromEntries(b.folders.map((o) => [o.id, o.files.map(({ path, pages }) => ({ path, pages }))])) }; keep({ made: m }); if (!alive.current) return;
       setMade(m); setStep(null); post(`/api/projects/${project.id}/binder/taken`, { folders: pick }).then(x.changed, () => {}); await save(m);
     } finally { setStep(null); }

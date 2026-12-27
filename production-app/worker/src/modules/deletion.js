@@ -36,6 +36,7 @@ export const KEPT = [
   { what: 'Agreements you signed, with your name and the email on them, and your credit.', why: 'They are contracts with the production, and it needs them to send you your copy.' },
   { what: 'Timecards, expenses and petty cash.', why: 'The production needs them for its pay and tax records.' },
   { what: 'Reports about someone\'s safety that are still open.', why: 'Someone has to look at them first. The words in them are cleared when they are closed.' },
+  { what: 'Scripts registered in the ifc script registry for a production that carries on, with the writers\' names on the certificate.', why: 'The certificate and the production\'s rights papers point to them. Save your certificates and proof files first.' },
   { what: 'Scripts, shot lists, call sheets and other work you added to someone else\'s production.', why: 'They belong to that production. Your account is no longer named on them.' },
 ];
 

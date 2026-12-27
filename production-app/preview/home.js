@@ -7,7 +7,7 @@ import { sampleLog } from './activity.js';
 
 export function makeHome({ rec, studio, ok, copy, people, calls, money, dates }) {
   const me = rec['/api/me'].user; me.homeOn = true; const now = () => new Date().toISOString(); const admin = rec['/api/admin'];
-  const label = [['story_plan', 'Logline, premise and beats'], ['story_board', 'Story board, timeline and characters'], ['beat_script', 'Script beside its beats'], ['review_lock', 'Script review, score and lock'], ['vision_book', 'Director\'s vision book'], ['my_dashboard', 'A dashboard for each person'], ['activity_log', 'Activity log for every studio and account']];
+  const label = [['story_plan', 'Logline, premise and beats'], ['story_board', 'Story board, timeline and characters'], ['beat_script', 'Script beside its beats'], ['review_lock', 'Script review, score and lock'], ['script_registry', 'Protect and register a script'], ['vision_book', 'Director\'s vision book'], ['my_dashboard', 'A dashboard for each person'], ['activity_log', 'Activity log for every studio and account']];
   for (const [id, l] of label) if (!admin.modules.some((m) => m.id === id)) admin.modules.push({ id, label: l, phase: 'phase2', enabled: true });
   const user = (i) => admin.users[i];   // made-up answers for the people waiting, let in and invited
   const access = { inviteOnly: true, waiting: [{ ...user(1), requested_at: '2026-12-26T18:20:00Z', request_note: 'I have a short about my grandfather\'s barbershop, ready to shoot in spring.' }], letIn: [{ ...user(2), granted_at: '2026-12-20T15:00:00Z' }], invited: [{ email: 'noor@example.test', created_at: '2026-12-22T15:00:00Z' }] };

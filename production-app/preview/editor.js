@@ -3,6 +3,7 @@
 import * as SP from '../web/src/lib/screenplay.js';
 import { isShut, SHUT } from '../web/src/lib/review.js';
 import { lengthsOf } from '../web/src/lib/storyScript.js';
+import { makeRegistry } from './registry.js';
 import { makeReviews } from './review.js';
 
 export function makeScripts({ rec, ok, copy, safety }) {
@@ -19,11 +20,11 @@ export function makeScripts({ rec, ok, copy, safety }) {
   const keep = (d, label, kind) => d.versions.unshift({ id: ++n, version: d.version, label, kind, size: d.size, created_at: now(), created_by_name: me().name, content: copy(d.content) });
   const bare = (e, ...keys) => { const c = { ...e }; keys.forEach((k) => delete c[k]); return c; };
 
-  const reviews = makeReviews({ rec, ok, copy, docs, isOn, write, keep, me }); const shut = () => ok({ error: SHUT, code: 'script_locked' }, 423);
+  const registry = makeRegistry({ rec, ok, docs, isOn, me }); const reviews = makeReviews({ rec, ok, copy, docs, isOn, write, keep, me }); const shut = () => ok({ error: SHUT, code: 'script_locked' }, 423);
   const closed = (d) => { const at = d.revision.sets.length - 1; return d.revision.sets.map((x, i) => (i === at && !x.finishedAt ? { ...x, finishedAt: now() } : x)); };
 
   const go = (method, path, b) => {
-    const asked = reviews(method, path, b); if (asked) return asked;
+    const asked = reviews(method, path, b) ?? registry(method, path, b); if (asked) return asked;
     let m = /^\/api\/projects\/([^/]+)\/editor$/.exec(path);
     if (m) {
       const list = rec[path]; if (!list) return null;
