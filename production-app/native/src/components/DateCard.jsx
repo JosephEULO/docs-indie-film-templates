@@ -77,7 +77,7 @@ function Edit({ x, d, card, open }) {
 
 /** A list of days, one under the other. `names` is [key, label] pairs; `locked` ones can only be read. */
 const List = ({ names, now, set, locked = [] }) => names.map(([k, label], i) => (
-  <View key={k} style={s.row}><DayField label={label} value={now[k] ?? ''} disabled={locked.includes(k)} onChange={(v) => set({ ...now, [k]: v })} style={[{ flex: 1 }, !i && { marginTop: 0 }]} />{now[k] && !locked.includes(k) ? <Btn small quiet style={{ marginBottom: 4 }} accessibilityLabel={`Clear ${label.toLowerCase()}`} onPress={() => set({ ...now, [k]: '' })}>Clear</Btn> : null}</View>
+  <View key={k} style={s.row}><DayField label={label} value={now[k] ?? ''} disabled={locked.includes(k)} onChange={(v) => set({ ...now, [k]: v })} style={[{ flex: 1 }, !i && { marginTop: 0 }]} />{now[k] && !locked.includes(k) ? <Btn small quiet style={{ alignSelf: 'flex-end', marginBottom: 4 }} accessibilityLabel={`Clear ${label.toLowerCase()}`} onPress={() => set({ ...now, [k]: '' })}>Clear</Btn> : null}</View>
 ));
 function Days({ x, d, names }) {
   const { project, changed, reload } = x; const a = useAction(); const [said, say] = useState(''); const [v, set, clear] = useKept(x, `days:${project.id}`, null); const now = v ?? d.days; const wrong = now.shootStart && now.shootEnd && now.shootEnd < now.shootStart;
