@@ -23,6 +23,7 @@ import Registry from '../../../components/Registry';
 import Script from '../../../components/Script';
 import Settings from '../../../components/Settings';
 import Shots from '../../../components/Shots';
+import Stripboard from '../../../components/Stripboard';
 import { ProjectVision } from '../../../components/Vision';
 import { ErrorNote, OnTheWeb, T, Toggle } from '../../../components/ui';
 
@@ -33,6 +34,7 @@ export default function Center() {
   const isScreen = SCREENS.some((s) => s.id === at) || at === 'settings'; const Here = HERE[at];
   if (at === 'editor') return <Editor key={x.project.id} x={x} />;   // it scrolls by itself, a line at a time
   if (at === 'board') return <ProjectBoard key={x.project.id} x={x} />;   // the board and the timeline scroll by themselves
+  if (at === 'schedule') return <Stripboard key={x.project.id} x={x} />;   // it scrolls by itself, so a strip can be dragged past the edge
   if (at === 'vision') return <ProjectVision key={x.project.id} x={x} />;
   if (at === 'plan') return <ProjectPlan key={x.project.id} x={x} />;
   return (

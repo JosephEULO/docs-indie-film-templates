@@ -6,6 +6,7 @@ import { useAction } from '../lib/hooks';
 import { useKept } from '../lib/project';
 import { CATS, needsOf, pageOf, pagesOf } from '../lib/scenes';
 import { c } from '../theme';
+import { Suggested } from './Breakdown';
 import { Pick } from './forms';
 import { Icon } from './icons';
 import { SceneLook } from './VisionParts';
@@ -23,6 +24,7 @@ export default function SceneCard({ x, open }) {
     <View style={{ gap: 16 }}>
       <View><T kind="h2">{z.heading}</T><T kind="small">{pagesOf(z.eighths)} {z.eighths > 8 ? 'pages' : 'page'}</T></View>
       <SceneLook looks={work.data.looks} number={z.number} />
+      {work.data.found && <Suggested x={x} found={work.data.found} z={z} />}
       <View style={{ gap: 12 }}>
         <T kind="strong" accessibilityRole="header">What it needs</T>
         {needs.map((g) => (

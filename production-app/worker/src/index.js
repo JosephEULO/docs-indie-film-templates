@@ -14,6 +14,8 @@ import { storyRoutes } from './modules/story.js';
 import { guideRoutes } from './modules/guide.js';
 import { reviewRoutes } from './modules/review.js';
 import { registryRoutes, runStamps } from './modules/registry.js';
+import { breakdownRoutes } from './modules/breakdown.js';
+import { scheduleRoutes } from './modules/schedule.js';
 import { aiKeyRoutes } from './modules/aikeys.js';
 import { storyPlanRoutes } from './modules/storyplan.js';
 import { visionRoutes } from './modules/vision.js';
@@ -26,7 +28,7 @@ import { binderRoutes } from './modules/binder.js';
 import { deletionRoutes, runDeletions } from './modules/deletion.js';
 import { safetyRoutes, needTerms } from './modules/safety.js';
 
-const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...guideRoutes, ...reviewRoutes, ...registryRoutes, ...aiKeyRoutes, ...storyPlanRoutes, ...visionRoutes, ...bizSetupRoutes, ...studioListRoutes, ...homeRoutes, ...datesRoutes, ...activityRoutes, ...binderRoutes, ...deletionRoutes, ...safetyRoutes].map((r) => {
+const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...guideRoutes, ...reviewRoutes, ...registryRoutes, ...breakdownRoutes, ...scheduleRoutes, ...aiKeyRoutes, ...storyPlanRoutes, ...visionRoutes, ...bizSetupRoutes, ...studioListRoutes, ...homeRoutes, ...datesRoutes, ...activityRoutes, ...binderRoutes, ...deletionRoutes, ...safetyRoutes].map((r) => {
   const keys = [];
   const re = new RegExp('^' + r.path.replace(/:([a-zA-Z]+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
   return { ...r, re, keys };

@@ -2,7 +2,7 @@
 // Page names and what sits on each one are a proposal, kept here in one place so they're easy to change.
 export const PAGES = [
   { id: 'story', label: 'Story', rooms: ['idea', 'plan', 'board', 'vision', 'editor', 'registry', 'cot'], next: '' },
-  { id: 'prep', label: 'Prep', rooms: ['business', 'script', 'vision', 'shots', 'cast', 'pay'], next: 'The schedule, floor plans and the two budgets come to this page as each one is built.' },
+  { id: 'prep', label: 'Prep', rooms: ['business', 'script', 'schedule', 'vision', 'shots', 'cast', 'pay'], next: 'Floor plans and the two budgets come to this page as each one is built.' },
   { id: 'shoot', label: 'Shoot', rooms: ['calls', 'pay', 'expenses', 'budget'], next: 'The slate and the shoot day view come to this page as each one is built.' },
   { id: 'post', label: 'Post', rooms: ['vision'], next: 'Footage, cuts, color and sound come to this page as each one is built.' },
   { id: 'delivery', label: 'Delivery', rooms: ['cast', 'cot', 'binder'], next: 'Actor packages, the film page and festivals come to this page as each one is built.' },

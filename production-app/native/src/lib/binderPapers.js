@@ -2,6 +2,7 @@
 // They're drawn as PDFs by pdfPaper.js. Nothing here fetches anything: it's handed what the server answered.
 import { STATUSES, STEPS, PAPERS, STATES as US, papersFor, stepStatus } from '../../../web/src/lib/bizSetup.js';
 import { STATES } from '../../../web/src/lib/datesBoard.js';
+import { laidOut, spanOf, whoWorks } from '../../../web/src/lib/shootPlan.js';
 import { homeOf } from '../../../web/src/lib/storyBoard.js';
 import { isLink, looksOfRef, picsOf, withLooks } from '../../../web/src/lib/visionBook.js';
 import { many } from './calls.js';
@@ -10,6 +11,7 @@ import { titleOf, waitsOf, isDone } from './datesBoard.js';
 import { cash, CARD_STATE, dayLine, EXPENSE_STATE, hrs, kitLine, paidWith, rateDates, rateLine, rateState } from './money.js';
 import { CATS, draftLine, grouped, needsOf, pagesOf, setupName } from './scenes.js';
 import { day, span } from './schedule.js';
+import { dateOf, lengthOf } from './shoot.js';
 import { nameOf } from './story.js';
 
 /** The top of every paper: whose it is, what it is, and the day it was made. */
@@ -64,6 +66,15 @@ export function breakdownPaper(c, script, scenes) {
   const all = CATS.map(([id, label]) => [label, [...new Set(scenes.flatMap((s) => s.items.filter((i) => i.category === id).map((i) => i.label)))]]).filter(([, l]) => l.length);
   return only([top(c, 'Script breakdown', [['Draft', script?.filename], ['Length', draftLine(script, scenes)]]), facts('Everything the script needs', all.map(([l, items]) => [l, items.join(', ')])),
     ...scenes.map((s) => ({ kind: 'text', title: `${s.number}. ${s.heading}  (${pagesOf(s.eighths)} ${s.eighths > 8 ? 'pages' : 'page'})`, text: [s.summary, ...needsOf(s).map((g) => `${g.label}: ${g.items.map((i) => i.label).join(', ')}`)].filter(Boolean).join('\n') || 'Nothing tagged yet.' }))]);
+}
+export function schedulePaper(c, plan, scenes) {
+  const { days, loose } = laidOut(plan.days, scenes); const on = days.filter((d) => d.list.length); const dates = spanOf(on); const rows = (list) => list.map((s) => ({ cells: [s.number, s.heading, s.cast.join(', '), pagesOf(s.eighths)] })); const table = { kind: 'table', head: ['Scene', 'Where', 'Cast', 'Pages'], widths: [52, 0, 170, 48], bold: 0 };
+  return only([top(c, 'Shooting schedule', [['Shoot days', String(on.length)], ['Dates', dates && span(dates.start, dates.end)]]), ...on.map((d) => ({ ...table, title: `Day ${d.n}, ${d.date ? dateOf(d.date) : 'no date yet'}  (${lengthOf(d.eighths)})`, rows: rows(d.list), foot: d.note })), loose.length > 0 && { ...table, title: 'Not on the schedule', rows: rows(loose) }]);
+}
+/** Who works on which day. Sixteen days to a table, so a long shoot still fits the page. */
+export function whoPaper(c, plan, scenes) {
+  const on = laidOut(plan.days, scenes).days.filter((d) => d.list.length); const who = whoWorks(on); const parts = []; for (let i = 0; i < on.length; i += 16) parts.push([i, on.slice(i, i + 16)]);
+  return only([top(c, 'Who works when'), ...parts.map(([i, list]) => ({ kind: 'table', title: parts.length > 1 ? `Days ${list[0].n} to ${list.at(-1).n}` : 'By shoot day', head: ['Character', ...list.map((d) => String(d.n))], widths: [0, ...list.map(() => 25)], bold: 0, rows: who.map((r) => ({ cells: [r.name, ...r.cells.slice(i, i + 16)] })) })), facts('The days', on.map((d) => [`Day ${d.n}`, d.date ? dateOf(d.date) : 'No date yet'])), { kind: 'text', text: 'S is someone\'s first day, W is a day they work, H is a day on hold between two of their days, and F is their last day.' }]);
 }
 export function shotsPaper(c, setups, sheets) {
   const days = [...sheets.map((d) => [d.id, `Day ${d.day_number}${d.shoot_date ? `, ${day(d.shoot_date)}` : ''}`]), [null, sheets.length ? 'Not on a day yet' : '']];

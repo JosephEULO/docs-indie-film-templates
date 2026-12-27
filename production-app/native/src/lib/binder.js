@@ -71,10 +71,11 @@ export const FOLDERS = [
       }
       const cot = await b.ask(['cot'], '/cot', 'Chain of Title'); if (cot) { b.paper('Chain of Title', packetBlocks(cot)); await b.sheet(['cot'], '/cot/packet.csv', 'Chain of Title.csv', 'The Chain of Title spreadsheet'); }
     } },
-  { id: 'prep', name: '05_PREP', page: 'prep', about: 'The company, the breakdown, the shot list, the cast and crew list and the dates.', what: (h) => [phrase(h, [['scenes', 'scene'], ['setups', 'camera setup'], ['people', 'person', 'people'], ['dates', 'date']]), h.business && 'business setup'].filter(Boolean).join(', '),
+  { id: 'prep', name: '05_PREP', page: 'prep', about: 'The company, the breakdown, the schedule, the shot list, the cast and crew list and the dates.', what: (h) => [phrase(h, [['scenes', 'scene'], ['shootDays', 'shoot day'], ['setups', 'camera setup'], ['people', 'person', 'people'], ['dates', 'date']]), h.business && 'business setup'].filter(Boolean).join(', '),
     async make(b) {
       const biz = (await b.ask(['biz_setup'], '/business', 'Business setup'))?.setup; if (biz?.answer === 'yes') b.paper('Business setup', P.businessPaper(b.c, biz));
       const s = await b.ask(['script'], '/script', 'The breakdown'); if (s?.scenes?.length) b.paper('Script breakdown', P.breakdownPaper(b.c, s.script, s.scenes));
+      const plan = await b.ask(['script', 'schedule'], '/schedule', 'The schedule'); if (plan?.plan.days.some((d) => d.scenes.length)) { b.paper('Shooting schedule', P.schedulePaper(b.c, plan.plan, plan.scenes)); b.paper('Who works when', P.whoPaper(b.c, plan.plan, plan.scenes)); }
       const shots = await b.ask(['shots'], '/shots', 'The shot list'); if (shots?.setups.length) b.paper('Shot list', P.shotsPaper(b.c, shots.setups, (await b.ask(['calls'], '/callsheets', 'Call sheets'))?.sheets ?? []));
       const people = (await b.ask(['cast'], '/people', 'Cast and crew'))?.people ?? []; if (people.length) b.paper('Cast and crew list', P.peoplePaper(b.c, people));
       const dates = await b.ask(['dates_board'], '/dates', 'The dates'); if (dates?.cards.length) b.paper('Dates', P.datesPaper(b.c, dates.cards));

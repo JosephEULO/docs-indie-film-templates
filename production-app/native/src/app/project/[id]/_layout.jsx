@@ -18,6 +18,7 @@ import EditorCard from '../../../components/EditorCard';
 import ExpenseCard, { expenseTitle } from '../../../components/ExpenseCard';
 import PayCard from '../../../components/PayCard';
 import SceneCard from '../../../components/SceneCard';
+import ShootCard, { shootTitle } from '../../../components/ShootCard';
 import ShotCard, { shotTitle } from '../../../components/ShotCard';
 import VisionCard, { visionTitle } from '../../../components/VisionCard';
 import { ProjectFacts } from '../../../components/Inspector';
@@ -38,13 +39,16 @@ const PANELS = {
   expenses: { Card: ExpenseCard, title: expenseTitle },
   pay: { Card: PayCard, title: (o) => (o.kind === 'rate' ? 'Rate' : 'Timecard') },
   script: { Card: SceneCard, title: (o) => `Scene ${o.number}` },
+  schedule: { Card: ShootCard, title: shootTitle },
   shots: { Card: ShotCard, title: shotTitle },
   vision: { Card: VisionCard, title: visionTitle },
 };
 // Here the screen and its panel read the same answer. Pay is three answers in one, and a part someone may not see comes back empty.
 const may = (path) => get(path).catch((e) => { if (e.status === 403) return null; throw e; });
 const SHARED = {
-  ...Object.fromEntries(['script', 'shots', 'cot', 'expenses', 'budget', 'dates', 'binder'].map((k) => [k, (p) => get(`${p}/${k}`)])),
+  ...Object.fromEntries(['shots', 'cot', 'expenses', 'budget', 'dates', 'binder'].map((k) => [k, (p) => get(`${p}/${k}`)])),
+  // What the AI found and nobody has answered comes with the script, when that part is on.
+  script: async (p, on) => { const [script, found] = await Promise.all([get(`${p}/script`), on('ai_breakdown') ? get(`${p}/breakdown`).catch(() => null) : null]); return { ...script, found }; },
   pay: async (p) => { const [time, rates, rules] = await Promise.all(['timecards', 'rates', 'pay-rules'].map((k) => may(`${p}/${k}`))); return { time, rates, rules: rules?.rules ?? null }; },
 };
 
@@ -53,7 +57,8 @@ export default function ProjectFrame() {
   // What's open in the panel (someone's card, a scene, a shot), words typed there and not saved yet, and a count that reloads the list.
   const [open1, show] = useState(null); const kept = useRef({}); const [tick, setTick] = useState(0); useEffect(() => { show((o) => (o?.at === at ? o : null)); }, [at]);
   const p = useLoad(() => get(`/api/projects/${id}`), [id]);
-  const w = useLoad(async () => (SHARED[at] ? { at, ...(await SHARED[at](`/api/projects/${id}`)) } : null), [id, at, tick]);
+  const on = (m) => Boolean(p.data?.modules.some((y) => y.id === m && y.on)); const ai = on('ai_breakdown');
+  const w = useLoad(async () => (SHARED[at] ? { at, ...(await SHARED[at](`/api/projects/${id}`, on)) } : null), [id, at, tick, ai]);
   if (!p.data) return <Workspace title="Project" back={{ to: '/', label: 'Back to your studio' }}>{p.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={p.error} /><Btn onPress={p.reload}>Try again</Btn></View> : <Loading />}</Workspace>;
 
   const { project, studio, role, asAdmin, modules } = p.data; const isProducer = asAdmin || ['owner', 'producer'].includes(role); const canEdit = isProducer || role === 'editor';

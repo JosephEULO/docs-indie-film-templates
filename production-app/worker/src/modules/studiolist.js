@@ -47,7 +47,7 @@ const cardOf = (r) => {
  * Everything a studio has: teammates, the people it added, places, and gear under whoever it belongs to. Someone who accepted
  * an invite to one of the studio's projects keeps their own profile too, so their roles, contact and gear show here live.
  */
-async function readList(env, studioId) {
+export async function readList(env, studioId) {
   const q = (sql) => env.DB.prepare(sql).bind(studioId);
   const JOINED = `select x.user_id from people x join projects p on p.id = x.project_id where p.studio_id = ?1 and p.archived_at is null and x.user_id is not null
     and not exists (select 1 from people y where y.user_id = x.user_id and y.is_minor = 1)`;
