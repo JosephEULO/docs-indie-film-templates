@@ -1,6 +1,6 @@
 // The parts of Super Admin. Each reads the same answer from the server, and everything changed here goes in the activity log.
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { del, get, post, put } from '../lib/api';
 import { many, when } from '../lib/calls';
 import { useAction, useLayout, useLoad } from '../lib/hooks';
@@ -44,9 +44,10 @@ export function Access() {
 }
 
 export function AllStudios({ d, open, log }) {
+  const wide = useWindowDimensions().width >= 600; const has = (x, gap) => `${many(x.projects, 'project')}${gap}${many(x.team, 'person', 'people')} on the team`;
   return (
     <View><T style={{ marginBottom: 10 }}>Opening someone else's studio from here is as Super Admin, and what you change in it is logged.</T>
-      {d.studios.map((x) => <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Pressable accessibilityRole="link" onPress={() => open(`/studio/${x.id}`)} style={({ hovered }) => [s.row, { flex: 1 }, hovered && { backgroundColor: c.head }]}><View style={{ flex: 1 }}><T kind="strong">{x.name}</T><T kind="small">Owner: {x.owner_name}</T></View><T kind="small" style={{ textAlign: 'right' }}>{many(x.projects, 'project')}{'\n'}{many(x.team, 'person', 'people')} on the team</T></Pressable>{log && <Btn small quiet style={{ alignSelf: 'center' }} accessibilityLabel={`What's been done in ${x.name}`} onPress={() => open(`/admin/activity?studio=${x.id}`)}>Activity</Btn>}</View>)}
+      {d.studios.map((x) => <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Pressable accessibilityRole="link" onPress={() => open(`/studio/${x.id}`)} style={({ hovered }) => [s.row, { flex: 1 }, hovered && { backgroundColor: c.head }]}><View style={{ flex: 1 }}><T kind="strong">{x.name}</T><T kind="small">Owner: {x.owner_name}</T>{!wide && <T kind="small">{has(x, ', ')}</T>}</View>{wide && <T kind="small" style={{ textAlign: 'right' }}>{has(x, '\n')}</T>}</Pressable>{log && <Btn small quiet style={{ alignSelf: 'center' }} accessibilityLabel={`What's been done in ${x.name}`} onPress={() => open(`/admin/activity?studio=${x.id}`)}>Activity</Btn>}</View>)}
       {!d.studios.length && <T style={{ marginTop: 10 }}>No studios yet.</T>}
     </View>
   );

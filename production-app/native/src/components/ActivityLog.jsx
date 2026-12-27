@@ -29,8 +29,8 @@ export default function ActivityLog({ d, q }) {
       <T>Every studio and every account. Only Super Admins see this.</T>
       {news.length > 0 && <View style={s.news}><T kind="h2" accessibilityRole="header">New since you last looked</T>{news.map((x) => <Entry key={x.id} x={x} names={names} wide={wide} dated />)}</View>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-        <Pick bare label="Studio" value={q.studio ?? ''} options={[['', 'Every studio'], ...d.studios.map((x) => [x.id, x.name])]} onChange={(v) => set('studio', v)} style={half} />
-        <Pick bare label="Account" value={q.person ?? ''} options={[['', 'Every account'], ...d.users.map((u) => [u.id, `${u.name || u.email}`])]} onChange={(v) => set('person', v)} style={half} />
+        <Pick bare label="Studio" value={q.studio ?? ''} options={[['', 'Every studio'], ...d.studios.map((x) => [x.id, x.name])]} onChange={(v) => set('studio', v)} style={wide ? half : { ...half, width: '100%' }} />
+        <Pick bare label="Account" value={q.person ?? ''} options={[['', 'Everyone'], ...d.users.map((u) => [u.id, `${u.name || u.email}`])]} onChange={(v) => set('person', v)} style={half} />
         <Pick bare label="What was done" value={q.kind ?? ''} options={[['', 'Everything'], ...KINDS]} onChange={(v) => set('kind', v)} style={half} />
         {want ? <Btn small quiet style={{ alignSelf: 'center' }} onPress={() => router.setParams({ studio: undefined, person: undefined, kind: undefined })}>Show it all</Btn> : null}
       </View>
