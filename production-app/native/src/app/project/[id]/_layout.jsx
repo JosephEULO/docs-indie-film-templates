@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { Slot, useGlobalSearchParams, useLocalSearchParams, useRouter } from 'expo-router';
 import { OFF_PAGE, PAGES, placeFor, roomsOf } from '../../../../../web/src/lib/pages.js';
 import { get } from '../../../lib/api';
-import { useLayout, useLoad } from '../../../lib/hooks';
+import { useKeyboardUp, useLayout, useLoad } from '../../../lib/hooks';
 import { ProjectCtx } from '../../../lib/project';
 import { labelOf, openScreens } from '../../../lib/screens';
 import { Btn, ErrorNote, Loading, T } from '../../../components/ui';
@@ -12,6 +12,7 @@ import BudgetCard, { budgetTitle } from '../../../components/BudgetCard';
 import CastCard from '../../../components/CastCard';
 import CotCard, { cotTitle } from '../../../components/CotCard';
 import DayPanel from '../../../components/DayPanel';
+import EditorCard from '../../../components/EditorCard';
 import ExpenseCard, { expenseTitle } from '../../../components/ExpenseCard';
 import PayCard from '../../../components/PayCard';
 import SceneCard from '../../../components/SceneCard';
@@ -28,6 +29,7 @@ const PANELS = {
   cast: { Card: CastCard, title: (o) => (o.id ? 'Card' : 'Add a person') },
   calls: { Card: DayPanel, title: (o) => o.name },
   cot: { Card: CotCard, title: cotTitle },
+  editor: { Card: EditorCard, title: () => 'Script tools' },
   expenses: { Card: ExpenseCard, title: expenseTitle },
   pay: { Card: PayCard, title: (o) => (o.kind === 'rate' ? 'Rate' : 'Timecard') },
   script: { Card: SceneCard, title: (o) => `Scene ${o.number}` },
@@ -41,7 +43,7 @@ const SHARED = {
 };
 
 export default function ProjectFrame() {
-  const { id } = useLocalSearchParams(); const { at = '' } = useGlobalSearchParams(); const { layout } = useLayout(); const router = useRouter(); const last = useRef('');
+  const { id } = useLocalSearchParams(); const { at = '' } = useGlobalSearchParams(); const { layout } = useLayout(); const router = useRouter(); const last = useRef(''); const typing = useKeyboardUp();
   // What's open in the panel (someone's card, a scene, a shot), words typed there and not saved yet, and a count that reloads the list.
   const [open1, show] = useState(null); const kept = useRef({}); const [tick, setTick] = useState(0); useEffect(() => { show((o) => (o?.at === at ? o : null)); }, [at]);
   const p = useLoad(() => get(`/api/projects/${id}`), [id]);
@@ -75,7 +77,7 @@ export default function ProjectFrame() {
         right={card ? { label: panel.title(card), icon: 'card', wide: true, now: card, onClose: () => { if (!desk) show(null); }, body: <panel.Card key={[card.id, card.setup].join()} x={x} open={card} /> } : facts}
         schedule={<Schedule project={project} narrow={layout !== 'desk'} />}
         bar={paged ? (x) => <PageBar to={to} current={place.page} extra={[{ to: `/studio/${studio.id}`, icon: 'home', label: studio.name }, { to: to('modules'), icon: 'switches', label: 'Modules', on: at === 'modules' }]} {...x} /> : null}>
-        {!beside && (
+        {!beside && !typing && (
           <Strip>
             {paged && page && <ListRow to={to(page.id)} on={onPage}>{page.label}</ListRow>}
             {[...rooms, ...off].map((r) => <ListRow key={r} to={to(r)} on={r === at}>{labelOf(r)}</ListRow>)}

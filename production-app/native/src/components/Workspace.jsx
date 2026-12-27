@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { docks, startOpen } from '../lib/layout';
-import { useLayout } from '../lib/hooks';
+import { useKeyboardUp, useLayout } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import { c, f, gap } from '../theme';
 import { Icon } from './icons';
@@ -13,7 +13,7 @@ import { Avatar, Btn, OnTheWeb, T } from './ui';
 /** A `right` panel opens by itself when something new is put in it (`now`), and hears when it's closed (`onClose`). */
 /** `beside` names the panel this screen keeps next to the work when there's room for one. A panel with `fill` does its own scrolling. */
 export default function Workspace({ title, under, back, left, right, beside = 'left', schedule, bar, children }) {
-  const { me } = useSession(); const { layout, height, insets } = useLayout(); const router = useRouter();
+  const { me } = useSession(); const { layout, height, insets } = useLayout(); const router = useRouter(); const typing = useKeyboardUp();
   // What the person opened or closed by hand is remembered for each layout, so unfolding a phone doesn't undo it.
   const [mine, setMine] = useState({});
   const open = { ...startOpen(layout, height, beside), ...mine[layout] };
@@ -68,7 +68,7 @@ export default function Workspace({ title, under, back, left, right, beside = 'l
       </View>
       <View style={{ height: gap }} />
       <View style={{ flex: 1, flexDirection: 'row', gap: short ? gap : 0 }}>{short && bar ? bar({ layout, insets }) : null}{main}</View>
-      {!short && bar && <><View style={{ height: gap }} />{bar({ layout, insets })}</>}
+      {!short && bar && !(typing && small) && <><View style={{ height: gap }} />{bar({ layout, insets })}</>}
       {over && (
         <View style={[StyleSheet.absoluteFill, { top: insets.top + 46, bottom: 0, flexDirection: over === 'left' ? 'row' : 'row-reverse' }]}>
           <Panel title={sheet.label} fill={sheet.fill} onClose={() => flip(over)} style={[s.sheet, sheet.wide && { maxWidth: 420 }, over === 'left' ? { paddingLeft: insets.left } : { paddingRight: insets.right }, { paddingBottom: insets.bottom }]}>{sheet.body}</Panel>

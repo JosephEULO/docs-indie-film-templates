@@ -20,6 +20,8 @@ const SHAPES = {
   back: [<Path key="a" d="M14.5 5.5 8 12l6.5 6.5" />],
   close: [<Path key="a" d="m6 6 12 12M18 6 6 18" />],
   done: [<Path key="a" d="m5 12.5 4.5 4.5L19 7" />],
+  undo: [<Path key="a" d="M8 5 4 9l4 4" />, <Path key="b" d="M4.5 9H14a5.5 5.5 0 0 1 0 11H9" />],
+  redo: [<Path key="a" d="m16 5 4 4-4 4" />, <Path key="b" d="M19.5 9H10a5.5 5.5 0 0 0 0 11h5" />],
   home: [<Path key="a" d="M4 11.5 12 4.5l8 7M6.5 10v9.5h11V10" />],
   switches: [<Rect key="a" x="3.5" y="5" width="17" height="6" rx="3" />, <Rect key="b" x="3.5" y="13.5" width="17" height="6" rx="3" />, <Circle key="c" cx="17.3" cy="8" r="1.2" />, <Circle key="d" cx="6.7" cy="16.5" r="1.2" />],
 };

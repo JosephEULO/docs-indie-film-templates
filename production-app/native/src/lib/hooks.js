@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useWindowDimensions } from 'react-native';
+import { Keyboard, Platform, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { pickLayout } from './layout';
 
@@ -28,3 +28,9 @@ export function useLayout() {
 }
 /** What a draft (lib/draft.js) holds right now. */
 export const useDraft = (d) => useSyncExternalStore(d.on, d.get, d.get);
+/** A phone's own keyboard is up, so anything that isn't being typed in can step aside. */
+export function useKeyboardUp() {
+  const [up, setUp] = useState(false);
+  useEffect(() => { if (Platform.OS === 'web') return undefined; const a = Keyboard.addListener('keyboardDidShow', () => setUp(true)); const b = Keyboard.addListener('keyboardDidHide', () => setUp(false)); return () => { a.remove(); b.remove(); }; }, []);
+  return up;
+}

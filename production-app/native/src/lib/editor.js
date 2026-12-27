@@ -1,0 +1,180 @@
+// The script while someone writes in it: every line, what Enter and Tab do, undo, and the saving. It lives outside the screens, so the
+// page, the tools beside it and a phone being folded all read the same words. Which line follows which, scene numbers, page counts,
+// combining two people's changes and every file format come from the web version's own screenplay.js.
+import * as SP from '../../../web/src/lib/screenplay.js';
+
+const CHAR = 9.6;            // one letter of Courier at 16, the size a script is read at
+export const FULL = 576;     // sixty letters: the width of a printed action line
+export const SIZE = { font: 16, line: 21 };
+const plain = (d) => ({ titlePage: { ...SP.emptyTitlePage(), ...(d?.titlePage || {}) }, elements: (d?.elements || []).map((e) => ({ ...e })) });
+export const HINT = { scene: 'INT. LOCATION - DAY', action: 'Action', character: 'CHARACTER', parenthetical: '(beat)', dialogue: 'Dialogue', transition: 'CUT TO:', shot: 'CLOSE ON', general: 'Text' };
+export const SHORT = { scene: 'Scene', action: 'Action', character: 'Character', parenthetical: '(Aside)', dialogue: 'Dialogue', transition: 'Transition', shot: 'Shot', general: 'General' };
+export const KIND = { created: 'Started', manual: 'Saved version', auto: 'Automatic', restore: 'Before a restore', revision: 'Before a revision set', lock: 'Before a scene number change' };
+export const caps = (type) => ['scene', 'character', 'transition', 'shot'].includes(type);
+
+/** Where a kind of line sits in a column `w` wide: as printed when there's room, closer to the edges on a phone. */
+export function boxFor(type, w) {
+  const L = SP.LAYOUT[type]; if (L.right) return { left: w * 0.3, right: 0 };
+  if (w >= 440) { const k = w / FULL; const left = L.indent * 96 * k; return { left, right: Math.max(0, w - left - L.width * CHAR * k) }; }
+  const [l, r] = { character: [0.28, 0], parenthetical: [0.18, 0.14], dialogue: [0.1, 0.08] }[type] ?? [0, 0]; return { left: w * l, right: w * r };
+}
+/** Where each row of a wrapped line starts, for moving up and down between lines with the arrow keys. */
+export function rowStarts(text, cols) {
+  const out = [0]; let col = 0; let at = 0;
+  for (const t of text.match(/\s+|[^\s-]*-+|[^\s-]+/g) ?? []) {
+    let n = t.length;
+    if (/\S/.test(t)) { if (col && col + n > cols) { out.push(at); col = 0; } while (n > cols) { out.push(out.at(-1) + cols); n -= cols; } }
+    col += n; at += t.length;
+  }
+  return out;
+}
+export const rowOf = (text, at, width) => { const s = rowStarts(text, Math.floor(width / CHAR + 0.01)); let row = 0; s.forEach((x, i) => { if (x <= at) row = i; }); return { first: row === 0, last: row === s.length - 1 }; };
+/** What was put in when `was` became `is`. */
+export function putIn(was, is) {
+  let a = 0; while (a < was.length && a < is.length && was[a] === is[a]) a += 1;
+  let b = 0; while (b < was.length - a && b < is.length - a && was[was.length - 1 - b] === is[is.length - 1 - b]) b += 1;
+  return { from: a, to: was.length - b, text: is.slice(a, is.length - b) };
+}
+
+export const STATUS = { saved: 'Saved', dirty: 'Saving', saving: 'Saving', offline: 'Can\'t reach the server. Trying again', error: 'Not saved', conflict: 'Needs your choice' };
+
+export function makeEditor({ id, first, canEdit, name, api, set = setTimeout, clear = clearTimeout, now = Date.now }) {
+  const at = `/api/editor/${id}`; const { content: c0, ...m0 } = first.doc; const d0 = plain(c0);
+  let s = { meta: m0, els: d0.elements, tp: d0.titlePage, status: 'saved', error: null, conflict: null, newer: null, comments: first.comments ?? [], presence: first.presence ?? [], scriptOn: Boolean(first.scriptOn), focusId: null, want: null, names: null, looking: null, said: '', info: SP.outline(d0.elements, m0.scenesLocked) };
+  const ears = new Set(); const put = (p) => { s = { ...s, ...p }; ears.forEach((f) => f()); };
+  let base = plain(c0); let version = m0.version; let edits = 0; let dirty = false; let saving = false; let again = false; let firstDirty = 0; let typed = 0; let n = 0;
+  let undo = []; let redo = []; let sel = { start: 0, end: 0 }; const T = {};   // the timers: save, page counts, an undo step, a word to the person, the check on who else is here
+  const wait = (k, ms, fn) => { clear(T[k]); T[k] = set(() => { T[k] = null; fn(); }, ms); };
+  const find = (x) => s.els.findIndex((e) => e.id === x); const rev = () => (s.meta.revision?.active ? s.meta.revision.current : null);
+  const touch = (e) => (rev() ? { ...e, revision: rev() } : e); const swap = (i, ...e) => { const l = s.els.slice(); l.splice(i, 1, ...e); return l; };
+  const count = () => wait('count', 350, () => put({ info: SP.outline(s.els, s.meta.scenesLocked) }));
+  const say = (said) => { put({ said }); if (said) wait('said', 6000, () => put({ said: '' })); };
+  const focusOn = (x, spot, center) => { n += 1; return { want: { id: x, at: spot, center, n } }; };
+
+  // --- saving: a moment after the typing stops, and at least every few seconds while it goes on
+  const mark = () => { if (!canEdit) return; edits += 1; typed = now(); if (!dirty) { dirty = true; firstDirty = now(); } if (!['conflict', 'error'].includes(s.status)) put({ status: 'dirty' }); wait('save', now() - firstDirty > 8000 ? 300 : 1500, save); };
+  const marks = (list) => { const m = new Map(list.map(([x, num, r]) => [x, [num, r]])); let any = false;
+    const els = s.els.map((e) => { if (!m.has(e.id)) return e; const [num, r] = m.get(e.id); if ((e.sceneNumber || '') === num && (!r || e.revision === r)) return e; any = true; const c = { ...e }; if (num) c.sceneNumber = num; else delete c.sceneNumber; if (r) c.revision = r; return c; });
+    if (any) put({ els }); };
+  function adopt(doc) { const { content, ...meta } = doc; const d = plain(content); base = plain(content); version = doc.version; undo = []; redo = []; put({ meta, els: d.elements, tp: d.titlePage, newer: null, names: null, info: SP.outline(d.elements, meta.scenesLocked) }); }
+  async function save({ manual = false, resolved } = {}) {
+    if (!canEdit || s.conflict) return false; if (saving) { again = true; return false; } if (!dirty && !manual) return true;
+    clear(T.save); saving = true; put({ status: 'saving', error: null }); const content = { titlePage: s.tp, elements: s.els }; const mine = edits; dirty = false;
+    try {
+      const r = await api.put(at, { baseVersion: version, content, autosave: !manual, resolved }); version = r.version;
+      put({ meta: { ...s.meta, version, updatedAt: r.updatedAt, updatedByName: name || s.meta.updatedByName }, newer: null });
+      if (r.content) { base = plain(r.content); if (edits === mine) { put({ els: plain(r.content).elements }); count(); } else marks(base.elements.filter((e) => e.sceneNumber || e.revision).map((e) => [e.id, e.sceneNumber || '', e.revision || ''])); }
+      else {
+        const m = new Map((r.marks || []).map(([x, num, v]) => [x, [num, v]]));
+        base = { titlePage: content.titlePage, elements: content.elements.map((e) => { const [num, v] = m.get(e.id) || ['', '']; const c = { ...e }; delete c.sceneNumber; delete c.revision; if (num) c.sceneNumber = num; if (v) c.revision = v; return c; }) };
+        marks(r.marks || []);
+      }
+      put({ status: dirty ? 'dirty' : 'saved' }); return true;
+    } catch (e) {
+      dirty = true;
+      if (e.status === 409 && e.data?.latest) put({ conflict: e.data.latest, status: 'conflict' });
+      else if (e.status && e.status < 500 && e.status !== 429) put({ status: 'error', error: e });
+      else { put({ status: 'offline' }); wait('save', 10000, save); }
+      return false;
+    } finally { saving = false; if (again) { again = false; if (dirty && !s.conflict) wait('save', 400, save); } }
+  }
+  const idle = () => new Promise((ok) => { const look = () => (saving ? set(look, 60) : ok()); look(); });
+  /** Saves now and waits. True when everything is in and nothing needs a choice. */
+  async function flush() { clear(T.save); await idle(); if (dirty) await save({ manual: true }); return !dirty && !s.conflict; }
+  async function latest(word) { const d = await api.get(at); if (dirty || saving) return false; adopt(d.doc); put({ comments: d.comments, presence: d.presence || [] }); if (word) say(word); return true; }
+
+  // --- changes to the lines, and undo
+  const snap = () => ({ els: s.els, tp: s.tp, focus: s.focusId ? { id: s.focusId, at: sel.start } : null });
+  const step = () => { undo.push(snap()); if (undo.length > 200) undo.shift(); redo = []; clear(T.typing); T.typing = null; };
+  const typing = () => { if (!T.typing) { undo.push(snap()); if (undo.length > 200) undo.shift(); redo = []; } wait('typing', 900, () => {}); };
+  const commit = (list, focus) => { put({ els: s.meta.scenesLocked ? SP.keepOmitted(base.elements, list) : list, ...(focus ? focusOn(...focus) : {}), names: null }); mark(); count(); };
+  const back = (from, to) => { const x = from.pop(); if (!x) return; to.push(snap()); clear(T.typing); T.typing = null; put({ tp: x.tp }); commit(x.els, x.focus && x.els.some((e) => e.id === x.focus.id) ? [x.focus.id, x.focus.at] : null); };
+
+  function setType(x, type, { caret, quiet } = {}) {
+    const i = find(x); const el = s.els[i]; if (!el || el.type === type || el.omitted || !canEdit) return; if (!quiet) step();
+    let spot = caret ?? (x === s.focusId ? sel.start : el.text.length); let { text } = el;
+    if (type === 'parenthetical' && !text.trim()) { text = '()'; spot = 1; } if (el.type === 'parenthetical' && text.trim() === '()') { text = ''; spot = 0; }
+    const c = touch({ ...el, type, text }); if (type !== 'scene') { delete c.sceneNumber; delete c.omitted; } commit(swap(i, c), [x, spot]);
+  }
+  function enter(x, { start = sel.start, shift } = {}) {
+    const i = find(x); const el = s.els[i]; if (!el || el.omitted) return; const { text } = el;
+    if (!text.trim() && !shift) { setType(x, SP.enterOnEmpty(el.type)); return; } step(); const type = SP.typeOnEnter(el.type, text);
+    if (start === 0 && text) { commit(swap(i, touch(SP.makeElement(type)), el), [x, 0]); return; }
+    const l = text.slice(0, start).replace(/\s+$/, ''); const r = text.slice(start).replace(/^\s+/, ''); const nt = shift ? type : SP.nextType(type);
+    let cur = { ...el, type, text: l }; if (l !== text || type !== el.type) cur = touch(cur); if (type !== 'scene') delete cur.sceneNumber;
+    const fresh = touch(SP.makeElement(nt, nt === 'parenthetical' && !r ? '()' : r)); commit(swap(i, cur, fresh), [fresh.id, fresh.text === '()' ? 1 : 0]);
+  }
+  /** Backspace at the start of a line joins it to the one before. */
+  function joinUp(x) { const i = find(x); const el = s.els[i]; const p = s.els[i - 1]; if (!el || !p) return; if (p.omitted) { put(focusOn(p.id, 0)); return; } step(); const l = s.els.slice(); l.splice(i - 1, 2, el.text ? touch({ ...p, text: p.text + el.text }) : p); commit(l, [p.id, p.text.length]); }
+  /** Delete at the end of a line brings the next one up. */
+  function joinDown(x) { const i = find(x); const el = s.els[i]; const q = s.els[i + 1]; if (!el || !q || q.omitted) return; step(); const l = s.els.slice(); l.splice(i, 2, touch({ ...el, text: el.text + q.text })); commit(l, [x, el.text.length]); }
+  function cut(x) { const i = find(x); const el = s.els[i]; if (!el || el.omitted || !canEdit) return; step(); if (s.els.length === 1) { commit([touch({ ...el, text: '' })], [x, 0]); return; } const l = s.els.slice(); l.splice(i, 1); const to = l[Math.max(0, i - 1)]; commit(l, [to.id, 'end']); }
+  function paste(i, { from, to, text }) {
+    step(); const el = s.els[i]; const lines = SP.fromFountain(text, { titlePage: false }).elements.map(touch); const a = el.text.slice(0, from); const z = el.text.slice(to);
+    const list = [...(a.trim() ? [touch({ ...el, text: a })] : []), ...lines, ...(z.trim() ? [touch(SP.makeElement(el.type, z))] : [])];
+    commit(swap(i, ...(list.length ? list : [el])), lines.length ? [lines.at(-1).id, 'end'] : null); say(`Pasted ${lines.length} line${lines.length === 1 ? '' : 's'}.`);
+  }
+  /** Everything typed, pasted or dictated into a line comes through here. */
+  function type(x, text) {
+    const i = find(x); const el = s.els[i]; if (!el || el.omitted || !canEdit) return; let is = text;
+    if (/[\r\n]/.test(text)) { const p = putIn(el.text, text.replace(/\r\n?/g, '\n')); if (p.text === '\n') { enter(x, { start: p.from }); return; } if (/\n/.test(p.text.trim())) { paste(i, p); return; } is = text.replace(/\s*[\r\n]+\s*/g, ' '); }
+    typing(); is = is.slice(0, SP.MAX_TEXT); put({ els: swap(i, touch({ ...el, text: is })) }); const t = SP.autoType(el.type, is);
+    if (t !== el.type) setType(x, t, { caret: is.length, quiet: true }); else { mark(); count(); }
+    offer(x);
+  }
+  /** Names already in the script, while one is being typed. */
+  function offer(x) {
+    const el = s.els[find(x)]; const p = el?.type === 'character' ? el.text.trim().toUpperCase() : ''; const rest = p ? s.els.filter((e) => e.id !== x) : [];
+    const items = p ? SP.characterNames(rest).filter((w) => w.startsWith(p) && w !== p).slice(0, 6) : []; if (items.length || s.names) put({ names: items.length ? { id: x, items, on: 0 } : null });
+  }
+  function pickName(word, thenEnter) { const x = s.names?.id; const i = find(x); if (i < 0) return; typing(); put({ els: swap(i, touch({ ...s.els[i], text: word })), names: null }); mark(); sel = { start: word.length, end: word.length }; if (thenEnter) enter(x); else put(focusOn(x, 'end')); }
+
+  // --- who else is in the script, and a newer copy when they save
+  async function beat() {
+    try {
+      const r = await api.post(`${at}/presence`, { editing: canEdit && now() - typed < 60e3 }); if (!T.on) return;
+      const lock = r.scenesLocked !== s.meta.scenesLocked; put({ presence: r.others || [], meta: { ...s.meta, scenesLocked: r.scenesLocked, revision: r.revision } }); if (lock) count();
+      if (r.version > version && !s.conflict) { if (!dirty && !saving) await latest(`${r.updatedByName || 'A teammate'} saved changes. This is the latest.`); else put({ newer: { name: r.updatedByName } }); }
+    } catch { /* no connection: try again on the next beat */ }
+    if (T.on) wait('beat', 20000, beat);
+  }
+  /** Bring the two sets of changes together: 'merge', 'mine' or 'theirs'. */
+  async function resolve(how) {
+    const x = s.conflict; if (!x) return; if (how === 'theirs') { dirty = false; put({ conflict: null, status: 'saved' }); adopt(x); return; }
+    const mine = { titlePage: s.tp, elements: s.els }; const { doc, conflicts } = how === 'merge' ? SP.mergeDocs(base, mine, x.content) : { doc: mine, conflicts: 0 };
+    const { content, ...meta } = x; version = x.version; base = plain(content); const d = plain(doc); put({ conflict: null, meta, tp: d.titlePage }); commit(d.elements);
+    if (await save({ manual: true, resolved: how === 'merge' ? 'merged' : 'kept_mine' })) say(how === 'mine' ? 'Saved your version.' : conflicts ? `Combined. ${conflicts} line${conflicts > 1 ? 's' : ''} you both changed kept your wording.` : 'Combined both sets of changes.');
+  }
+  const comments = async (fn) => { await fn(); put({ comments: (await api.get(`${at}/comments`)).comments }); };
+  const settled = async () => { if (!(await flush())) throw new Error('Choose how to combine the changes first, then try again.'); };
+
+  return {
+    id, get: () => s, on: (f) => { ears.add(f); return () => ears.delete(f); }, canEdit, type, enter, setType, joinUp, joinDown, cut, pickName, save, flush, latest, resolve, say,
+    undo: () => back(undo, redo), redo: () => back(redo, undo), can: () => ({ undo: undo.length > 0, redo: redo.length > 0 }), unsaved: () => dirty || saving || Boolean(s.conflict),
+    start() { if (T.on) return; T.on = true; beat(); },
+    /** Leaving: whatever is waiting is saved, and the others stop seeing this person here. */
+    leave() { T.on = false; clear(T.beat); clear(T.save); if (dirty && !s.conflict) save({ manual: true }); api.post(`${at}/presence`, { leaving: true }).catch(() => {}); },
+    caret(x, start, end) { if (x === s.focusId) sel = { start, end }; }, where: () => sel,
+    focus(x) { if (s.focusId !== x) { sel = { start: 0, end: 0 }; put({ focusId: x, ...(s.names && s.names.id !== x ? { names: null } : {}) }); } },
+    goTo: (x) => put({ looking: null, ...focusOn(x, 0, true) }), spot: (x, spot) => put(focusOn(x, spot)), next: (x, by) => { const e = s.els[find(x) + by]; if (e) put(focusOn(e.id, by < 0 ? 'end' : 0)); return Boolean(e); },
+    turnNames: (by) => put({ names: { ...s.names, on: (s.names.on + by + s.names.items.length) % s.names.items.length } }), dropNames: () => put({ names: null }),
+    omit(x) { const i = find(x); if (i < 0) return; step(); let j = i + 1; while (j < s.els.length && s.els[j].type !== 'scene') j += 1; const l = s.els.slice(); l.splice(i, j - i, touch({ ...l[i], text: 'OMITTED', omitted: true })); commit(l); },
+    title(k, v) { if (!canEdit) return; typing(); put({ tp: { ...s.tp, [k]: v } }); mark(); },
+    async rename(title) { const r = await api.patch(at, { title }); put({ meta: { ...s.meta, title: r.title } }); },
+    /** The script with its scene numbers worked out, for a file or the breakdown. */
+    doc: () => ({ titlePage: s.tp, elements: SP.numberScenes(s.els.map((e) => ({ ...e })), s.meta.scenesLocked) }),
+    async comment(body, parentId) { const e = s.els[find(s.focusId)]; const r = await api.post(`${at}/comments`, parentId ? { parentId, body } : { elementId: e.id, body, quote: SP.displayText(e).slice(0, 160) }); put({ comments: [...s.comments, r.comment] }); },
+    settle: (c) => comments(() => api.patch(`/api/editor/comments/${c.id}`, { resolved: !c.resolved_at })), uncomment: (c) => comments(() => api.del(`/api/editor/comments/${c.id}`)),
+    async keep(label) { await settled(); await api.post(`${at}/versions`, { label }); },
+    async look(row) { const r = await api.get(`/api/editor/versions/${row.id}`); const d = plain(r.version.content); put({ looking: { row, els: d.elements, info: SP.outline(d.elements, s.meta.scenesLocked) } }); }, stopLooking: () => put({ looking: null }),
+    async restore(row) { await settled(); await api.post(`/api/editor/versions/${row.id}/restore`, {}); put({ looking: null }); await latest('Restored. The script as it was just before is in History too.'); },
+    async lock(locked) { await settled(); await api.put(`${at}/lock`, { locked }); await latest(locked ? 'Scene numbers are locked.' : 'Scene numbers are unlocked and counted again from 1.'); },
+    async revise(color, clearMarks) { await settled(); const r = await api.post(`${at}/revisions`, { name: color, clearMarks }); if (clearMarks) await latest(); else put({ meta: { ...s.meta, revision: r.revision } }); say(`${r.name} revisions started. Lines you change get a mark.`); return r.revision; },
+    async stopRevising() { await api.del(`${at}/revisions`); put({ meta: { ...s.meta, revision: { ...s.meta.revision, active: false, current: null } } }); say('New changes are no longer marked.'); },
+  };
+}
+
+/** What each open line of comments hangs on: line id to how many. */
+export const openOn = (comments) => { const m = new Map(); for (const c of comments) if (!c.parent_id && !c.resolved_at) m.set(c.element_id, (m.get(c.element_id) || 0) + 1); return m; };
+export const sceneAt = (els, x) => { for (let k = els.findIndex((e) => e.id === x); k >= 0; k--) if (els[k].type === 'scene') return els[k].id; return null; };
+export const hereLine = (list) => { if (!list.length) return ''; const w = list.filter((p) => p.editing); const who = (w.length ? w : list).map((p) => p.name.split(' ')[0]); return `${who.join(' and ')} ${who.length > 1 ? 'are' : 'is'} ${w.length ? 'writing' : 'reading'}`; };

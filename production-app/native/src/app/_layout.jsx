@@ -6,6 +6,7 @@ import { ArchivoNarrow_700Bold } from '@expo-google-fonts/archivo-narrow/700Bold
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
 import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
 import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
+import { CourierPrime_400Regular } from '@expo-google-fonts/courier-prime/400Regular';
 import { SessionProvider, useSession } from '../lib/session';
 import { Btn, ErrorNote, Loading, T } from '../components/ui';
 import { c } from '../theme';
@@ -14,7 +15,7 @@ import { c } from '../theme';
 if (Platform.OS === 'web') { const r = document.documentElement.style; r.colorScheme = 'dark'; r.scrollbarColor = `${c.line} transparent`; r.scrollbarWidth = 'thin'; r.backgroundColor = c.desk; document.body.style.backgroundColor = c.desk; }
 
 export default function Root() {
-  const [ready, failed] = useFonts({ ArchivoNarrow_700Bold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold });
+  const [ready, failed] = useFonts({ ArchivoNarrow_700Bold, Inter_400Regular, Inter_500Medium, Inter_600SemiBold, CourierPrime_400Regular });
   return <SessionProvider><StatusBar style="light" /><View style={{ flex: 1, backgroundColor: c.desk }}>{ready || failed ? <Screens /> : null}</View></SessionProvider>;
 }
 

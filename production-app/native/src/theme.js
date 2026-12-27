@@ -6,5 +6,6 @@ export const c = {
   // Clip colours on the schedule: one per page, dull enough to sit behind words.
   prep: '#4d7480', shoot: '#a8622f', post: '#6b6197', delivery: '#4c7a58',
 };
-export const f = { display: 'ArchivoNarrow_700Bold', body: 'Inter_400Regular', mid: 'Inter_500Medium', bold: 'Inter_600SemiBold' };
+export const f = { display: 'ArchivoNarrow_700Bold', body: 'Inter_400Regular', mid: 'Inter_500Medium', bold: 'Inter_600SemiBold', script: 'CourierPrime_400Regular' };
+export const paper = { sheet: '#fbf8ef', ink: '#17140c', soft: '#6d6552', faint: '#b1a78f', line: '#cfc7b2' };   // the screenplay page
 export const gap = 2;   // the seam between panels

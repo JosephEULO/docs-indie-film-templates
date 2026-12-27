@@ -11,6 +11,7 @@ import Business, { ScriptDone } from '../../../components/Business';
 import Calls from '../../../components/Calls';
 import Cast from '../../../components/Cast';
 import Cot from '../../../components/Cot';
+import Editor from '../../../components/Editor';
 import Expenses from '../../../components/Expenses';
 import Pay from '../../../components/Pay';
 import ProjectIdea from '../../../components/ProjectIdea';
@@ -23,6 +24,7 @@ const HERE = { idea: ProjectIdea, business: Business, cast: Cast, calls: Calls, 
 export default function Center() {
   const { at = '' } = useLocalSearchParams(); const x = useProject(); const { layout } = useLayout();
   const isScreen = SCREENS.some((s) => s.id === at) || at === 'settings'; const Here = HERE[at];
+  if (at === 'editor') return <Editor key={x.project.id} x={x} />;   // it scrolls by itself, a line at a time
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 40, gap: 14 }}>
       {at === 'modules' ? <Modules x={x} /> : Here ? <Here key={x.project.id} x={x} /> : isScreen ? <NotHere id={at} x={x} /> : <Overview x={x} />}

@@ -15,6 +15,8 @@ import * as calls from '../native/src/lib/calls.js';
 import { makeDraft, savedWord } from '../native/src/lib/draft.js';
 import * as cot from '../native/src/lib/cot.js';
 import * as pay from '../native/src/lib/money.js';
+import * as ed from '../native/src/lib/editor.js';
+import { makeScripts } from '../preview/editor.js';
 import { makeMoney } from '../preview/money.js';
 import { makePeople } from '../preview/people.js';
 import { checkPerson, ITEM_STATUSES, ITEM_CATEGORIES } from '../worker/src/cotChecks.js';
@@ -228,4 +230,53 @@ test('in the preview, approving hours and expenses moves the budget, and nobody 
   const e = go('GET', `${at}/expenses`, {}).d.expenses.find((z) => z.status === 'submitted'); go('POST', `/api/expenses/${e.id}/approve`, {}); assert.equal(spent(), before + gross + e.amountCents); go('POST', `/api/expenses/${e.id}/reject`, { reason: 'Wrong total' }); assert.equal(spent(), before + gross);
   const cal = go('GET', `${at}/rates`, {}).d.people.find((p) => p.name === 'Cal Ortiz'); const body = { ...pay.rateDraft(cal.rate), rate: '500' }; assert.equal(go('PUT', `/api/people/${cal.id}/rate`, body).status, 409); assert.equal(go('PUT', `/api/people/${cal.id}/rate`, { ...body, confirmReset: true }).d.acceptanceReset, true); assert.equal(spent(), before + gross);
   assert.equal(go('GET', `/api/me/work/${cal.id}/pay`, {}), null); const mine = go('GET', '/api/me/work/sam-edits/pay', {}).d; assert.equal(mine.rate.accepted, false); go('POST', '/api/me/work/sam-edits/rate/accept', { version: 1 }); assert.equal(go('GET', '/api/me/work/sam-edits/pay', {}).d.rate.accepted, true);
+});
+
+const scriptDesk = async () => {
+  const { rec, project } = JSON.parse(await (await import('node:fs/promises')).readFile(new URL('../preview/sample-data.json', import.meta.url), 'utf8')); const copy = (v) => structuredClone(v); const ok = (d, status = 200) => ({ status, d: copy(d) });
+  const go = makeScripts({ rec, ok, copy }); let down = false; const call = (method) => async (path, b = {}) => { if (down) throw Object.assign(new Error('offline'), { status: 0 }); const r = go(method, path, copy(b)); if (r.status >= 400) throw Object.assign(new Error(r.d.error), { status: r.status, data: r.d }); return r.d; };
+  const api = { get: call('GET'), put: call('PUT'), post: call('POST'), patch: call('PATCH'), del: call('DELETE') }; const id = (await api.get(`/api/projects/${project}/editor`)).docs[0].id;
+  // No timer runs on its own, so a test decides when a save happens. The short waits inside the saving still do.
+  const open = async (name = 'Sam Rivera') => ed.makeEditor({ id, first: await api.get(`/api/editor/${id}`), canEdit: true, name, api, set: (fn, ms) => (ms < 100 ? setTimeout(fn, ms) : { fn }), clear: () => {} });
+  return { api, id, project, open, offline: (v) => { down = v; } };
+};
+const words = (e) => e.get().els.map((x) => `${x.type}: ${x.text}`);
+test('Enter, Tab and typing lay a scene out the way a screenplay is written', async () => {
+  const { open } = await scriptDesk(); const e = await open(); const last = e.get().els.at(-1); e.focus(last.id); e.caret(last.id, last.text.length, last.text.length); const was = e.get().els.length;
+  const put = (t) => e.type(e.get().want.id, t); const go = (shift) => { const w = e.get().want.id; const n = e.get().els.find((x) => x.id === w).text.length; e.focus(w); e.caret(w, n, n); e.enter(w, { shift }); };
+  e.setType(last.id, 'action'); e.caret(last.id, last.text.length, last.text.length); e.enter(last.id); put('int. '); assert.equal(e.get().els.at(-1).type, 'scene'); put('int. ferry - night'); go(); put('Rain.'); go(); e.setType(e.get().want.id, 'character'); put('mar'); go(); put('('); put('(low)'); go(); put('Hold on.'); go(); go();
+  assert.deepEqual(words(e).slice(was), ['scene: int. ferry - night', 'action: Rain.', 'character: mar', 'parenthetical: (low)', 'dialogue: Hold on.', 'action: ']);
+  for (let i = 0; i < 30 && e.can().undo; i++) e.undo(); assert.equal(e.get().els.length, was); while (e.can().redo) e.redo(); assert.equal(words(e).at(-2), 'dialogue: Hold on.');
+});
+test('Enter in the middle of a line splits it, Backspace at the start joins it back, and pasted pages become lines', async () => {
+  const { open } = await scriptDesk(); const e = await open(); const a = e.get().els.find((x) => x.type === 'action'); const i = e.get().els.indexOf(a); e.focus(a.id); e.caret(a.id, 4, 4); e.enter(a.id);
+  assert.equal(e.get().els[i].text, a.text.slice(0, 4).trim()); const b = e.get().els[i + 1]; assert.equal(b.text, a.text.slice(4).trim()); e.joinUp(b.id); assert.equal(e.get().els[i].text.replace(/ /g, ''), a.text.replace(/ /g, ''));
+  const t = e.get().els[i].text; e.type(a.id, `${t}\n\nINT. BARN - DAY\n\nHay.\n\nMAYA\nHello.`); assert.deepEqual(words(e).slice(i + 1, i + 5), ['scene: INT. BARN - DAY', 'action: Hay.', 'character: MAYA', 'dialogue: Hello.']);
+  // A phone keyboard that sends a line break instead of a key press still means Enter.
+  const h = e.get().els[i + 2]; e.type(h.id, 'Hay.\n'); assert.equal(e.get().els[i + 3].type, 'action'); assert.equal(e.get().els[i + 3].text, ''); e.cut(e.get().els[i + 3].id); assert.equal(words(e)[i + 3], 'character: MAYA');
+});
+test('two people saving at once choose what happens, and nothing typed is lost on the way', async () => {
+  const { open, api, id } = await scriptDesk(); const mine = await open(); const theirs = await open('Dev Shah'); const [a, b] = mine.get().els.filter((x) => x.type === 'action');
+  theirs.type(b.id, 'Theirs.'); assert.equal(await theirs.flush(), true); mine.type(a.id, 'Mine.'); assert.equal(await mine.flush(), false); assert.equal(mine.get().status, 'conflict'); assert.equal(mine.get().els.find((x) => x.id === a.id).text, 'Mine.');
+  await mine.resolve('merge'); assert.equal(mine.get().status, 'saved'); const saved = (await api.get(`/api/editor/${id}`)).doc.content.elements; assert.equal(saved.find((x) => x.id === a.id).text, 'Mine.'); assert.equal(saved.find((x) => x.id === b.id).text, 'Theirs.');
+  theirs.type(a.id, 'No.'); await theirs.flush(); await theirs.resolve('theirs'); assert.equal(theirs.get().els.find((x) => x.id === a.id).text, 'Mine.'); assert.equal(theirs.unsaved(), false);
+});
+test('with no connection the words stay put and go in once it is back', async () => {
+  const { open, api, id, offline } = await scriptDesk(); const e = await open(); const a = e.get().els.find((x) => x.type === 'action'); e.type(a.id, 'Written on a ferry.'); offline(true); assert.equal(await e.flush(), false); assert.equal(e.get().status, 'offline'); assert.equal(e.unsaved(), true);
+  offline(false); assert.equal(await e.flush(), true); assert.equal((await api.get(`/api/editor/${id}`)).doc.content.elements.find((x) => x.id === a.id).text, 'Written on a ferry.');
+});
+test('locked scenes keep their numbers, an omitted one keeps its place, and changed lines carry the revision color', async () => {
+  const { open, api } = await scriptDesk(); const e = await open(); const scenes = () => e.get().els.filter((x) => x.type === 'scene'); await e.lock(true); await e.revise('Blue', false); const two = scenes()[1]; const n = two.sceneNumber;
+  const a = e.get().els.find((x) => x.type === 'action'); e.type(a.id, 'New words.'); e.omit(two.id); assert.equal(await e.flush(), true); assert.equal(scenes()[1].omitted, true); assert.equal(scenes()[1].sceneNumber, n); assert.equal(e.get().els.find((x) => x.id === a.id).revision, 'Blue');
+  await e.stopRevising(); await e.lock(false); assert.ok(scenes().every((s) => !s.omitted)); assert.deepEqual(scenes().map((s) => s.sceneNumber), scenes().map((_, i) => String(i + 1)));
+  await e.keep('Table read'); e.type(a.id, 'Worse.'); await e.flush(); const v = (await api.get(`/api/editor/${e.id}/versions`)).versions[0]; assert.equal(v.label, 'Table read'); await e.look(v); assert.equal(e.get().looking.els.find((x) => x.id === a.id).text, 'New words.'); await e.restore(v); assert.equal(e.get().els.find((x) => x.id === a.id).text, 'New words.');
+});
+test('names already in the script are offered while one is typed', async () => {
+  const { open } = await scriptDesk(); const e = await open(); const who = e.get().els.find((x) => x.type === 'character'); const l = e.get().els.at(-1); e.focus(l.id); e.setType(l.id, 'character'); e.type(l.id, who.text.slice(0, 2).toLowerCase()); assert.ok(e.get().names.items.includes(who.text.toUpperCase()));
+  e.pickName(e.get().names.items[0], true); assert.equal(e.get().els.at(-1).type, 'dialogue'); assert.equal(e.get().names, null);
+});
+test('a line wraps and sits where a printed page puts it, and moves in on a phone', () => {
+  assert.deepEqual(ed.boxFor('action', ed.FULL), { left: 0, right: 0 }); const d = ed.boxFor('dialogue', ed.FULL); assert.equal(Math.round(d.left), 96); assert.equal(Math.round(ed.FULL - d.left - d.right), 336); assert.ok(ed.boxFor('dialogue', 300).left < 40);
+  assert.deepEqual(ed.rowStarts('one two three', 8), [0, 8]); assert.deepEqual(ed.rowStarts('abcdefghij', 4), [0, 4, 8]); assert.deepEqual(ed.rowOf('one two three', 2, 8 * 9.6), { first: true, last: false }); assert.deepEqual(ed.rowOf('one two three', 9, 8 * 9.6), { first: false, last: true });
+  assert.deepEqual(ed.putIn('ab cd', 'ab XX cd'), { from: 3, to: 3, text: 'XX ' });
 });
