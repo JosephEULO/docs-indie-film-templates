@@ -30,6 +30,7 @@ export default function Board({ p, sel, pick, onPlan }) {
   if (!b) return p.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={p.error} /><Btn onPress={p.d.reload}>Try again</Btn></View> : <Loading />;
   const { now, lay, canEdit, look } = b; const view = inTimeline ? 'board' : b.view; const pad = phone ? 14 : 16; const { clash } = p.ui; const none = !now.beats.length;
   const fit = storiesFit(now); const crowded = canEdit && fit && now.stories.length > fit && !b.kept; const series = now.type === 'Series' && now.episodes > 0;
+  const tight = layout === 'two-pane' && Boolean(sel);   // a card's panel has half the screen, so the board keeps the rest for its rows
   const n = b.beats.length; const count = `${n} ${n === 1 ? 'beat' : 'beats'}`;
   const say = !n ? (b.ep ? `Episode ${b.ep} has no beats yet` : 'No beats yet') : lay.over ? `${count}, running ${long(lay.over)} over` : lay.more ? `${count}, with room for about ${lay.more} more` : count;
   const first = () => { const r = addBeat(now, { ep: b.ep, row: now.stories[0]?.id ?? '' }); b.act(r.change, 'adding the beat'); pick({ id: r.id, fresh: true }); };
@@ -50,11 +51,11 @@ export default function Board({ p, sel, pick, onPlan }) {
       {clash && <Clash clash={clash} settle={p.settle} />}
       {b.bad.slice(0, 2).map((x) => <Pressable key={x.link} accessibilityRole="button" onPress={() => pick({ id: x.beats[0] })} style={s.note}><View style={s.bang}><Text style={s.bangText}>!</Text></View><T style={{ flexShrink: 1 }}>{x.say}{b.bad.length > 2 && x === b.bad[1] ? ` There ${b.bad.length === 3 ? 'is 1 more' : `are ${b.bad.length - 2} more`}.` : ''}</T></Pressable>)}
       {b.order === 'happened' && n > 1 && <T kind="small">Moving a card here changes what happened first, not the script.</T>}
-      {crowded && b.order !== 'happened' && <View style={s.note}><T kind="small" style={{ flexShrink: 1 }}>At this length there's usually time for {fits(fit)}. You have {now.stories.length}. Park what can wait, or keep them if it works.</T><Btn small onPress={() => look({ kept: true })}>Keep them</Btn></View>}
+      {crowded && !tight && b.order !== 'happened' && <View style={s.note}><T kind="small" style={{ flexShrink: 1 }}>At this length there's usually time for {fits(fit)}. You have {now.stories.length}. Park what can wait, or keep them if it works.</T><Btn small onPress={() => look({ kept: true })}>Keep them</Btn></View>}
     </>
   );
   const add = canEdit && now.stories.length < 8 ? <Btn small onPress={() => { const r = addStory(now); b.act(r.change, 'adding the story'); pick({ id: r.id, kind: 'story', fresh: true }); }}>{now.stories.length ? `Add a ${LETTERS[now.stories.length]} story` : 'Make this the A story'}</Btn> : null;
-  const facts = <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}><T kind="small" style={{ flexGrow: 1, flexShrink: 1 }}>{say}</T>{!phone && add}{which}{order}</View>;
+  const facts = <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}><T kind="small" style={{ flexGrow: 1, flexShrink: 1 }}>{say}</T>{!phone && !tight && add}{which}{order}</View>;
   const start = (
     <View style={{ gap: 10, alignItems: 'flex-start', maxWidth: 540 }}>
       <T kind="title" accessibilityRole="header">{b.ep ? `Episode ${b.ep}` : 'Story board'}</T><T>Each beat is a card. Give each story its own row and you can see where one goes quiet and where they cross.</T>

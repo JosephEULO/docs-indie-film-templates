@@ -71,7 +71,7 @@ function Beat({ b, beat, open, show }) {
       </Part>
 
       <Part title="How long it runs">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Minutes value={beat.mins} usual={lay && b.lay.said ? Math.max(0.5, Math.round((lay.end - lay.start) * 2) / 2) : null} disabled={!canEdit} onChange={(mins) => set({ mins })} /><T kind="small" style={{ flex: 1 }}>{beat.mins ? `${long(beat.mins)}. One beat can cover several scenes.` : 'Minutes. Leave it blank and it gets a usual length.'}</T></View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><Minutes value={beat.mins} usual={lay && b.lay.said ? Math.max(0.5, Math.round((lay.end - lay.start) * 2) / 2) : null} disabled={!canEdit} onChange={(mins) => set({ mins })} /><T kind="small" style={{ flex: 1 }}>{beat.mins ? `${beat.mins >= 60 ? long(beat.mins) : beat.mins === 1 ? 'Minute' : 'Minutes'}. One beat can cover several scenes.` : 'Minutes. Leave it blank and it gets a usual length.'}</T></View>
       </Part>
 
       {now.type === 'Series' && now.episodes > 0 && <Part title="Where it belongs"><Pick bare label="Season or episode" value={ep ?? 0} disabled={!canEdit} onChange={(x) => set({ ep: x || null, seq: null }, 'moving it to another part')} options={[[0, 'The whole season'], ...Array.from({ length: now.episodes }, (_, k) => [k + 1, `Episode ${k + 1}`])]} style={{ marginTop: 0 }} /></Part>}
