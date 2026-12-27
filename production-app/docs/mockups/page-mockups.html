@@ -46,7 +46,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .ah b{font-family:var(--disp);font-weight:800;font-stretch:84%;font-size:17px}.ah small{color:var(--mut);display:block;font-size:12px;line-height:1.2}
 .ah .m{margin-left:auto;font-size:12px;border:1px solid var(--line);border-radius:7px;padding:3px 8px;color:var(--mut);white-space:nowrap}
 .rooms{display:flex;gap:4px;overflow-x:auto;padding:8px 10px;flex:none;scrollbar-width:none}
-.rooms button{border:0;background:none;border-radius:8px;min-height:36px;padding:0 11px;white-space:nowrap;font-weight:600;font-size:13px;color:var(--mut)}
+.rooms button{flex:none;border:0;background:none;border-radius:8px;min-height:36px;padding:0 11px;white-space:nowrap;font-weight:600;font-size:13px;color:var(--mut)}
 .rooms button[aria-current=true]{background:var(--s2);color:var(--fg)}.rooms button[disabled]{cursor:default;opacity:.75}
 .scr{flex:1;overflow-y:auto;overflow-x:hidden;padding:6px 14px 18px;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .g{display:grid;gap:12px;align-items:start}
@@ -59,7 +59,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .b{border:1px solid var(--line);background:var(--s2);border-radius:9px;min-height:38px;padding:0 13px;font-weight:600;font-size:13px}.b.y{background:var(--gold);color:var(--ink);border-color:var(--gold)}
 /* napkins */
 .naps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
-.nap{aspect-ratio:1;background:linear-gradient(#0000 calc(50% - .5px),#d8cfb8 0 calc(50% + .5px),#0000 0),linear-gradient(90deg,#0000 calc(50% - .5px),#d8cfb8 0 calc(50% + .5px),#0000 0),#f5efdf;color:#2b2417;border-radius:3px;padding:13px;font:600 21px/1.08 var(--hand);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.nap{aspect-ratio:1;background:linear-gradient(#0000 calc(50% - .5px),#d8cfb8 0 calc(50% + .5px),#0000 0),#f5efdf;color:#2b2417;border-radius:3px;padding:13px;font:600 21px/1.08 var(--hand);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
 .nap span{font:500 12px/1.2 var(--body);color:#5f553f}.nap.new{background:none;border:1.5px dashed var(--mut);color:var(--gold);font:600 14px/1.3 var(--body);place-content:center;text-align:center}
 .nap.sel{box-shadow:0 0 0 3px var(--gold)}
 .say{border-radius:12px;padding:10px 12px;margin-top:8px;font-size:13.5px}.say.ai{background:var(--s2)}.say.me{background:#3a2f0d;margin-left:28px}
@@ -99,6 +99,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @container app (min-width:640px){.g.two{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.rooms{padding-inline:14px}}
 @container app (min-width:900px){.pages button{flex-direction:row;gap:9px;height:60px;font-size:14px}.scr{padding-inline:20px}.ah,.rooms{padding-inline:20px}}
 @container app (min-width:1040px){.g.tri .naps{grid-template-columns:repeat(3,1fr)}.g.tri .nap{aspect-ratio:.86;font-size:23px}.g.tri .nap.new{font-size:14px}.scr:not(:has(.g.tri)){zoom:1.2}.g.tri{grid-template-columns:190px minmax(0,1.4fr) minmax(0,1fr)}.g.t3{grid-template-columns:1.25fr 1fr 1fr}}
+@container app (min-width:640px) and (max-width:1039px){.g.tri,.g.t3{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}.g.tri>:first-child,.g.t3>:nth-child(3){grid-column:1/-1}.g.tri>:first-child{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:18px;align-items:center;padding-block:6px}.g.tri>:first-child h4{margin:0}.g.tri>:first-child .row{border:0}.g.t3>section.g:nth-child(3){grid-template-columns:1fr 1fr}}
 @container app (max-width:639px){.hidep{display:none}}
 </style>
 </head>
@@ -159,7 +160,7 @@ ${guide([['ai','In <b>Save the Cat</b>, Blake Snyder calls one kind of story Mon
  mine:'Today opens first during the shoot, with the call, the slate and the day\'s scenes in one place.',
  v:()=>`<div class="g t3"><section class="slate"><div class="sticks"></div><div class="in"><div class="f">Static Bloom</div><div>Scene<b>2A</b></div><div>Take<b>3</b></div><div>Roll<b>A04</b></div><div style="grid-column:1/-1">Rhea and the cook, medium shot, camera A</div></div></section>
 <section class="p"><span class="mut sm">Your call, day 1 of 3</span><div class="call">4:30 PM</div><p>Moonlight Diner, New York<br><span class="mut sm">Light rain, 41 degrees. Sunset 4:29 PM.</span></p><p style="margin-top:11px"><button class="b y" tabindex="-1">I'll be there</button> <button class="b" tabindex="-1">Map</button></p></section>
-<section class="p"><h4>Who's confirmed</h4>${[['Rhea Vance','Confirmed','ok'],['Cal Ortiz','Confirmed','ok'],['June Park','Opened it','gd'],['Dev Shah','Not opened','wn']].map(r=>`<div class="row"><span>${r[0]}</span><span class="e ${r[2]}">${r[1]}</span></div>`).join('')}</section></div>
+<section class="p"><h4>Who's confirmed</h4>${[['Rhea Vance','Confirmed','ok'],['Cal Ortiz','Confirmed','ok'],['June Alder','Opened it','gd'],['Dev Shah','Not opened','wn']].map(r=>`<div class="row"><span>${r[0]}</span><span class="e ${r[2]}">${r[1]}</span></div>`).join('')}</section></div>
 <section class="p" style="margin-top:12px"><h4>Scenes today</h4>${tick(1,'Scene 2, all-night diner','Shots 1 to 4')}${tick(0,'Meal','9:00 PM')}${tick(0,'Scene 1, rooftop','Shots 5 to 6')}</section>`},
 {id:'post',n:'Post',done:0,rooms:['Footage','Cuts','Color','Sound','Final lock'],
  you:'Footage comes in named from the slate and tagged by who\'s in it, then the assembly, DaVinci, picture lock, effects, color and sound last.',
