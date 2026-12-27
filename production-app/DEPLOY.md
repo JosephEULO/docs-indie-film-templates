@@ -50,12 +50,12 @@ One module switch, `biz_setup`, off. When the script is marked done, the app ask
 4. **What it keeps.** Steps, dates and ticks, the company's name and state. Never a Social Security number, an EIN, a bank account number or a password: the server refuses any text with seven or more digits. The app files nothing and contacts no one, Wrapbook included.
 5. **Fees and rules** for New Jersey, New York, the IRS and Wrapbook were read on their own pages on Dec 27, 2026 and sit in `web/src/lib/bizSetup.js`. Read them again now and then, and change `CHECKED` when you do.
 
-## What You Got: your profile and the studio list (built Dec 27, 2026, NOT live, switched off)
+## What You Got: your profile and the studio list (tables in Dec 27, 2026; code NOT live)
 
 One module switch, `studio_list`, off. Each person has a profile of their own (name, every role they do, phone, email, IMDb, when they're free, their gear). Each studio has one list of people, places and gear that all its projects pull from.
 
 1. **The code.** On branch `claude/workflow-build-story-department-1liwgi`. It is safe without its tables: with the switch missing, nothing shows and nothing reads them. Goes live only on Joey's yes.
-2. **Its tables.** Not run. `migrations/0010_studio_list.sql` adds two tables, `profiles` and `studio_list`, three indexes, and the switch, off. No existing row changes. Runs only on Joey's yes to that step.
+2. **Its tables.** Done Dec 27, 2026 (Joey's yes): `migrations/0010_studio_list.sql` added two tables, `profiles` and `studio_list`, three indexes, and the switch, off. No existing row changed. The switch does nothing until the code is live.
 3. **Turning it on.** Super Admin > Module switches. A producer can switch it off for one project.
 4. **Who sees what.** A studio's list is only for that studio's team. A profile and its gear show to the studios that person has joined, and are read from the profile, not copied. What a Super Admin changes is logged; what they look at is not.
 5. **Email and sign-in** stay with the community account. Nothing from the community site is copied in.
