@@ -1,7 +1,7 @@
 // Chain of Title without a screen: what each state is called, what stands between the film and its delivery, and the packet to print.
 import { day } from './schedule.js';
 
-export const VIEWS = [['agreements', 'Agreements'], ['rights', 'Rights'], ['details', 'Shared details'], ['templates', 'Templates'], ['packet', 'Packet']];
+export const VIEWS = [['agreements', 'Agreements'], ['rights', 'Rights'], ['details', 'Details'], ['templates', 'Templates'], ['packet', 'Packet']];
 export const LEVELS = { blocker: ['Must fix', 'bad'], warning: ['Check', 'warn'], info: ['Note', 'info'] };
 const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
 const list = (parts) => (parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}`);

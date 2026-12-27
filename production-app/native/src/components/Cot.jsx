@@ -44,21 +44,21 @@ export default function Cot({ x }) {
   );
 }
 
-const Row = ({ on, onPress, children }) => <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={({ hovered }) => [s.row, on ? { backgroundColor: c.goldWash } : hovered && { backgroundColor: c.head }]}>{children}</Pressable>;
+const Row = ({ on, onPress, top, children }) => <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={({ hovered }) => [s.row, top && { alignItems: 'flex-start' }, on ? { backgroundColor: c.goldWash } : hovered && { backgroundColor: c.head }]}>{children}</Pressable>;
 
 function Agreements({ x, d, roomy }) {
   const { isProducer, card, project, changed } = x; const a = useAction(); const [said, say] = useState(''); const n = d.summary.fixes;
   const all = () => a.run(async () => { const o = await post(`/api/projects/${project.id}/cot/fix`, { all: true }); say(`Filled in for ${o.changed.map((p) => p.person).join(', ')}.`); changed(); });
   return (
     <View style={{ gap: 12 }}>
-      <T kind="small" style={{ maxWidth: 640 }}>Each agreement is checked against the lawyer-approved original: the right document, every signature, and the blanks on the deal memo. A memo with something that must be fixed doesn't go out.</T>
+      <T kind="small" style={{ maxWidth: 640 }}>Each one is checked against the lawyer-approved original. A deal memo with something that must be fixed doesn't go out.</T>
       {isProducer && n > 0 && <Btn main disabled={a.busy} onPress={all}>Fill in {n} suggested {n === 1 ? 'blank' : 'blanks'}</Btn>}
       {said ? <T color={c.ok} accessibilityLiveRegion="polite">{said}</T> : null}<ErrorNote error={a.error} />
       {!d.people.length && <View style={{ gap: 6, maxWidth: 480 }}><T kind="h2">No agreements yet</T><T>Add your cast and crew first. Each person's agreement shows up here as soon as they're on the project.</T></View>}
       <View>{d.people.map((p) => {
         const [word, tone] = agreementState(p);
         return (
-          <Row key={p.id} on={card.open?.id === p.id} onPress={() => card.show({ kind: 'person', id: p.id, name: nameOf(p) })}>
+          <Row key={p.id} top={!roomy} on={card.open?.id === p.id} onPress={() => card.show({ kind: 'person', id: p.id, name: nameOf(p) })}>
             <Avatar name={nameOf(p)} size={38} />
             <View style={{ flex: 1, minWidth: 0 }}><T kind="strong">{nameOf(p)}</T><T kind="small">{jobOf(p)}</T>{!roomy && <View style={{ gap: 2, marginTop: 5 }}><Tag tone={tone}>{word}</Tag><T kind="small" numberOfLines={2}>{leadLine(p)}</T></View>}</View>
             {roomy && <View style={{ flex: 1.5, minWidth: 0 }}><Tag tone={tone}>{word}</Tag><T kind="small" numberOfLines={2}>{leadLine(p)}</T></View>}
