@@ -12,6 +12,7 @@ import Business, { ScriptDone } from '../../../components/Business';
 import Calls from '../../../components/Calls';
 import Cast from '../../../components/Cast';
 import Cot from '../../../components/Cot';
+import Dates from '../../../components/Dates';
 import Editor from '../../../components/Editor';
 import Expenses from '../../../components/Expenses';
 import Pay from '../../../components/Pay';
@@ -22,7 +23,7 @@ import Shots from '../../../components/Shots';
 import { ProjectVision } from '../../../components/Vision';
 import { ErrorNote, OnTheWeb, T, Toggle } from '../../../components/ui';
 
-const HERE = { idea: ProjectIdea, business: Business, cast: Cast, calls: Calls, cot: Cot, script: Script, shots: Shots, pay: Pay, expenses: Expenses, budget: Budget };
+const HERE = { idea: ProjectIdea, business: Business, cast: Cast, calls: Calls, cot: Cot, script: Script, shots: Shots, pay: Pay, expenses: Expenses, budget: Budget, dates: Dates };
 
 export default function Center() {
   const { at = '' } = useLocalSearchParams(); const x = useProject(); const { layout } = useLayout();

@@ -40,6 +40,11 @@ export function scheduleAll(projects, now = Date.now()) {
   return { rows: rows.sort((a, b) => (shoot(a) === shoot(b) ? (a.name < b.name ? -1 : 1) : shoot(a) - shoot(b))).map((r) => ({ ...r, clips: r.clips.map(s.place) })), ticks: s.ticks, today: s.today };
 }
 
+/** Any rows of clips on a strip of their own. A row can be empty. Today is kept in view when it's near. */
+export function scheduleRows(rows, now = Date.now()) {
+  const clips = rows.flatMap((r) => r.clips); if (!clips.length) return null; const s = strip(clips, now); return { rows: rows.map((r) => ({ ...r, clips: r.clips.map(s.place) })), ticks: s.ticks, today: s.today };
+}
+
 function months(from, to) {
   const out = []; const d = new Date(from); d.setUTCDate(1);
   for (d.setUTCMonth(d.getUTCMonth() + 1); d.getTime() <= to; d.setUTCMonth(d.getUTCMonth() + 1)) out.push({ at: d.getTime(), label: MON[d.getUTCMonth()] + (d.getUTCMonth() === 0 ? ` ${d.getUTCFullYear()}` : '') });

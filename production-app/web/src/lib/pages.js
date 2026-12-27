@@ -9,7 +9,7 @@ export const PAGES = [
 ];
 
 /** Screens that belong to the whole project, not to one page. */
-export const OFF_PAGE = ['modules', 'settings'];
+export const OFF_PAGE = ['dates', 'modules', 'settings'];
 const BY_STATUS = { Development: 'story', 'Pre-production': 'prep', Production: 'shoot', Post: 'post', Delivery: 'delivery' };
 const page = (id) => PAGES.find((p) => p.id === id);
 

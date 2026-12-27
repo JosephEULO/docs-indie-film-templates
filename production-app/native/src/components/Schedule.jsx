@@ -19,8 +19,8 @@ export function AllSchedule({ projects, narrow, onOpen }) {
 }
 const Empty = ({ say, more }) => <View style={s.empty}><T kind="small" color={c.fg}>{say}</T><T kind="small" style={{ flexShrink: 1 }}>{more}</T></View>;
 
-function Lanes({ rows, ticks, today, names }) {
-  const [w, setW] = useState(0); const shown = Math.min(rows.length, 4); const lanes = 32 * rows.length;
+export function Lanes({ rows, ticks, today, names, most = 4 }) {
+  const [w, setW] = useState(0); const shown = Math.min(rows.length, most); const lanes = 32 * rows.length;
   return (
     <View style={{ height: 24 + 32 * shown + 1 }}>
       <View style={{ flexDirection: 'row' }}><View style={[s.ruler, { width: names }]} /><View style={[s.ruler, { flex: 1, overflow: 'hidden' }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>{ticks.map((t) => <Text key={t.at} numberOfLines={1} style={[s.tick, { left: t.x * w + 5 }]}>{t.label}</Text>)}</View></View>

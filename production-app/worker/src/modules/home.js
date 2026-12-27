@@ -4,6 +4,8 @@ import { json, HttpError, parseJson, today, nowIso } from '../lib.js';
 import { requireUser, needModule, moduleOn } from '../access.js';
 import { deliveryPlan, personState, SIGNED_STATUSES } from '../delivery.js';
 import { teamNeeds, yourNeeds } from '../needs.js';
+import { autoDates, dateNeeds } from '../dates.js';
+import { cardOf } from './dates.js';
 import { DEFAULT_DATA, sheetForPerson } from './production.js';
 import { waitingCount } from './entry.js';
 
@@ -35,6 +37,9 @@ async function home({ env, actor }) {
   ]);
   const off = new Set(switches.filter((s) => s.enabled !== 1).map((s) => `${s.project_id} ${s.module_id}`)); const on = (project, m) => own.has(m) && !off.has(`${project} ${m}`);
   const at = { people: group(people, 'project_id'), events: group(events, 'project_id'), copies: group(copies, 'person_id'), cards: group(cards, 'project_id'), spent: group(spent, 'project_id'), sheets: group(sheets, 'project_id'), got: group(got, 'call_sheet_id') };
+  // Dates from the board, read only when a project they're on the team of has it on.
+  const dated = new Set(projects.filter((x) => x.role && on(x.id, 'dates_board')).map((x) => x.id)); const some = (sql) => (dated.size ? all(sql) : []);
+  const [cardRows, rights] = await Promise.all([some(`select * from date_cards where project_id in (${MINE}) and state <> 'done' and due is not null`), some(`select id, project_id, title, status, expires_on from cot_items where project_id in (${MINE}) and expires_on is not null`)]);
   const needs = []; const work = []; const days = []; const films = [];
   for (const x of projects) {
     const of = (k, id = x.id) => at[k].get(id) ?? []; const run = RUN.includes(x.role); const where = { projectId: x.id, project: x.title };
@@ -48,6 +53,10 @@ async function home({ env, actor }) {
       const waiting = (list, m) => (on(x.id, m) ? list.filter((r) => r.status !== 'rejected').length : 0);
       const cast = on(x.id, 'cast') ? of('people').map((p) => ({ name: p.name, status: p.status, asked: Boolean(p.memo_comment), items: plan(p).items })) : [];
       needs.push(...teamNeeds({ people: cast, cards: waiting(of('cards'), 'timecards'), receipts: waiting(of('spent'), 'expenses') }).map((n) => ({ ...n, ...where })));
+    }
+    if (dated.has(x.id)) {
+      const cards = [...cardRows.filter((d) => d.project_id === x.id).map(cardOf), ...autoDates({ project: x, dates: parseJson(x.dates, {}), events: of('events'), rights: on(x.id, 'cot') ? rights.filter((r) => r.project_id === x.id) : [], today: day })];
+      needs.push(...dateNeeds({ cards, me: actor.id, run, today: day }).map((n) => ({ ...n, ...where })));
     }
     if (x.role && on(x.id, 'expenses')) { const n = of('spent').filter((r) => r.user_id === actor.id && !r.person_id && r.status === 'rejected').length; if (n) needs.push({ kind: 'receipt_back', n, ...where }); }
     if (on(x.id, 'calls')) for (const s of of('sheets')) {

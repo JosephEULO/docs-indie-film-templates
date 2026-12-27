@@ -15,7 +15,7 @@ const web = Platform.OS === 'web';
  * Picks a card up and follows it. `hold(card)` goes on each card, so it's known which one was touched and whether it's been held.
  * `begin` hears which card, `move` how far it's gone, and `drop` whether it was let go or taken away. Near an edge, `edge` scrolls.
  */
-function useDrag({ on, begin, move, drop, edge, setHeld }) {
+export function useDrag({ on, begin, move, drop, edge, setHeld }) {
   const f0 = useRef({}); f0.current = { on, begin, move, drop, edge, setHeld }; const st = useRef({ card: null, armed: false, going: false, ended: 0 }).current; const spot = useRef(null); const timer = useRef(null);
   const pan = useMemo(() => {
     // Once the board takes over, the distance starts again from nothing, so what was already covered is kept in `first`.

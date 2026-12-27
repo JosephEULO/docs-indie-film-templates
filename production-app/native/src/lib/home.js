@@ -5,6 +5,7 @@ import { day } from './schedule.js';
 
 const list = (names, n) => (n > names.length ? `${names.join(', ')} and ${n - names.length} more` : names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
 /** `ask` is what to do, `why` is about what, `to` is where it's done. The film's name is said on every one. */
+const DATE = { lock: 'Lock the picture', release: 'Release the film' };
 const WORDS = {
   access: (n) => [`Answer ${many(n.n, 'request')} for access`, 'They want to start a studio', '/admin/access', 'team'],
   own_profile: () => ['Fill in your profile', 'Your roles and gear, once, for every project', '/profile', 'card'],
@@ -22,9 +23,10 @@ const WORDS = {
   memo_out: (n) => [`Send ${list(n.names, n.n)} ${n.n === 1 ? 'a deal memo' : 'their deal memos'}`, n.project, `/project/${n.projectId}/cast`, 'team'],
   copies: (n) => [`Send ${list(n.names, n.n)} ${n.n === 1 ? 'their copy' : 'their copies'}`, `${n.project}, ${n.late ? 'was due' : n.n === 1 ? 'due' : 'the first is due'} ${day(n.due)}`, `/project/${n.projectId}/cast`, 'delivery'],
   cards: (n) => [`Check ${many(n.n, 'timecard')}`, n.project, `/project/${n.projectId}/pay`, 'clock'],
+  date: (n) => [n.auto === 'right' ? `Renew ${n.name}` : DATE[n.auto] ?? n.title, `${n.project}, ${n.auto === 'right' ? (n.late ? 'it ran out' : 'it runs out') : n.late ? 'was due' : 'due'} ${day(n.due)}`, `/project/${n.projectId}/dates`, 'schedule'],
   receipts: (n) => [`Check ${many(n.n, 'receipt')}`, n.project, `/project/${n.projectId}/expenses`, 'pay'],
 };
-export const say = (n) => { const w = WORDS[n.kind]?.(n); return w && { key: [n.kind, n.personId ?? n.projectId ?? n.id ?? ''].join(), ask: w[0], why: w[1], to: w[2], icon: w[3], late: Boolean(n.late) }; };
+export const say = (n) => { const w = WORDS[n.kind]?.(n); return w && { key: [n.kind, n.card ? n.projectId + n.card : n.personId ?? n.projectId ?? n.id ?? ''].join(), ask: w[0], why: w[1], to: w[2], icon: w[3], late: Boolean(n.late) }; };
 
 /** Days still ahead. A night shoot stays up past midnight, until it wraps. */
 export function ahead(days, now = new Date()) {

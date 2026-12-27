@@ -12,6 +12,7 @@ import BoardCard, { boardTitle } from '../../../components/BoardCard';
 import BudgetCard, { budgetTitle } from '../../../components/BudgetCard';
 import CastCard from '../../../components/CastCard';
 import CotCard, { cotTitle } from '../../../components/CotCard';
+import DateCard, { dateTitle } from '../../../components/DateCard';
 import DayPanel from '../../../components/DayPanel';
 import EditorCard from '../../../components/EditorCard';
 import ExpenseCard, { expenseTitle } from '../../../components/ExpenseCard';
@@ -32,6 +33,7 @@ const PANELS = {
   cast: { Card: CastCard, title: (o) => (o.id ? 'Card' : 'Add a person') },
   calls: { Card: DayPanel, title: (o) => o.name },
   cot: { Card: CotCard, title: cotTitle },
+  dates: { Card: DateCard, title: dateTitle },
   editor: { Card: EditorCard, title: () => 'Script tools' },
   expenses: { Card: ExpenseCard, title: expenseTitle },
   pay: { Card: PayCard, title: (o) => (o.kind === 'rate' ? 'Rate' : 'Timecard') },
@@ -42,7 +44,7 @@ const PANELS = {
 // Here the screen and its panel read the same answer. Pay is three answers in one, and a part someone may not see comes back empty.
 const may = (path) => get(path).catch((e) => { if (e.status === 403) return null; throw e; });
 const SHARED = {
-  ...Object.fromEntries(['script', 'shots', 'cot', 'expenses', 'budget'].map((k) => [k, (p) => get(`${p}/${k}`)])),
+  ...Object.fromEntries(['script', 'shots', 'cot', 'expenses', 'budget', 'dates'].map((k) => [k, (p) => get(`${p}/${k}`)])),
   pay: async (p) => { const [time, rates, rules] = await Promise.all(['timecards', 'rates', 'pay-rules'].map((k) => may(`${p}/${k}`))); return { time, rates, rules: rules?.rules ?? null }; },
 };
 
@@ -80,7 +82,7 @@ export default function ProjectFrame() {
       <Workspace title={project.title} under={studio.name} back={{ to: `/studio/${studio.id}`, label: `Back to ${studio.name}` }} left={left} beside={card ? 'right' : 'left'}
         right={card ? { label: panel.title(card), icon: 'card', wide: true, now: card, onClose: () => { if (!desk) show(null); }, body: <panel.Card key={[card.id, card.setup].join()} x={x} open={card} /> } : facts}
         putAway={at === 'board' || (at === 'editor' && modules.some((m) => m.id === 'beat_script' && m.on))} schedule={<Schedule project={project} narrow={layout !== 'desk'} />}
-        bar={paged ? (x) => <PageBar to={to} current={place.page} extra={[{ to: `/studio/${studio.id}`, icon: 'home', label: studio.name }, { to: to('modules'), icon: 'switches', label: 'Modules', on: at === 'modules' }]} {...x} /> : null}>
+        bar={paged ? (x) => <PageBar to={to} current={place.page} extra={[...(open.includes('dates') ? [{ to: to('dates'), icon: 'schedule', label: 'Dates board', on: at === 'dates' }] : []), { to: `/studio/${studio.id}`, icon: 'home', label: studio.name }, { to: to('modules'), icon: 'switches', label: 'Modules', on: at === 'modules' }]} {...x} /> : null}>
         {!beside && !typing && (
           <Strip>
             {paged && page && <ListRow to={to(page.id)} on={onPage}>{page.label}</ListRow>}

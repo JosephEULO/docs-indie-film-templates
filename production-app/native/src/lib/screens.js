@@ -15,6 +15,7 @@ export const SCREENS = [
   { id: 'pay', label: 'Rates & Timecards', module: ['rates', 'timecards'] },
   { id: 'expenses', label: 'Expenses', module: ['expenses'] },
   { id: 'budget', label: 'Budget Report', module: ['budget_report'] },
+  { id: 'dates', label: 'Dates board', module: ['dates_board'] },
 ];
 export const labelOf = (id) => ({ modules: 'Modules', settings: 'Settings & activity' })[id] ?? SCREENS.find((s) => s.id === id)?.label ?? id;
 
@@ -39,4 +40,5 @@ export const ABOUT = {
   pay: 'Rates from the deal memos, and hours worked.',
   expenses: 'Petty cash and receipts.',
   budget: 'What was planned against what was spent.',
+  dates: 'Every date the film has, and how long is left.',
 };
