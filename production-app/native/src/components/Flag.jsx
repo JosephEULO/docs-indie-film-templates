@@ -19,9 +19,11 @@ export default function Flag({ kind, id, what, person, onBlocked, style, label =
 function Report({ kind, id, what, person, onBlocked, onClose }) {
   const [reason, setReason] = useState(''); const [note, setNote] = useState(''); const [sent, setSent] = useState(null); const [blocked, setBlocked] = useState(false); const a = useAction();
   const send = () => a.run(async () => setSent(await post('/api/reports', { kind, id, reason, note: note.trim() })));
-  const block = () => a.run(async () => { await put(`/api/me/blocks/${person.id}`, {}); setBlocked(true); onBlocked?.(); });
+  const block = () => a.run(async () => { await put(`/api/me/blocks/${person.id}`, {}); setBlocked(true); });
+  // The words go out of sight only once they're finished here, so blocking first doesn't stop them reporting too.
+  const close = () => { onClose(); if (blocked) onBlocked?.(); };
   return (
-    <Pop wide title={sent ? 'Report sent' : `Report ${what}`} onClose={onClose}>
+    <Pop wide title={sent ? 'Report sent' : `Report ${what}`} onClose={close}>
       <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 14, gap: 12 }}>
         {sent ? <T accessibilityLiveRegion="polite">{sent.already ? 'You\'ve already reported this, and it\'s still being looked at.' : 'A Super Admin will look at it. Nobody else is told, and they aren\'t told who sent it.'}</T> : (
           <>
@@ -39,7 +41,7 @@ function Report({ kind, id, what, person, onBlocked, onClose }) {
           </>
         )}
         {person && <View style={s.block}>{blocked ? <T accessibilityLiveRegion="polite">{person.name} is blocked. You can undo it under Your account.</T> : <><T kind="strong">Block {person.name}</T><T kind="small">Their comments are hidden from you, and they can't add you to a studio or project. You keep working on what you already share, and they aren't told.</T><Btn small disabled={a.busy} onPress={block}>Block {person.name}</Btn></>}</View>}
-        <ErrorNote error={a.error} />{(sent || blocked) && <Btn small quiet onPress={onClose}>Close</Btn>}
+        <ErrorNote error={a.error} />{(sent || blocked) && <Btn small quiet onPress={close}>Close</Btn>}
       </ScrollView>
     </Pop>
   );
