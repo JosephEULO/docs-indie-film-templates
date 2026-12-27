@@ -169,7 +169,7 @@ function Who({ b, canPick }) {
 
 const s = StyleSheet.create({
   top: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6 }, tab: { minHeight: 40, paddingHorizontal: 12, borderRadius: 5, justifyContent: 'center' }, tabText: { fontFamily: f.mid, fontSize: 14, color: c.fg }, undo: { minHeight: 40, paddingHorizontal: 9, borderRadius: 5, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }, row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }, row: { flexDirection: 'row', flexWrap: 'wrap', flexShrink: 1, alignItems: 'center', gap: 8 },
   pace: { gap: 14, padding: 14, borderRadius: 6, backgroundColor: c.head }, label: { fontFamily: f.mid, fontSize: 12.5, color: c.muted, marginBottom: 5 }, note: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, padding: 12, borderRadius: 6, borderWidth: 1, borderColor: c.line },
   week: { width: 42, height: 44, borderRadius: 5, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center' }, weekText: { fontFamily: f.mid, fontSize: 12.5, color: c.muted },
   day: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 10, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: c.head }, dayNo: { fontFamily: f.display, fontSize: 18, color: c.fg }, date: { fontFamily: f.mid, fontSize: 13, color: c.muted }, watch: { flex: 1, fontFamily: f.mid, fontSize: 12.5, color: '#f2b66a' },
