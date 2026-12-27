@@ -27,7 +27,7 @@ if (!window.location.hash || window.location.hash === '#') window.location.hash 
 // The Story Department and the switches work for as long as the page is open, so an idea can be written and made a project.
 const copy = (x) => JSON.parse(JSON.stringify(x));
 const items = new Map(Object.keys(rec).filter((k) => k.startsWith('/api/story/')).map((k) => [k.slice(11), copy(rec[k].item)]));
-const talks = makeGuide({ rec, ok });
+const talks = makeGuide({ rec, ok: (...a) => ok(...a) });
 const guide = talks.state;
 // A new project starts as a copy of the empty one in the sample studio.
 const newProject = (id, { title, type = 'Other', phases = [0, 1, 2, 3, 4], dates = {}, off = [] }) => {
