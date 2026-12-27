@@ -14,7 +14,7 @@ export const draftOf = (kind, card) => Object.fromEntries(Object.entries(BLANK[k
   return [k, k === 'count' ? String(v) : v];
 }));
 /** The words in a box they gave somewhere else: shown faintly, never saved as if typed. */
-export const fromThem = (card, k) => (card?.typed && !card.typed[k] && card[k] ? `${card[k]} (from them)` : undefined);
+export const fromThem = (card, k) => (card?.typed && k in card.typed && !card.typed[k] && card[k] ? `${card[k]} (from them)` : undefined);
 /** "Rented from Lens House". Nothing when it's their own, because that's the usual case and it costs nothing. */
 export const sourceLine = (x) => (!x.source || x.source === 'own' ? '' : `${SOURCES[x.source]}${x.from ? ` from ${x.from}` : ''}`);
 export const callTo = (phone) => `tel:${phone.replace(/[^\d+]/g, '')}`;

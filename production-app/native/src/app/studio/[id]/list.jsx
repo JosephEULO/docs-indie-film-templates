@@ -39,34 +39,34 @@ export default function WhatYouGot() {
     const kit = gear.filter((g) => g.owner === p.id);
     return (
       <View style={[s.row, open?.id === p.id && s.on]}>
-        <Pressable accessibilityRole="button" accessibilityState={{ selected: open?.id === p.id }} onPress={() => go({ kind: 'person', id: p.id })} style={({ hovered }) => [s.press, hovered && s.over]}>
+        <Pressable accessibilityRole="button" accessibilityState={{ selected: open?.id === p.id }} onPress={() => go({ kind: 'person', id: p.id })} style={({ hovered }) => [s.press, hovered && open?.id !== p.id && s.over]}>
           <Avatar name={p.name} size={38} />
           <View style={{ flex: 1.2, minWidth: 0 }}><T kind="strong">{p.name}{p.userId === me ? ' (you)' : ''}</T><T kind="small">{p.roles.join(', ') || p.title || 'No roles yet'}</T>{!roomy && kit.length > 0 && <T kind="small" style={s.kit}>{kitLine(kit, 2)}</T>}</View>
           {roomy && <View style={{ flex: 1, minWidth: 0 }}>{kit.length > 0 && <T kind="small" style={s.kit}>{kitLine(kit, 2)}</T>}</View>}
         </Pressable>
-        {p.phone ? <Btn small quiet accessibilityRole="link" accessibilityLabel={`Call ${p.name}`} onPress={() => Linking.openURL(callTo(p.phone))}>Call</Btn> : null}
-        {p.email && (width >= 480 || !p.phone) ? <Btn small quiet accessibilityRole="link" accessibilityLabel={`Email ${p.name}`} onPress={() => Linking.openURL(`mailto:${p.email}`)}>Email</Btn> : null}
+        {p.phone ? <Btn small quiet style={{ alignSelf: 'center' }} accessibilityRole="link" accessibilityLabel={`Call ${p.name}`} onPress={() => Linking.openURL(callTo(p.phone))}>Call</Btn> : null}
+        {p.email && (width >= 480 || !p.phone) ? <Btn small quiet style={{ alignSelf: 'center' }} accessibilityRole="link" accessibilityLabel={`Email ${p.name}`} onPress={() => Linking.openURL(`mailto:${p.email}`)}>Email</Btn> : null}
       </View>
     );
   };
   const From = ({ of }) => (sourceLine(of) ? <T kind="small" color={of.source === 'rent' ? '#f2b66a' : c.muted}>{sourceLine(of)}</T> : null);
   const place = (p) => (
     <View style={[s.row, open?.id === p.id && s.on]}>
-      <Pressable accessibilityRole="button" accessibilityState={{ selected: open?.id === p.id }} onPress={() => go({ kind: 'place', id: p.id })} style={({ hovered }) => [s.press, hovered && s.over]}><View style={{ flex: 1 }}><T kind="strong">{p.name}</T><T kind="small">{p.address || 'No address yet'}</T><From of={p} /></View></Pressable>
-      {p.address ? <Btn small quiet accessibilityRole="link" accessibilityLabel={`Map to ${p.name}`} onPress={() => Linking.openURL(mapOf(p.address))}>Map</Btn> : null}
+      <Pressable accessibilityRole="button" accessibilityState={{ selected: open?.id === p.id }} onPress={() => go({ kind: 'place', id: p.id })} style={({ hovered }) => [s.press, hovered && open?.id !== p.id && s.over]}><View style={{ flex: 1 }}><T kind="strong">{p.name}</T><T kind="small">{p.address || 'No address yet'}</T><From of={p} /></View></Pressable>
+      {p.address ? <Btn small quiet style={{ alignSelf: 'center' }} accessibilityRole="link" accessibilityLabel={`Map to ${p.name}`} onPress={() => Linking.openURL(mapOf(p.address))}>Map</Btn> : null}
     </View>
   );
   const kit = (g) => (
     <View style={{ marginBottom: 22 }}>
       <View style={s.tape}><Text accessibilityRole="header" style={s.tapeText}>{g.name}</Text></View>
-      {g.items.map((i) => <View key={i.id} style={[s.row, open?.id === i.id && s.on]}><Pressable accessibilityRole="button" accessibilityState={{ selected: open?.id === i.id }} onPress={() => go({ kind: 'gear', id: i.id })} style={({ hovered }) => [s.press, { minHeight: 46 }, hovered && s.over]}><T kind="strong" style={{ flex: 1 }}>{count(i)}</T><View style={{ alignItems: 'flex-end' }}><T kind="small">{i.type}</T><From of={i} /></View></Pressable></View>)}
+      {g.items.map((i) => <View key={i.id} style={[s.row, open?.id === i.id && s.on]}><Pressable accessibilityRole="button" accessibilityState={{ selected: open?.id === i.id }} onPress={() => go({ kind: 'gear', id: i.id })} style={({ hovered }) => [s.press, { minHeight: 46 }, hovered && open?.id !== i.id && s.over]}><T kind="strong" style={{ flex: 1 }}>{count(i)}</T><View style={{ alignItems: 'flex-end' }}><T kind="small">{i.type}</T><From of={i} /></View></Pressable></View>)}
     </View>
   );
   const away = (i) => (
     <View style={[s.row, { flexWrap: 'wrap', paddingVertical: 8, paddingLeft: 8 }]}>
       <View style={{ flexGrow: 1, flexBasis: 150 }}><T kind="strong">{i.name}</T><T kind="small">{sure === i.id ? 'Delete it for good? This can\'t be undone.' : KINDS[i.kind]}</T></View>
       {sure === i.id ? <><Btn small disabled={a.busy} onPress={() => a.run(async () => { await del(`/api/list/${i.id}`); setSure(null); await r.reload(); })}>Yes, delete it</Btn><Btn small quiet onPress={() => setSure(null)}>Keep it</Btn></>
-        : <>{canEdit && <Btn small disabled={a.busy} onPress={() => a.run(async () => { await patch(`/api/list/${i.id}`, { away: false }); await r.reload(); })}>Bring back</Btn>}{canDelete && <Btn small quiet disabled={a.busy} onPress={() => setSure(i.id)}>Delete</Btn>}</>}
+        : <>{canEdit && <Btn small style={{ alignSelf: 'center' }} disabled={a.busy} onPress={() => a.run(async () => { await patch(`/api/list/${i.id}`, { away: false }); await r.reload(); })}>Bring back</Btn>}{canDelete && <Btn small quiet disabled={a.busy} onPress={() => setSure(i.id)}>Delete</Btn>}</>}
     </View>
   );
   const draw = { person, place, gear: kit, away }[shown]; const rows = shown === 'gear' ? byOwner(found, studio.name) : found;
@@ -83,7 +83,7 @@ export default function WhatYouGot() {
   const foot = shown !== 'person' ? null : (
     <View style={{ gap: 14, marginTop: 16 }}>
       {canEdit && canBring > 0 && q === '' && <View style={s.bring}><T style={{ flexShrink: 1 }}>{canBring} more {canBring === 1 ? 'person is' : 'people are'} on your projects but not here yet.</T><Btn small disabled={a.busy} onPress={() => a.run(async () => { await post(`/api/studios/${id}/list/bring`); await r.reload(); })}>Add them</Btn></View>}
-      <T kind="small" style={{ maxWidth: 520 }}>Only {studio.name}'s team sees this list. Each project still asks for a role and an agreement.</T>
+      <T kind="small" style={{ maxWidth: 520 }}>Only the {studio.name} team sees this list. Each project still asks for a role and an agreement.</T>
     </View>
   );
   const showing = open && (!open.id || card);

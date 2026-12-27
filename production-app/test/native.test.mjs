@@ -81,7 +81,7 @@ test('a month is laid out in weeks from Sunday, and days stay plain text', () =>
 test('What You Got opens a card with their own words, and says plainly what came from somewhere else', () => {
   assert.deepEqual(draftOf('gear', null).count, '1'); assert.equal(draftOf('gear', { name: 'FX6', count: 2, owner: 'x' }).count, '2');
   const card = { name: 'Dana', email: 'd@x.co', phone: '555 0100', roles: ['Gaffer'], notes: 'hi', typed: { roles: [], phone: '', imdb: '', available: '' } };
-  assert.deepEqual([draftOf('person', card).phone, draftOf('person', card).roles, draftOf('person', card).notes, fromThem(card, 'phone'), fromThem(card, 'imdb')], ['', [], 'hi', '555 0100 (from them)', undefined]);
+  assert.deepEqual([draftOf('person', card).phone, draftOf('person', card).roles, draftOf('person', card).notes, fromThem(card, 'phone'), fromThem(card, 'imdb'), fromThem(card, 'name')], ['', [], 'hi', '555 0100 (from them)', undefined, undefined]);
   assert.equal(sourceLine({ source: 'rent', from: 'Lens House' }), 'Rented from Lens House'); assert.equal(sourceLine({ source: 'own' }), ''); assert.equal(callTo('+1 (555) 010-0100'), 'tel:+15550100100');
   const to = studioBar('s1', { story: true, list: true }); assert.deepEqual(['story', 'prep', 'shoot'].map(to), ['/studio/s1/story', '/studio/s1/list', null]); assert.equal(studioBar('s1', { story: true, list: false })('prep'), null);
   assert.deepEqual(gotFolders({ people: [1], places: [], gear: [], away: [] }).map((x) => x.id), ['person', 'place', 'gear']);

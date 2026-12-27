@@ -25,7 +25,7 @@ export function RolePick({ value, onChange }) {
         {mergeRoles(ROLES, value).map((x) => { const on = value.includes(x); return (
           <Pressable key={x} accessibilityRole="checkbox" accessibilityLabel={x} aria-checked={on} accessibilityState={{ checked: on }} onPress={() => onChange(on ? value.filter((y) => y !== x) : [...value, x])} style={({ hovered }) => [s.chip, hovered && { borderColor: c.faint }, on && { backgroundColor: c.goldWash, borderColor: c.gold }]}><T kind={on ? 'strong' : 'body'} color={on ? c.gold : c.fg}>{x}</T></Pressable>); })}
       </View>
-      <View style={s.beside}><Field label="Another role" maxLength={40} value={other} onChangeText={setOther} onSubmitEditing={add} submitBehavior="submit" style={{ flex: 1, marginTop: 0 }} /><Btn disabled={!other.trim()} onPress={add}>Add</Btn></View>
+      <View style={s.beside}><Field label="Another role" maxLength={40} value={other} onChangeText={setOther} onSubmitEditing={add} submitBehavior="submit" style={{ flex: 1, marginTop: 0 }} /><Btn disabled={!other.trim()} onPress={add} style={{ alignSelf: 'flex-end' }}>Add</Btn></View>
     </View>
   );
 }
