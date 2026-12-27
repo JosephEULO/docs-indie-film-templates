@@ -6,14 +6,15 @@ import { useAction, useLayout } from '../../../lib/hooks';
 import { useProject } from '../../../lib/project';
 import { ABOUT, labelOf, SCREENS } from '../../../lib/screens';
 import { c } from '../../../theme';
+import ProjectIdea from '../../../components/ProjectIdea';
 import { ErrorNote, OnTheWeb, T, Toggle } from '../../../components/ui';
 
 export default function Center() {
   const { at = '' } = useLocalSearchParams(); const x = useProject(); const { layout } = useLayout();
   const isScreen = SCREENS.some((s) => s.id === at) || at === 'settings';
   return (
-    <ScrollView contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 40, gap: 14 }}>
-      {at === 'modules' ? <Modules x={x} /> : isScreen ? <NotHere id={at} x={x} /> : <Overview x={x} />}
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 40, gap: 14 }}>
+      {at === 'modules' ? <Modules x={x} /> : at === 'idea' ? <ProjectIdea key={x.project.id} x={x} /> : isScreen ? <NotHere id={at} x={x} /> : <Overview x={x} />}
     </ScrollView>
   );
 }

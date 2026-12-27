@@ -10,6 +10,7 @@ import { c, f } from '../../theme';
 import { Btn, Choice, ErrorNote, Loading, OnTheWeb, T } from '../../components/ui';
 import { NewStudio, RequestAccess } from '../../components/StudioForms';
 import { ProjectFacts, Team } from '../../components/Inspector';
+import { Icon } from '../../components/icons';
 import ListRow from '../../components/ListRow';
 import PageBar from '../../components/PageBar';
 import Schedule from '../../components/Schedule';
@@ -40,7 +41,7 @@ export default function Studio() {
       <View>
         {(list.data?.studios ?? [{ id, name: studio.name }]).map((x) => <ListRow key={x.id} to={`/studio/${x.id}`} on={x.id === id} replace>{x.name}{x.role === 'admin' ? ` (${x.owner_name})` : ''}</ListRow>)}
         {(apps?.story_dept || apps?.studio_list) && <View style={s.group}><T kind="strong">In this studio</T>
-          {apps.story_dept && <OnTheWeb to={`/studio/${id}/story`} small>Story Department</OnTheWeb>}
+          {apps.story_dept && <Btn small accessibilityRole="link" onPress={() => router.push(`/studio/${id}/story`)}>Story Department</Btn>}
           {apps.studio_list && <OnTheWeb to={`/studio/${id}/list`} small>What You Got</OnTheWeb>}</View>}
         <View style={s.group}><T kind="strong">{me.inviteOnly && !me.canCreateStudios ? 'A studio of your own' : 'New studio'}</T>{me.inviteOnly && !me.canCreateStudios ? <RequestAccess /> : <NewStudio onMade={(n) => { list.reload(); router.replace(`/studio/${n}`); }} />}</View>
       </View>
@@ -54,10 +55,11 @@ export default function Studio() {
   return (
     <Workspace title={studio.name} under={`Owner: ${studio.ownerName}`} left={left} right={right}
       schedule={chooses && pick ? <Schedule project={full ?? pick} narrow={layout !== 'desk'} /> : null}
-      bar={chooses && pick ? (x) => <PageBar projectId={pick.id} {...x} /> : null}>
+      bar={chooses && pick ? (x) => <PageBar to={(at) => `/project/${pick.id}/${at}`} {...x} /> : null}>
       <ScrollView contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, gap: 18 }}>
         {asAdmin && <T kind="small">You're viewing this studio as Super Admin. What you change here is logged.</T>}
         <View style={s.head}><T kind="title" accessibilityRole="header" style={{ flexShrink: 1 }}>{many}</T>{canEdit && <OnTheWeb to={`/studio/${id}/new`} small main={!chooses}>Set up a new project</OnTheWeb>}</View>
+        {!chooses && apps?.story_dept && <Pressable accessibilityRole="link" onPress={() => router.push(`/studio/${id}/story`)} style={({ hovered }) => [s.door, hovered && { borderColor: c.faint }]}><Icon name="ideas" size={26} color={c.gold} /><View style={{ flex: 1 }}><T kind="strong">Story Department</T><T kind="small">Napkin ideas and scripts, before they're projects</T></View></Pressable>}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -7 }}>
           {projects.map((x) => <View key={x.id} style={{ width: `${100 / cols}%`, padding: 7 }}><Card p={x} narrow={cols === 2 && width < 700} on={chooses && x.id === pick?.id} press={() => (chooses && x.id !== pick?.id ? (choose(x.id), setTab('project')) : router.push(`/project/${x.id}`))} hint={chooses && x.id !== pick?.id ? 'Shows its details' : 'Opens the project'} /></View>)}
         </View>
@@ -80,6 +82,7 @@ function Card({ p, on, press, hint, narrow }) {
 const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
   group: { marginTop: 22, gap: 8, alignItems: 'flex-start' },
+  door: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: c.line, borderRadius: 6, backgroundColor: c.head },
   card: { borderWidth: 2, borderRadius: 6, overflow: 'hidden', backgroundColor: c.head },
   plate: { aspectRatio: 2.1, justifyContent: 'flex-end', padding: 14 },
   film: { fontFamily: f.display, fontSize: 28, lineHeight: 30, color: '#fff' },

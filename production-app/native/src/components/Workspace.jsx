@@ -1,7 +1,7 @@
 // The frame every signed-in screen sits in. On a Mac: a panel each side of the work, the schedule under it, and the pages along the
 // bottom. On anything smaller the panels fold away behind the same toolbar buttons and slide over the work; the pages stay put.
 import { useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { docks, startOpen } from '../lib/layout';
 import { useLayout } from '../lib/hooks';
@@ -10,16 +10,17 @@ import { c, f, gap } from '../theme';
 import { Icon } from './icons';
 import { Avatar, Btn, OnTheWeb, T } from './ui';
 
-export default function Workspace({ title, under, back, left, right, schedule, bar, children }) {
+/** `beside` names the panel this screen keeps next to the work when there's room for one. A panel with `fill` does its own scrolling. */
+export default function Workspace({ title, under, back, left, right, beside = 'left', schedule, bar, children }) {
   const { me } = useSession(); const { layout, height, insets } = useLayout(); const router = useRouter();
   // What the person opened or closed by hand is remembered for each layout, so unfolding a phone doesn't undo it.
   const [mine, setMine] = useState({});
-  const open = { ...startOpen(layout, height), ...mine[layout] };
+  const open = { ...startOpen(layout, height, beside), ...mine[layout] };
   const small = layout === 'compact' || layout === 'wide' || layout === 'short';
   const flip = (k) => setMine((m) => {
     const next = { ...m[layout], [k]: !open[k] };
     // Panels that slide over the work open one at a time.
-    if (next[k]) for (const o of ['left', 'right', 'account']) if (o !== k && !(docks(layout, o) && docks(layout, k))) { if (!docks(layout, o)) next[o] = false; }
+    if (next[k]) for (const o of ['left', 'right', 'account']) if (o !== k && !(docks(layout, o, beside) && docks(layout, k, beside))) { if (!docks(layout, o, beside)) next[o] = false; }
     return { ...m, [layout]: next };
   });
   const tool = (k, icon, label) => (
@@ -27,26 +28,29 @@ export default function Workspace({ title, under, back, left, right, schedule, b
       <Icon name={icon} size={18} color={open[k] ? c.gold : c.muted} />{!small && <Text style={[s.toolText, open[k] && { color: c.fg }]}>{label}</Text>}
     </Pressable>
   );
-  const side = (k, p) => open[k] && p && docks(layout, k) && <Panel title={p.label} style={{ width: k === 'left' ? (layout === 'desk' ? 256 : 216) : 312 }}>{p.body}</Panel>;
-  const over = ['left', 'right', 'account'].find((k) => open[k] && !docks(layout, k) && (k === 'account' || (k === 'left' ? left : right)));
+  const side = (k, p) => open[k] && p && docks(layout, k, beside) && <Panel title={p.label} fill={p.fill} style={{ width: k === 'left' ? (layout === 'desk' ? 256 : 216) : layout === 'desk' ? (p.wide ? 380 : 312) : '46%' }}>{p.body}</Panel>;
+  const over = ['left', 'right', 'account'].find((k) => open[k] && !docks(layout, k, beside) && (k === 'account' || (k === 'left' ? left : right)));
   const sheet = over === 'account' ? { label: 'You', body: <Account /> } : over === 'left' ? left : right;
-  const strip = schedule && open.schedule;
+  const strip = schedule && open.schedule; const short = layout === 'short'; const hidden = short && strip;
+  // The work keeps its place in the tree at every size, so unfolding or turning a phone never drops what someone is typing.
   const main = (
     <View style={{ flex: 1, gap }}>
       <View style={{ flex: 1, flexDirection: 'row', gap }}>
         {side('left', left)}
-        <View role="main" style={s.center}>{layout === 'short' && strip ? schedule : children}</View>
-        {layout === 'desk' && side('right', right)}
+        <View role="main" style={s.center}>
+          <View style={[{ flex: 1 }, hidden && { display: 'none' }]}>{children}</View>{hidden && schedule}
+        </View>
+        {side('right', right)}
       </View>
       {strip && layout !== 'short' && <View style={{ height: 24 + 32 * 4 + 1, backgroundColor: c.panel }}>{schedule}</View>}
     </View>
   );
   return (
-    <View style={{ flex: 1, backgroundColor: c.desk }}>
+    <KeyboardAvoidingView enabled={Platform.OS !== 'web'} behavior="padding" style={{ flex: 1, backgroundColor: c.desk }}>
       <View style={[s.top, { paddingTop: insets.top, paddingLeft: insets.left + 6, paddingRight: insets.right + 6 }]}>
         <View style={s.tools}>
           {back && <Pressable accessibilityRole="button" accessibilityLabel={back.label} onPress={() => router.navigate(back.to)} style={({ hovered }) => [s.tool, hovered && { backgroundColor: c.raised }]}><Icon name="back" size={18} color={c.muted} /></Pressable>}
-          {left && tool('left', 'left', left.label)}{schedule && tool('schedule', 'schedule', 'Schedule')}
+          {left && tool('left', left.icon ?? 'left', left.label)}{schedule && tool('schedule', 'schedule', 'Schedule')}
         </View>
         <View style={s.names}><Text numberOfLines={1} style={s.title}>{title}</Text>{under && !small && <Text numberOfLines={1} style={s.under}>{under}</Text>}</View>
         <View style={[s.tools, { justifyContent: 'flex-end' }]}>
@@ -55,23 +59,23 @@ export default function Workspace({ title, under, back, left, right, schedule, b
         </View>
       </View>
       <View style={{ height: gap }} />
-      {layout === 'short' ? <View style={{ flex: 1, flexDirection: 'row', gap }}>{bar?.({ layout, insets })}{main}</View> : main}
-      {layout !== 'short' && bar && <><View style={{ height: gap }} />{bar({ layout, insets })}</>}
+      <View style={{ flex: 1, flexDirection: 'row', gap: short ? gap : 0 }}>{short && bar ? bar({ layout, insets }) : null}{main}</View>
+      {!short && bar && <><View style={{ height: gap }} />{bar({ layout, insets })}</>}
       {over && (
         <View style={[StyleSheet.absoluteFill, { top: insets.top + 46, bottom: 0, flexDirection: over === 'left' ? 'row' : 'row-reverse' }]}>
-          <Panel title={sheet.label} onClose={() => flip(over)} style={[s.sheet, over === 'left' ? { paddingLeft: insets.left } : { paddingRight: insets.right }, { paddingBottom: insets.bottom }]}>{sheet.body}</Panel>
+          <Panel title={sheet.label} fill={sheet.fill} onClose={() => flip(over)} style={[s.sheet, sheet.wide && { maxWidth: 420 }, over === 'left' ? { paddingLeft: insets.left } : { paddingRight: insets.right }, { paddingBottom: insets.bottom }]}>{sheet.body}</Panel>
           <Pressable accessibilityLabel={`Close ${sheet.label}`} onPress={() => flip(over)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,.55)' }} />
         </View>
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
-function Panel({ title, children, onClose, style }) {
+function Panel({ title, children, onClose, style, fill }) {
   return (
     <View role="complementary" aria-label={title} style={[s.panel, style]}>
       <View style={s.panelHead}><Text style={s.panelTitle}>{title}</Text>{onClose && <Pressable accessibilityRole="button" accessibilityLabel={`Close ${title}`} hitSlop={12} onPress={onClose}><Icon name="close" size={18} color={c.muted} /></Pressable>}</View>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, paddingBottom: 28 }}>{children}</ScrollView>
+      {fill ? <View style={{ flex: 1 }}>{children}</View> : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, paddingBottom: 28 }}>{children}</ScrollView>}
     </View>
   );
 }

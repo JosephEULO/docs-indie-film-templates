@@ -5,6 +5,7 @@ import { pickLayout, startOpen, docks } from '../native/src/lib/layout.js';
 import { scheduleOf, day, span } from '../native/src/lib/schedule.js';
 import { openScreens, SCREENS, ABOUT } from '../native/src/lib/screens.js';
 import { PAGES } from '../web/src/lib/pages.js';
+import { blankOf, foldersOf, joinWords, makeSaver, nameOf } from '../native/src/lib/story.js';
 
 test('every size in the device standard gets the layout it asks for, and a Mac window gets the desk', () => {
   const sizes = [[382, 580, 'compact'], [594, 368, 'short'], [669, 867, 'wide'], [951, 585, 'two-pane'], [867, 669, 'two-pane'], [385, 571, 'compact'], [416, 657, 'compact'], [816, 616, 'two-pane'], [616, 816, 'wide'], [802, 802, 'two-pane'],
@@ -32,4 +33,31 @@ test('a project opens the screens whose module is on, and Settings only for prod
   const mods = [{ id: 'cast', on: true }, { id: 'timecards', on: true }, { id: 'script', on: false }];
   assert.deepEqual(openScreens(mods, true), ['cast', 'pay', 'modules', 'settings']); assert.deepEqual(openScreens(mods, false), ['cast', 'pay', 'modules']);
   for (const r of PAGES.flatMap((p) => p.rooms)) { assert.ok(SCREENS.some((s) => s.id === r), r); assert.ok(ABOUT[r], r); }
+});
+test('a screen can keep its right panel beside the work when there is room for one', () => {
+  assert.deepEqual(startOpen('two-pane', 700, 'right'), { left: false, right: true, schedule: false });
+  assert.equal(docks('two-pane', 'right', 'right'), true); assert.equal(docks('two-pane', 'left', 'right'), false); assert.equal(docks('wide', 'right', 'right'), false);
+});
+const napkin = (x) => ({ id: 'a', kind: 'napkin', title: '', body: '', version: 1, project: null, ...x });
+test('ideas are named from what is written, and a blank one is found again', () => {
+  assert.equal(nameOf(napkin({ body: '\n  A ferry nobody gets off\nmore' })), 'A ferry nobody gets off'); assert.equal(nameOf(napkin()), 'Untitled idea'); assert.equal(nameOf(napkin({ kind: 'script' })), 'Imported script');
+  assert.equal(blankOf([napkin({ id: 'b', body: 'x' }), napkin({ id: 'c' })]).id, 'c'); assert.equal(blankOf([napkin({ project: { id: 'p' } })]), undefined);
+  assert.deepEqual(foldersOf({ napkins: [], scripts: [], away: [] }).map((x) => x.id), ['napkins', 'scripts']); assert.equal(foldersOf({ napkins: [], scripts: [], away: [1] }).length, 3);
+  assert.equal(joinWords('one', 'two'), 'one two'); assert.equal(joinWords('one\n', 'two'), 'one\ntwo'); assert.equal(joinWords('', 'two'), 'two');
+});
+test('words save one at a time, and what is typed meanwhile goes with the next save', async () => {
+  const sent = []; let let1; const seen = [];
+  const s = makeSaver({ item: napkin(), wait: 1e6, onChange: (x) => seen.push(x.status), send: (b) => { sent.push(b); return sent.length === 1 ? new Promise((r) => { let1 = () => r({ version: 2 }); }) : Promise.resolve({ version: 3 }); } });
+  await s.flush(); assert.equal(sent.length, 0);
+  s.change({ body: 'one' }); const a = s.flush(); s.change({ body: 'one two' }); const b = s.flush(); await Promise.resolve(); assert.equal(sent.length, 1);
+  let1(); await a; await b;
+  assert.deepEqual(sent, [{ title: '', body: 'one', baseVersion: 1 }, { title: '', body: 'one two', baseVersion: 2 }]); assert.equal(s.now().status, 'saved');
+});
+test('nothing is overwritten when someone else changed the idea, until the writer picks', async () => {
+  const theirs = { title: 'T', body: 'theirs', version: 5 }; const no = () => Promise.reject(Object.assign(new Error('x'), { data: { code: 'conflict', item: theirs } }));
+  let answer = no; const sent = []; const make = () => makeSaver({ item: napkin(), wait: 1e6, onChange() {}, send: (b) => { sent.push(b); return answer(); } });
+  const mine = make(); mine.change({ body: 'mine' }); await mine.flush(); assert.equal(mine.now().status, 'conflict'); mine.change({ body: 'mine too' }); await mine.flush(); assert.equal(sent.length, 1);
+  answer = () => Promise.resolve({ version: 6 }); await mine.settle(true); assert.deepEqual(sent[1], { title: '', body: 'mine too', baseVersion: 5 }); assert.equal(mine.now().status, 'saved');
+  answer = no; const other = make(); other.change({ body: 'mine' }); await other.flush(); await other.settle(false); assert.deepEqual([other.now().body, other.now().title, other.now().status], ['theirs', 'T', 'saved']);
+  answer = () => Promise.reject(new Error('offline')); const off = make(); off.change({ body: 'x' }); await off.flush(); assert.deepEqual([off.now().status, off.now().why], ['error', 'offline']); answer = () => Promise.resolve({ version: 2 }); await off.flush(); assert.equal(off.now().status, 'saved');
 });

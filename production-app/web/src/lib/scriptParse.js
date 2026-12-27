@@ -2,6 +2,7 @@
 // Highland (.highland), Fade In (.fadein), Celtx (.celtx), PDF, Word (.docx), RTF and plain text.
 // PDFs are read by their text layout, so a scanned PDF (a picture of pages) has no text to read.
 import { unzipSync, strFromU8 } from 'fflate';
+import { pdfText } from './pdfText.js';
 
 const HEADING = /^(?:(\d+[A-Z]?)[\s.]+)?((?:INT\.?\s*\/\s*EXT|EXT\.?\s*\/\s*INT|I\/E|INT|EXT|EST)\.?)[\s.\-–]+(.+?)(?:\s+#?(\d+[A-Z]?)#?)?$/i;
 const TRANSITION = /^[A-Z\s]+TO:$|^FADE (IN|OUT)[.:]?$|^CUT TO BLACK\.?$/;
@@ -128,25 +129,6 @@ export function rtfToText(rtf) {
   // paragraph's formatting, so only \par, \line and a backslash-newline start a new line.
   return dropGroups(rtf, 'fonttbl|colortbl|stylesheet|info|listtable|listoverridetable|generator').replace(/\\\r?\n/g, '\\par ').replace(/\r?\n/g, '').replace(/\\par\b/g, '\n').replace(/\\line\b/g, '\n').replace(/\\'([0-9a-f]{2})/gi, (_, h) => CP1252[parseInt(h, 16)] || String.fromCharCode(parseInt(h, 16)))
     .replace(/\{\\\*[^{}]*\}/g, '').replace(/\\[a-z]+-?\d* ?/gi, '').replace(/[{}]/g, '');
-}
-
-async function pdfText(bytes) {
-  const pdfjs = await import('pdfjs-dist/build/pdf.mjs');
-  pdfjs.GlobalWorkerOptions.workerSrc = new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url).toString();
-  const doc = await pdfjs.getDocument({ data: bytes }).promise;
-  const pages = [];
-  for (let n = 1; n <= doc.numPages; n++) {
-    const content = await (await doc.getPage(n)).getTextContent();
-    const rows = new Map();
-    for (const it of content.items) {
-      const y = Math.round(it.transform[5]);
-      const key = [...rows.keys()].find((k) => Math.abs(k - y) <= 2) ?? y;
-      if (!rows.has(key)) rows.set(key, []);
-      rows.get(key).push({ x: it.transform[4], s: it.str });
-    }
-    pages.push([...rows.entries()].sort((a, b) => b[0] - a[0]).map(([, r]) => r.sort((a, b) => a.x - b.x).map((p) => p.s).join(' ').replace(/\s+/g, ' ')).join('\n'));
-  }
-  return { text: pages.join('\n\n'), pageCount: doc.numPages };
 }
 
 /** Reads a File and returns { format, scenes, pageCount, warnings }. */

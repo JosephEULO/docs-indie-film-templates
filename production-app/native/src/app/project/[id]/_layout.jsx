@@ -43,7 +43,7 @@ export default function ProjectFrame() {
       <Workspace title={project.title} under={studio.name} back={{ to: `/studio/${studio.id}`, label: `Back to ${studio.name}` }} left={left}
         right={{ label: 'Inspector', body: <ProjectFacts project={project} role={asAdmin ? 'Super Admin' : role} /> }}
         schedule={<Schedule project={project} narrow={layout !== 'desk'} />}
-        bar={paged ? (x) => <PageBar projectId={id} current={place.page} extra={[{ to: `/studio/${studio.id}`, icon: 'home', label: studio.name }, { to: to('modules'), icon: 'switches', label: 'Modules', on: at === 'modules' }]} {...x} /> : null}>
+        bar={paged ? (x) => <PageBar to={to} current={place.page} extra={[{ to: `/studio/${studio.id}`, icon: 'home', label: studio.name }, { to: to('modules'), icon: 'switches', label: 'Modules', on: at === 'modules' }]} {...x} /> : null}>
         {!beside && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 16, paddingTop: 6 }}>
             {paged && page && <ListRow to={to(page.id)} on={onPage}>{page.label}</ListRow>}

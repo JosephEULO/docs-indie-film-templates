@@ -26,11 +26,11 @@ export function Field({ label, hint, style, ...p }) {
   );
 }
 /** A few choices side by side, one of them on. */
-export function Choice({ options, value, onChange, label }) {
+export function Choice({ options, value, onChange, label, wrap }) {
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={s.choice}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={[s.choice, wrap && { flexWrap: 'wrap' }]}>
       {options.map(([v, l]) => (
-        <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: v === value }} aria-checked={v === value} onPress={() => onChange(v)} style={({ hovered }) => [s.choiceOne, (v === value || hovered) && { backgroundColor: v === value ? c.line : c.raised }]}>
+        <Pressable key={v} accessibilityRole="radio" accessibilityState={{ checked: v === value }} aria-checked={v === value} onPress={() => onChange(v)} style={({ hovered }) => [s.choiceOne, wrap && { flex: 0, flexBasis: 'auto', paddingHorizontal: 13 }, (v === value || hovered) && { backgroundColor: v === value ? c.line : c.raised }]}>
           <Text style={[s.choiceText, v === value && { color: c.fg }]}>{l}</Text>
         </Pressable>
       ))}

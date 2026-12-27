@@ -5,23 +5,25 @@ import { PAGES } from '../../../web/src/lib/pages.js';
 import { c, f } from '../theme';
 import { Icon } from './icons';
 
-export default function PageBar({ current, projectId, layout, insets, extra = [] }) {
+/** `to` turns a page into its address, or null for a page that has nothing to open yet (a studio's own screens, before there's a project). */
+export default function PageBar({ current, to, layout, insets, extra = [] }) {
   const rail = layout === 'short'; const roomy = layout === 'desk' || layout === 'two-pane';
-  const Item = ({ to, icon, label, on, thin }) => (
-    <Link href={to} asChild>
-      <Pressable accessibilityLabel={label} accessibilityState={{ selected: on }} aria-current={on ? 'page' : undefined} style={StyleSheet.flatten([rail ? s.railItem : s.item, !rail && !roomy && { flex: 1 }, roomy && !thin && { width: 96 }, thin && { width: 48 }, on && { backgroundColor: c.raised }])}>
+  const item = ({ to: href, icon, label, on, thin }) => {
+    const button = (
+      <Pressable key={label} disabled={!href} accessibilityLabel={label} accessibilityState={{ selected: Boolean(on), disabled: !href }} aria-current={on ? 'page' : undefined} style={StyleSheet.flatten([rail ? s.railItem : s.item, !rail && !roomy && { flex: 1 }, roomy && !thin && { width: 96 }, thin && { width: 48 }, on && { backgroundColor: c.raised }, !href && { opacity: 0.45 }])}>
         <Icon name={icon} size={rail ? 20 : 22} color={on ? c.gold : c.muted} />
         {!thin && <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[s.text, on && { color: c.fg, fontFamily: f.bold }]}>{label}</Text>}
       </Pressable>
-    </Link>
-  );
-  const pages = PAGES.map((p) => <Item key={p.id} to={`/project/${projectId}/${p.id}`} icon={p.id} label={p.label} on={p.id === current} />);
+    );
+    return href ? <Link key={label} href={href} asChild>{button}</Link> : button;
+  };
+  const pages = PAGES.map((p) => item({ to: to(p.id), icon: p.id, label: p.label, on: p.id === current }));
   if (rail) return <View role="navigation" aria-label="Pages" style={[s.rail, { paddingLeft: insets.left, paddingBottom: insets.bottom }]}>{pages}</View>;
   return (
     <View role="navigation" aria-label="Pages" style={[s.bar, { paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
       {roomy && <View style={s.side}><Text style={s.brand}>ifc production</Text></View>}
       <View style={[s.pages, !roomy && { flex: 1 }]}>{pages}</View>
-      {roomy && <View style={[s.side, { justifyContent: 'flex-end' }]}>{extra.map((x) => <Item key={x.to} thin {...x} />)}</View>}
+      {roomy && <View style={[s.side, { justifyContent: 'flex-end' }]}>{extra.map((x) => item({ thin: true, ...x }))}</View>}
     </View>
   );
 }

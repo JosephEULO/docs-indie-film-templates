@@ -7,7 +7,7 @@ const preview = process.env.EXPO_PUBLIC_PREVIEW === '1';
 const config = getDefaultConfig(__dirname);
 config.watchFolders = [...(config.watchFolders ?? []), path.resolve(__dirname, '../web/src'), ...(preview ? [path.resolve(__dirname, '../preview')] : [])];
 config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
-if (preview) {
-  config.resolver.resolveRequest = (ctx, name, platform) => (name === './src/boot' ? { type: 'sourceFile', filePath: path.resolve(__dirname, 'preview/boot.js') } : ctx.resolveRequest(ctx, name, platform));
-}
+// Two files are swapped for this app's own: the preview's start, and the PDF reader, which needs a browser.
+const swap = { './pdfText.js': 'src/lib/pdfText.js', ...(preview ? { './src/boot': 'preview/boot.js' } : {}) };
+config.resolver.resolveRequest = (ctx, name, platform) => (swap[name] ? { type: 'sourceFile', filePath: path.resolve(__dirname, swap[name]) } : ctx.resolveRequest(ctx, name, platform));
 module.exports = config;
