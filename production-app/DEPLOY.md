@@ -57,7 +57,7 @@ One module switch, `studio_list`, off. Each person has a profile of their own (n
 1. **The code.** On branch `claude/workflow-build-story-department-1liwgi`. It is safe without its tables: with the switch missing, nothing shows and nothing reads them. Goes live only on Joey's yes.
 2. **Its tables.** Not run. `migrations/0010_studio_list.sql` adds two tables, `profiles` and `studio_list`, three indexes, and the switch, off. No existing row changes. Runs only on Joey's yes to that step.
 3. **Turning it on.** Super Admin > Module switches. A producer can switch it off for one project.
-4. **Who sees what.** A studio's list is only for that studio's team. A profile and its gear show to the studios that person has joined, and are read from the profile, not copied. Super Admin views are logged.
+4. **Who sees what.** A studio's list is only for that studio's team. A profile and its gear show to the studios that person has joined, and are read from the profile, not copied. What a Super Admin changes is logged; what they look at is not.
 5. **Email and sign-in** stay with the community account. Nothing from the community site is copied in.
 
 ## Running it locally
