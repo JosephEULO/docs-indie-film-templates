@@ -19,7 +19,7 @@ export default function Workspace({ title, under, back, left, right, beside = 'l
   const open = { ...startOpen(layout, height, beside), ...mine[layout] };
   const small = layout === 'compact' || layout === 'wide' || layout === 'short';
   const now = right?.now;
-  useEffect(() => { if (now) setMine((m) => ({ ...m, [layout]: { ...m[layout], ...(docks(layout, 'right', beside) ? {} : { left: false, account: false }), right: true } })); }, [now]);   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (now) setMine((m) => ({ ...m, [layout]: { ...m[layout], ...(docks(layout, 'right', beside) ? {} : { left: false, account: false }), right: true } })); }, [now, layout]);   // eslint-disable-line react-hooks/exhaustive-deps
   const flip = (k) => {
     if (k === 'right' && open.right) right?.onClose?.();
     setMine((m) => {
