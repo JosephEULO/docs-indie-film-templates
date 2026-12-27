@@ -14,7 +14,7 @@ const WHAT = 'You\'d set up the film\'s company, its EIN, a project bank account
 
 function Question({ busy, onAnswer }) {
   return (
-    <section className="ready ask" aria-label="Next step">
+    <section className="bask asks" aria-label="Next step">
       <div><h2>{QUESTION}</h2><p>{WHAT}</p></div>
       <div className="row"><button className="btn gold" type="button" disabled={busy} onClick={() => onAnswer('yes')}>Yes, prepare it</button><button className="btn" type="button" disabled={busy} onClick={() => onAnswer('later')}>Not yet</button></div>
     </section>
@@ -34,12 +34,12 @@ export function ScriptDone({ project, modules, reload }) {
   let body;
   if (!setup.scriptDoneAt) {
     if (!canMark) return null;
-    body = <div className="ready"><p>{setup.answer === 'yes' ? 'You\'re back to writing. Business setup keeps its place.' : 'Finished writing? Say so, and pre-production can start.'}</p><div className="row"><button className="btn" type="button" disabled={a.busy} onClick={() => mark(true)}>The script is done</button>{setup.answer === 'yes' && open}</div></div>;
+    body = <div className="bask"><p>{setup.answer === 'yes' ? 'You\'re back to writing. Business setup keeps its place.' : 'Finished writing? Say so, and pre-production can start.'}</p><div className="row"><button className="btn" type="button" disabled={a.busy} onClick={() => mark(true)}>The script is done</button>{setup.answer === 'yes' && open}</div></div>;
   } else if (setup.answer === '' && canEdit) {
     body = <Question busy={a.busy} onAnswer={answer} />;
   } else {
     body = (
-      <div className="ready">
+      <div className="bask">
         <p>Script marked done {fmtDate(setup.scriptDoneAt)}{setup.scriptDoneBy ? ` by ${setup.scriptDoneBy}` : ''}. {setup.answer === 'yes' ? `Business setup: ${doneCount(setup)} of ${STEPS.length} steps done.` : canEdit ? 'Pre-production can start whenever you want.' : 'A producer decides when pre-production starts.'}</p>
         <div className="row">{setup.answer === 'yes' ? open : canEdit && <button className="btn gold sm" type="button" disabled={a.busy} onClick={() => answer('yes')}>Prepare for pre-production</button>}
           {canMark && <button className="btn ghost sm" type="button" disabled={a.busy} onClick={() => mark(false)}>Keep writing</button>}</div>
