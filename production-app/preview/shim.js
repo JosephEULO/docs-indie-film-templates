@@ -1,13 +1,14 @@
 // Preview mode: the real app's screens with a sample production. Reads come from responses recorded on a
 // local test copy of the app; changes are accepted on screen but nothing is saved.
 import sample from './sample-data.json';
+import { looksLikeNumber } from '../web/src/lib/bizSetup.js';
 
 const { rec, studio, project, other, day1, rhea } = sample;
 window.IFC_PREVIEW = true;
 // A preview page can't use the microphone, so Talk says so at once and typing still works.
 window.SpeechRecognition = class { start() { throw new Error('no microphone in the preview'); } stop() {} abort() {} };
 try { localStorage.setItem('ifc_prod_token', 'preview-session-token-000000'); } catch { /* storage blocked */ }
-if (!window.location.hash || window.location.hash === '#') window.location.hash = `/project/${project}/story`;
+if (!window.location.hash || window.location.hash === '#') window.location.hash = `/project/${project}/editor`;
 
 // The Story Department and the switches work for as long as the page is open, so an idea can be written and made a project.
 const copy = (x) => JSON.parse(JSON.stringify(x));
@@ -31,6 +32,21 @@ const story = {
     rec[`/api/studios/${studio}`].projects.push({ id, title, type: b.type || 'Other', status: 'Development', phases: [0, 1, 2, 3, 4], people: 0 });
     if (i.kind === 'script') rec[`/api/projects/${id}/script`] = { script: { filename: i.filename, scene_count: i.sceneCount, page_count: i.pageCount, warnings: i.warnings }, scenes: i.scenes.map((s, n) => ({ ...s, id: `${id}-${n}`, items: s.characters.map((label, c) => ({ id: `${n}-${c}`, category: 'cast', label })) })) };
     i.project = { id, title }; return { id, scenes: i.sceneCount }; },
+};
+
+// Business setup keeps its place while the page is open too, so the whole path can be clicked through.
+const business = (id, what, b) => {
+  const r = rec[`/api/projects/${id}/business`]; const s = r.setup;
+  if (what === 'script') Object.assign(s, { scriptDoneAt: b.done ? new Date().toISOString() : null, scriptDoneBy: b.done ? 'Sam Rivera' : '', answer: s.answer === 'yes' ? 'yes' : '' });
+  else if (what === 'answer') { s.answer = b.answer; const p = rec[`/api/projects/${id}`].project; if (b.answer === 'yes' && p.status === 'Development') p.status = 'Pre-production'; }
+  else {
+    if (looksLikeNumber(b.companyName)) return ok({ error: 'That looks like an ID or account number. Type only the company\'s name; those numbers stay out of the app.' }, 400);
+    for (const k of ['companyKind', 'companyName', 'state']) if (k in b) s[k] = b[k];
+    if (b.step) s.steps[b.step.id] = { status: b.step.status, date: b.step.status === 'todo' ? '' : b.step.date };
+    if (b.paper) s.papers[b.paper.id] = b.paper.on;
+    Object.assign(s, { version: s.version + 1, updatedAt: new Date().toISOString(), updatedByName: 'Sam Rivera' });
+  }
+  return ok(copy(r));
 };
 
 const ok = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }));
@@ -66,6 +82,8 @@ window.fetch = async (input, opts = {}) => {
     return ok({ ok: true, version: i.version });
   }
   if (path === `/api/studios/${studio}/story`) return ok({ id: story.add(body), version: 1 });
+  const biz = /^\/api\/projects\/([^/]+)\/business(?:\/(script|answer))?$/.exec(path);
+  if (biz && rec[path.replace(/\/(script|answer)$/, '')]) return business(biz[1], biz[2], body);
   const sw = /^\/api\/(?:projects\/([^/]+)\/modules|admin\/modules\/([^/]+))$/.exec(path);
   if (sw && method === 'PUT') {
     const id = sw[1] ? body.module : sw[2]; const flip = (list, key) => { const m = list?.find((x) => x.id === id); if (m) { m[key] = body.enabled; if (key === 'on' && !sw[1]) m.appOn = body.enabled; } };

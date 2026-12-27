@@ -4,12 +4,13 @@ import { useState, useRef } from 'react';
 import { get, post, del } from '../api.js';
 import { ErrorNote, Loading, useAction, useLoad, useToast, eighthsLabel } from '../ui.jsx';
 import { parseScriptFile } from '../lib/scriptParse.js';
+import { ScriptDone } from './Business.jsx';
 
 const CATS = [['cast', 'Cast', '--bd-cast'], ['extras', 'Extras', '--bd-extras'], ['props', 'Props', '--bd-props'], ['wardrobe', 'Wardrobe', '--bd-wardrobe'], ['vehicle', 'Vehicles', '--bd-vehicle'],
   ['sfx', 'Special effects', '--bd-sfx'], ['sound', 'Sound', '--bd-sound'], ['makeup', 'Makeup', '--bd-cast'], ['stunts', 'Stunts', '--bd-sfx'], ['set', 'Set dressing', '--bd-props']];
 const FORMATS = ['Final Draft (.fdx)', 'Fountain', 'Highland', 'Fade In', 'Celtx (HTML)', 'Word (.docx)', 'RTF', 'PDF', 'Plain text'];
 
-export default function Script({ project, canEdit }) {
+export default function Script({ project, canEdit, modules, reload }) {
   const data = useLoad(() => get(`/api/projects/${project.id}/script`), [project.id]);
   const [sel, setSel] = useState(null);
   const file = useRef(null);
@@ -45,6 +46,7 @@ export default function Script({ project, canEdit }) {
         </div>
       )}
       <ErrorNote error={up.error} />
+      {scenes.length > 0 && <ScriptDone project={project} modules={modules} reload={reload} />}
       {script?.warnings?.length > 0 && <p className="note">{script.warnings.join(' ')}</p>}
       {scenes.length > 0 ? (
         <div className="script-grid">

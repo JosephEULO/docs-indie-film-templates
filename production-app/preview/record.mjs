@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { startWorker } from '../test/harness.mjs';
 import { fromFountain } from '../web/src/lib/screenplay.js';
 
-const ALL_MODULES = ['cot', 'rates', 'timecards', 'expenses', 'budget_report', 'editor', 'cs_confirm', 'cs_sms', 'cs_report', 'cs_weather', 'cs_templates', 'pages', 'story_dept', 'story_guide'];
+const ALL_MODULES = ['cot', 'rates', 'timecards', 'expenses', 'budget_report', 'editor', 'cs_confirm', 'cs_sms', 'cs_report', 'cs_weather', 'cs_templates', 'pages', 'story_dept', 'story_guide', 'biz_setup'];
 const extraSteps = []; // module seeds add themselves here: async (ctx) => {}
 const extraReads = []; // and the reads their screens make: (ctx) => ['/api/...']
 
@@ -192,7 +192,7 @@ for (const step of extraSteps) await step(ctx);
 
 const reads = [
   '/api/config', '/api/me', '/api/studios', `/api/studios/${studio}`, '/api/admin',
-  ...[project, other].flatMap((p) => [`/api/projects/${p}`, `/api/projects/${p}/people`, `/api/projects/${p}/script`, `/api/projects/${p}/shots`, `/api/projects/${p}/callsheets`, `/api/projects/${p}/activity`, `/api/projects/${p}/cot`]),
+  ...[project, other].flatMap((p) => [`/api/projects/${p}`, `/api/projects/${p}/people`, `/api/projects/${p}/script`, `/api/projects/${p}/shots`, `/api/projects/${p}/callsheets`, `/api/projects/${p}/activity`, `/api/projects/${p}/cot`, `/api/projects/${p}/business`]),
   ...Object.values(people).map((p) => `/api/people/${p.id}`), `/api/callsheets/${day1}`, `/api/callsheets/${day2}`,
   `/api/projects/${project}/pay-rules`, `/api/projects/${project}/rates`, `/api/projects/${project}/timecards`, `/api/projects/${project}/expenses`, `/api/projects/${project}/petty-cash`, `/api/projects/${project}/budget`,
   `/api/projects/${project}/editor`, `/api/editor/${docId}`, `/api/editor/${docId}/versions`, `/api/editor/${docId}/comments`,

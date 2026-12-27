@@ -10,6 +10,7 @@ import { Avatar, ErrorNote, Loading, Pill, Toggle, useAction, useLoad, useToast,
 import { parseScriptFile } from '../lib/scriptParse.js';
 import * as SP from '../lib/screenplay.js';
 import './ScriptEditor.css';
+import { ScriptDone } from './Business.jsx';
 
 const PLAIN = (() => { try { const d = document.createElement('div'); d.contentEditable = 'plaintext-only'; return d.contentEditable === 'plaintext-only'; } catch { return false; } })();
 const MAC = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
@@ -24,7 +25,12 @@ const noteKey = (id) => `ifc-editor-note-${id}`;
 const KIND = { created: 'Started', manual: 'Saved version', auto: 'Automatic', restore: 'Before a restore', revision: 'Before a revision set', lock: 'Before a scene number change' };
 
 export default function ScriptEditor(props) {
-  return props.sub ? <DocLoader key={props.sub} docId={props.sub} {...props} /> : <DocList {...props} />;
+  return (
+    <>
+      <ScriptDone project={props.project} modules={props.modules} reload={props.reload} />
+      {props.sub ? <DocLoader key={props.sub} docId={props.sub} {...props} /> : <DocList {...props} />}
+    </>
+  );
 }
 
 // --- the list of scripts and starting a new one --------------------------------------------------------------

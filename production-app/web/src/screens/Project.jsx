@@ -10,12 +10,13 @@ import ScriptEditor from './ScriptEditor.jsx';
 import { RatesTimecards, Expenses, BudgetReport } from './Money.jsx';
 import { useEffect, useRef, useState } from 'react';
 import { ProjectStory } from './Story.jsx';
+import Business from './Business.jsx';
 import PageBar from '../components/PageBar.jsx';
 import { PAGES, placeFor, roomsOf } from '../lib/pages.js';
 
 // [tab, label, module or modules that show it]. Phase 2 tabs appear only when their module is on.
 const TABS = [['cast', 'Cast & Crew', 'cast'], ['editor', 'Script Editor', 'editor'], ['script', 'Script & Breakdown', 'script'], ['shots', 'Shot List', 'shots'], ['calls', 'Call Sheets', 'calls'],
-  ['cot', 'Chain of Title', 'cot'], ['pay', 'Rates & Timecards', ['rates', 'timecards']], ['expenses', 'Expenses', 'expenses'], ['budget', 'Budget Report', 'budget_report'], ['idea', 'Idea', 'story_dept']];
+  ['cot', 'Chain of Title', 'cot'], ['pay', 'Rates & Timecards', ['rates', 'timecards']], ['expenses', 'Expenses', 'expenses'], ['budget', 'Budget Report', 'budget_report'], ['idea', 'Idea', 'story_dept'], ['business', 'Business setup', 'biz_setup']];
 
 export default function Project({ id, tab, sub, me }) {
   const p = useLoad(() => get(`/api/projects/${id}`), [id]);
@@ -63,6 +64,7 @@ function Screen({ active, ctx }) {
       {active === 'expenses' && <Expenses {...ctx} />}
       {active === 'budget' && <BudgetReport {...ctx} />}
       {active === 'idea' && <ProjectStory {...ctx} />}
+      {active === 'business' && <Business {...ctx} />}
       {active === 'modules' && <Modules {...ctx} />}
       {active === 'settings' && <Settings {...ctx} />}
     </>
