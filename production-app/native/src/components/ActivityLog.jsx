@@ -49,7 +49,7 @@ export default function ActivityLog({ d, q }) {
 /** The same thing done over and over reads as one line, and opens to all of them. */
 function Run({ run, ...x }) {
   const [open, setOpen] = useState(false); if (run.length < 3) return run.map((r) => <Entry key={r.id} x={r} {...x} />);
-  return <>{(open ? run : run.slice(0, 1)).map((r) => <Entry key={r.id} x={r} {...x} />)}<Pressable accessibilityRole="button" aria-expanded={open} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={({ hovered }) => [s.fold, x.wide && { paddingLeft: 92 }, hovered && { backgroundColor: c.head }]}><T kind="small" color={c.gold}>{open ? 'Show less' : `and ${run.length - 1} more like this`}</T></Pressable></>;
+  return <>{(open ? run : run.slice(0, 1)).map((r) => <Entry key={r.id} x={r} {...x} />)}<Pressable accessibilityRole="button" aria-expanded={open} accessibilityState={{ expanded: open }} onPress={() => setOpen(!open)} style={({ hovered }) => [s.fold, x.wide && { paddingLeft: 104 }, hovered && { backgroundColor: c.head }]}><T kind="small" color={c.gold}>{open ? 'Show less' : `and ${run.length - 1} more like this`}</T></Pressable></>;
 }
 function Entry({ x, names, wide, dated, q }) {
   const { who, did } = tell(x, names); const where = [!q?.studio && x.action !== 'studio_created' && x.studio_name, x.project_title, asAdmin(x) && 'as Super Admin'].filter(Boolean).join(', '); const at = dated ? when(x.at) : timeOf(x.at);
