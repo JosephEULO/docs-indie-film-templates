@@ -55,11 +55,13 @@ function AddPerson({ list, x }) {
 }
 function FromList({ list, kind, projectId, onPick }) {
   const [q, setQ] = useState(''); const fits = (p) => (kind === 'actor' ? p.roles.includes('Actor') : p.roles.some((r) => r !== 'Actor'));
-  const found = list.people.filter((p) => matches(p, q)).sort((a, b) => fits(b) - fits(a)); const shown = found.slice(0, 5);
+  const here = (p) => p.films.some((m) => m.id === projectId);
+  const found = list.people.filter((p) => matches(p, q)).sort((a, b) => here(a) - here(b) || fits(b) - fits(a)); // whoever isn't on this one yet comes first
+  const shown = found.slice(0, 5);
   return (
     <View style={s.box}>
       <Field label="Someone you already have" placeholder="Name or role" value={q} onChangeText={setQ} autoCorrect={false} style={{ marginTop: 0 }} />
-      {shown.map((p) => <Pressable key={p.id} accessibilityRole="button" onPress={() => onPick(p)} style={({ hovered }) => [s.mate, hovered && { backgroundColor: c.raised }]}><Avatar name={p.name} size={28} /><View style={{ flex: 1 }}><T kind="strong">{p.name}</T><T kind="small">{p.roles.join(', ') || 'No roles yet'}</T></View>{p.films.some((m) => m.id === projectId) && <T kind="small">On this project</T>}</Pressable>)}
+      {shown.map((p) => <Pressable key={p.id} accessibilityRole="button" onPress={() => onPick(p)} style={({ hovered }) => [s.mate, hovered && { backgroundColor: c.raised }]}><Avatar name={p.name} size={28} /><View style={{ flex: 1 }}><T kind="strong">{p.name}</T><T kind="small">{p.roles.join(', ') || 'No roles yet'}</T></View>{here(p) && <T kind="small">On this project</T>}</Pressable>)}
       {!found.length && <T kind="small">No one matches. Add them below.</T>}{found.length > shown.length && <T kind="small">{found.length - shown.length} more. Type to narrow it down.</T>}
     </View>
   );
@@ -140,7 +142,8 @@ function Next({ p, id, act, busy, sure, setSure, isProducer, canEdit, setLink, d
     <View style={s.next}>
       {at === 'Signed' && <>{say('They\'re signed. Mark them wrapped when their work is done.')}<Btn disabled={busy} onPress={() => act(() => post(`/api/people/${id}/wrap`), 'Marked wrapped')}>Mark wrapped</Btn></>}
       {p.status === 'Received' && <>{say('They have everything. Submit their credit next.')}<Btn main disabled={busy} onPress={() => act(() => post(`/api/people/${id}/credit-submitted`), 'Credit marked submitted')}>Credit submitted</Btn></>}
-      <Fold title="Send them a copy" lead="Paste a link to their files" start={p.status === 'Delivery due' || Boolean(p.delivery.items.some((i) => i.late))}>
+      {at === 'Wrapped' && p.status === 'Delivery due' && say('They\'ve wrapped. Send their copy before it\'s due.')}
+      <Fold key={p.status} title="Send them a copy" lead="Paste a link to their files" start={p.status === 'Delivery due' || Boolean(p.delivery.items.some((i) => i.late))}>
         <Choice label="Which copy" value={d.kind} onChange={(kind) => setD({ ...d, kind })} options={COPIES} />
         <Field label="Link to the files" placeholder="https://" value={d.link} onChangeText={(v) => setD({ ...d, link: v })} keyboardType="url" autoCapitalize="none" autoCorrect={false} />
         <Btn style={{ marginTop: 12 }} disabled={busy || !d.link.trim()} onPress={() => act(async () => { await post(`/api/people/${id}/deliveries`, d); setD({ ...d, link: '' }); }, 'Delivery recorded')}>Record delivery</Btn>

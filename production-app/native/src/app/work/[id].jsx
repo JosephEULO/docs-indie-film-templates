@@ -64,7 +64,7 @@ function Profile({ p, act, busy, own }) {
       {!f.noImdb && box('imdb', 'IMDb page', { keyboardType: 'url', autoCapitalize: 'none', placeholder: 'https://www.imdb.com/name/' })}
       <View style={{ marginTop: 8 }}><Check label="No IMDb page yet" on={f.noImdb} onChange={(noImdb) => setF({ ...f, noImdb, ...(noImdb ? { imdb: '' } : {}) })} /><Check label="I'm under 18" on={f.under18} onChange={(under18) => setF({ ...f, under18 })} /></View>
       {f.under18 && <><T kind="small">Your parent or guardian signs with you.</T>{box('guardianName', 'Guardian\'s name', { autoCapitalize: 'words' })}{box('guardianEmail', 'Guardian\'s email', { keyboardType: 'email-address', autoCapitalize: 'none' })}</>}
-      <Btn main style={{ marginTop: 16 }} disabled={busy || f.legalName.trim().length < 2} onPress={() => act('profile', f, 'Profile saved')}>Save profile</Btn>
+      <Btn main={p.storedStatus === 'Invited'} style={{ marginTop: 16 }} disabled={busy || f.legalName.trim().length < 2} onPress={() => act('profile', f, 'Profile saved')}>{p.storedStatus === 'Invited' ? 'Save profile' : 'Save changes'}</Btn>
     </View>
   );
 }

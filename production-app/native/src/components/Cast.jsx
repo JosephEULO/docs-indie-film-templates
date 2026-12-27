@@ -57,7 +57,7 @@ function Events({ projectId, events, isProducer, changed }) {
       {!events.length && <T kind="small">Nothing logged yet.</T>}
       {isProducer && <View style={s.log}>
         <Pick label="What happened" value={kind} options={EVENTS} onChange={setKind} style={{ flexGrow: 1, flexBasis: 180, maxWidth: 260 }} /><DayField label="When" value={date} onChange={setDate} style={{ flexGrow: 1, flexBasis: 140, maxWidth: 180 }} />
-        <Btn disabled={a.busy} onPress={() => a.run(async () => { await post(`/api/projects/${projectId}/events`, { kind, date }); changed(); })}>Log it</Btn>
+        <Btn style={{ alignSelf: 'flex-end' }} disabled={a.busy} onPress={() => a.run(async () => { await post(`/api/projects/${projectId}/events`, { kind, date }); changed(); })}>Log it</Btn>
       </View>}
       <ErrorNote error={a.error} />
     </View>

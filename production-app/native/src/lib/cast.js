@@ -10,7 +10,7 @@ export const CREW_ROLES = ['Writer', 'Director', 'Producer', 'Cinematographer', 
 export const ROLE_TYPES = ['Lead', 'Supporting', 'Background', 'Under-five'];
 export const PAYOUTS = [['quarterly', 'Quarterly'], ['semi-annually', 'Semi-annually'], ['annually', 'Annually']];
 export const TRIGGERS = [['scene_cut', 'Their scenes are cut'], ['picture_lock', 'Picture lock'], ['festival', 'First festival screening'], ['release', 'Public release'], ['festival_or_release', 'Festival or release, whichever is first'], ['fixed_date', 'A fixed date']];
-export const COPIES = [['scenes', 'Scenes'], ['full', 'Full copy'], ['unfinished', 'Unfinished cut']];
+export const COPIES = [['scenes', 'Scenes'], ['full', 'Full copy'], ['unfinished', 'Unfinished']];
 
 export const doing = (p) => p.role || (p.kind === 'actor' ? 'Cast' : 'Crew');
 const days = (n) => (n === 0 ? 'today' : n === 1 ? 'tomorrow' : `in ${n} days`);
