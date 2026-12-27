@@ -116,7 +116,7 @@ function Register({ d, at, a, act, show }) {
         <>
           {left.map((y) => (
             <Box key={y.id}><View style={s.between}><T kind="strong" style={{ flexShrink: 1 }}>{y.title}</T><T kind="small">{y.draft ? `${y.draft} draft` : d.lockOn ? 'Not locked yet' : ''}</T></View>
-              {y.why ? <><T kind="small">{y.why}</T><Btn small quiet onPress={() => router.push(`${page}/editor?doc=${y.id}`)}>Open the script</Btn></> : <Btn main={!doneOnes(d).some((r) => r.docId === y.id)} small onPress={() => start({ docId: y.id, title: y.title, draft: y.draft, writers: y.writer })}>Register this draft</Btn>}</Box>
+              {y.why ? <><T kind="small">{y.why}</T><Btn small onPress={() => router.push(`${page}/editor?doc=${y.id}`)}>Open the script</Btn></> : <Btn main={!doneOnes(d).some((r) => r.docId === y.id)} small onPress={() => start({ docId: y.id, title: y.title, draft: y.draft, writers: y.writer })}>Register this draft</Btn>}</Box>
           ))}
           {!d.scripts.length && <T kind="small">There's no script in this project's Script Editor yet.</T>}
           {d.canEdit && <View style={{ gap: 6 }}><T kind="small">Wrote it somewhere else?</T><Btn small disabled={a.busy} onPress={outside}>Pick the file</Btn></View>}

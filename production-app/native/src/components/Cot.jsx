@@ -79,7 +79,7 @@ function Rights({ x, d, roomy }) {
       {kinds.map((k) => (
         <View key={k}><T kind="h2" accessibilityRole="header" style={{ marginBottom: 4 }}>{d.categories[k]}</T>
           {d.items.filter((i) => i.category === k).map((i) => {
-            const [word, tone] = rightState(i, d.statuses); const dates = [i.signed_on && `Signed ${day(i.signed_on)}`, i.expires_on && `${i.expired ? 'Expired' : 'Expires'} ${day(i.expires_on)}`].filter(Boolean).join('. ');
+            const [word, tone] = rightState(i, d.statuses); const dates = [i.signed_on && `${{ received: 'Received', requested: 'Sent' }[i.status] ?? 'Signed'} ${day(i.signed_on)}`, i.expires_on && `${i.expired ? 'Expired' : 'Expires'} ${day(i.expires_on)}`].filter(Boolean).join('. ');
             const state = <><Tag tone={tone}>{word}</Tag>{dates ? <T kind="small" color={i.expired ? c.bad : i.expiringSoon ? TONE.warn : undefined}>{dates}</T> : null}</>;
             return (
               <Row key={i.id} on={card.open?.id === i.id} onPress={() => card.show({ kind: 'item', id: i.id })}>
