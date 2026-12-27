@@ -20,7 +20,7 @@ export default function PhoneSheet({ p, id, layout, insets = { left: 0, right: 0
   const bar = (
     <View accessibilityRole="tablist" style={rail ? [s.rail, { paddingLeft: insets.left, paddingBottom: insets.bottom }] : [s.bar, { paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
       {tabs.map(([k, label, icon]) => { const on = k === at; return (
-        <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} aria-selected={on} onPress={() => setTab(k)} style={({ hovered }) => [rail ? s.railItem : s.item, both && { flex: 0, width: 120 }, (on || hovered) && { backgroundColor: c.raised }]}>
+        <Pressable key={k} accessibilityRole="tab" accessibilityState={{ selected: on }} aria-selected={on} onPress={() => setTab(k)} style={({ hovered }) => [rail ? s.railItem : s.item, both ? { width: 120 } : { flex: 1 }, (on || hovered) && { backgroundColor: c.raised }]}>
           <Icon name={icon} size={21} color={on ? c.gold : c.muted} /><Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[s.tabText, on && { color: c.fg, fontFamily: f.bold }]}>{label}</Text>
         </Pressable>); })}
     </View>
@@ -31,7 +31,7 @@ export default function PhoneSheet({ p, id, layout, insets = { left: 0, right: 0
       <View style={{ flex: 1, flexDirection: rail ? 'row' : 'column', gap: 2 }}>
         {rail && bar}
         <View style={{ flex: 1, flexDirection: 'row', gap: 2 }}>
-          {both && <ScrollView style={[s.pane, { flexGrow: 0, width: '42%', maxWidth: 460 }]} contentContainerStyle={pad}>{mine}</ScrollView>}
+          {both && <ScrollView style={s.left} contentContainerStyle={pad}>{mine}</ScrollView>}
           <ScrollView key={at} style={s.pane} contentContainerStyle={[pad, { maxWidth: 720 }]}>{at === 'call' ? mine : Body ? <Body {...x} /> : null}</ScrollView>
         </View>
         {!rail && bar}
@@ -107,11 +107,11 @@ function Crew({ p, me, off }) {
 }
 const s = StyleSheet.create({
   top: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, backgroundColor: c.head, marginBottom: 2 }, film: { fontFamily: f.display, fontSize: 19, color: c.fg, flexShrink: 1 }, dayNo: { fontFamily: f.mid, fontSize: 13, color: c.muted },
-  pane: { flex: 1, backgroundColor: c.panel }, big: { fontFamily: f.display, fontSize: 72, lineHeight: 78, letterSpacing: -1.5, color: c.gold },
+  pane: { flex: 1, backgroundColor: c.panel }, left: { flexGrow: 0, flexShrink: 0, width: '42%', maxWidth: 460, backgroundColor: c.panel }, big: { fontFamily: f.display, fontSize: 72, lineHeight: 78, letterSpacing: -1.5, color: c.gold },
   done: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44 }, banner: { borderLeftWidth: 3, borderLeftColor: AMBER, paddingLeft: 12, paddingVertical: 4 },
   time: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.soft }, at: { fontFamily: f.bold, fontSize: 15, lineHeight: 20, width: 76, color: c.fg },
   plan: { flexDirection: 'row', gap: 12, paddingVertical: 11, paddingHorizontal: 12, borderLeftWidth: 3, borderLeftColor: 'transparent', borderBottomWidth: 1, borderBottomColor: c.soft },
   card: { borderWidth: 1, borderColor: c.line, borderRadius: 6, padding: 14, gap: 2, backgroundColor: c.head }, person: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8, paddingHorizontal: 8, marginHorizontal: -8, borderBottomWidth: 1, borderBottomColor: c.soft },
-  bar: { flexDirection: 'row', justifyContent: 'center', backgroundColor: c.head }, item: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3 },
-  rail: { backgroundColor: c.head }, railItem: { width: 72, flex: 1, alignItems: 'center', justifyContent: 'center', gap: 2 }, tabText: { fontFamily: f.mid, fontSize: 11.5, color: c.muted },
+  bar: { flexDirection: 'row', justifyContent: 'center', backgroundColor: c.head }, item: { minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 3 },
+  rail: { backgroundColor: c.head }, railItem: { width: 72, alignItems: 'center', justifyContent: 'center', gap: 2 }, tabText: { fontFamily: f.mid, fontSize: 11.5, color: c.muted },
 });

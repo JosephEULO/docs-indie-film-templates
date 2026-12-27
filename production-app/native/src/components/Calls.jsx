@@ -63,8 +63,8 @@ function Day({ x, id, sheets }) {
   return (
     <View style={{ gap: 14 }}>
       <View style={s.head}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}><Btn small quiet style={{ marginLeft: -12 }} accessibilityRole="link" onPress={() => router.navigate(to('calls'))}>All days</Btn>
-          {sheets.length > 1 ? <Pick label="Shoot day" bare value={id} options={sheets.map((z) => [z.id, `Day ${z.day_number}${z.shoot_date ? `, ${dayText(z.shoot_date)}` : ''}`])} onChange={(v) => router.navigate(`${to('calls')}?day=${v}`)} style={{ marginTop: 0, width: 190 }} /> : <T kind="strong">Day {no}</T>}</View>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}><Btn small quiet style={{ marginLeft: -12, alignSelf: 'center' }} accessibilityRole="link" onPress={() => router.navigate(to('calls'))}>All days</Btn>
+          {sheets.length > 1 ? <Pick label="Shoot day" bare value={id} options={sheets.map((z) => [z.id, `Day ${z.day_number}${z.shoot_date ? `, ${dayText(z.shoot_date)}` : ''}`])} onChange={(v) => router.navigate(`${to('calls')}?day=${v}`)} style={{ marginTop: 0, width: 222 }} /> : <T kind="strong">Day {no}</T>}</View>
         <T kind="small" accessibilityLiveRegion="polite" color={(report ? rep : s1).saveError ? c.bad : undefined}>{word}</T>
       </View>
       {(report ? rep : s1).saveError && <View style={s.line}><ErrorNote error={(report ? rep : s1).saveError} /><Btn small onPress={(report ? d.report : d.sheet).save}>Save again</Btn></View>}

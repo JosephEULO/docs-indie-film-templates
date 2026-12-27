@@ -101,7 +101,7 @@ function Layout({ x, id, d, data, set, take, all }) {
       {layout.map((k, i) => { const off = hidden.includes(k); return (
         <View key={k} style={s.lay}><T kind="strong" color={off ? c.faint : undefined} style={{ flex: 1 }}>{SECTION_LABELS[k]}</T>
           {k !== 'header' && <>
-            <Btn small quiet accessibilityLabel={`${off ? 'Show' : 'Hide'} ${SECTION_LABELS[k]}`} onPress={() => set({ hidden: off ? hidden.filter((h) => h !== k) : [...hidden, k] })}>{off ? 'Show' : 'Hide'}</Btn>
+            <Btn small quiet style={{ alignSelf: 'center' }} accessibilityLabel={`${off ? 'Show' : 'Hide'} ${SECTION_LABELS[k]}`} onPress={() => set({ hidden: off ? hidden.filter((h) => h !== k) : [...hidden, k] })}>{off ? 'Show' : 'Hide'}</Btn>
             <Arrow up label={`Move ${SECTION_LABELS[k]} up`} disabled={i <= 1} onPress={() => set({ layout: moved(layout, i, -1) })} /><Arrow label={`Move ${SECTION_LABELS[k]} down`} disabled={i === last} onPress={() => set({ layout: moved(layout, i, 1) })} /></>}</View>); })}
       {!usual && <Btn small quiet style={{ marginLeft: -12, marginTop: 6 }} onPress={() => set({ layout: SECTIONS, hidden: ['walkie'] })}>Back to the usual layout</Btn>}
       {all.templatesOn && <Templates x={x} id={id} d={d} onApplied={take} />}
