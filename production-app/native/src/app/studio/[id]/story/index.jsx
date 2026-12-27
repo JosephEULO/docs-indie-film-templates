@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { get, patch, post } from '../../../../lib/api';
+import { get, patch, post, PREVIEW } from '../../../../lib/api';
 import { useAction, useLayout, useLoad } from '../../../../lib/hooks';
 import { pickScript, readScript } from '../../../../lib/pickScript';
 import { blankOf, dayOf, foldersOf, nameOf } from '../../../../lib/story';
@@ -57,7 +57,7 @@ export default function Shelf() {
       <T kind="title" accessibilityRole="header">{here.label}</T><ErrorNote error={a.error} />
       {shown === 'scripts' && canEdit && (
         <View ref={drop} style={[st.drop, layout === 'compact' && { flexDirection: 'column', alignItems: 'flex-start' }]}>
-          <View style={{ flexShrink: 1, gap: 4 }}><T kind="h2">Bring in a script you already wrote</T><T kind="small">Final Draft, Fountain, Highland, Fade In, Celtx, Word, RTF or plain text. It's read on your device, and its scenes are saved here.</T></View>
+          <View style={{ flexShrink: 1, gap: 4 }}><T kind="h2">Bring in a script you already wrote</T><T kind="small">Final Draft, Fountain, Highland, Fade In, Celtx, Word, RTF{Platform.OS === 'web' && !PREVIEW ? ', PDF' : ''} or plain text. It's read on your device, and its scenes are saved here.</T></View>
           <Btn main disabled={a.busy} onPress={() => a.run(async () => bring(await pickScript()))}>{a.busy ? 'Reading…' : 'Choose a file'}</Btn>
         </View>
       )}

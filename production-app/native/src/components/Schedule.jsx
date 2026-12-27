@@ -9,9 +9,9 @@ const TRACKS = [['prep', 'Prep'], ['shoot', 'Shoot'], ['post', 'Post'], ['delive
 export default function Schedule({ project, narrow }) {
   const [w, setW] = useState(0); const names = narrow ? 62 : 104;
   const plan = scheduleOf(project);
-  if (!plan) return <View style={s.empty}><T kind="strong">No shoot dates yet</T><T kind="small" style={{ textAlign: 'center' }}>Once {project ? project.title : 'a project'} has shoot dates, its schedule shows here.</T></View>;
+  if (!plan) return <View style={s.empty}><T kind="small" color={c.fg}>No shoot dates yet.</T><T kind="small" style={{ flexShrink: 1 }}>Once {project ? project.title : 'a project'} has shoot dates, its schedule shows here.</T></View>;
   return (
-    <View style={{ flex: 1, flexDirection: 'row' }}>
+    <View style={{ height: 24 + 32 * 4 + 1, flexDirection: 'row' }}>
       <View style={{ width: names }}>
         <View style={s.ruler} />
         {TRACKS.map(([t, l]) => <View key={t} style={s.track}><View style={[s.dot, { backgroundColor: c[t] }]} /><Text numberOfLines={1} style={s.name}>{l}</Text></View>)}
@@ -39,7 +39,7 @@ export default function Schedule({ project, narrow }) {
   );
 }
 const s = StyleSheet.create({
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 16, gap: 2 },
+  empty: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 8, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 10 },
   ruler: { height: 24, backgroundColor: c.head },
   tick: { position: 'absolute', top: 5, fontFamily: f.mid, fontSize: 11, color: c.muted },
   track: { height: 32, borderBottomWidth: 1, borderBottomColor: c.desk, flexDirection: 'row', alignItems: 'center', backgroundColor: c.head },

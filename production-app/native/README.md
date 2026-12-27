@@ -19,14 +19,16 @@ One codebase for iPhone, Android and the web (Expo SDK 58). It uses the same ser
 | compact | under 600 wide | the same, for one hand |
 | short | under 480 tall | a phone on its side: the pages move to the left edge |
 
-A panel someone opens or closes stays that way when the phone unfolds and folds again.
+A panel someone opens or closes stays that way when the phone unfolds and folds again, and so does whatever they were typing. A screen can ask for its right panel to be the one that stays beside the work (`beside="right"`), as an idea does for its guide.
 
 ## What's here
-Sign-in with an emailed code, the studio dashboard, the project frame with its five pages, and the module switches. Any other screen opens the web version until it moves here. A module that is off stays out of sight.
+Sign-in with an emailed code, the studio dashboard, the project frame with its five pages, the module switches, and the Story Department (napkin ideas, imported scripts, the guide's place, and turning either into a project). Any other screen opens the web version until it moves here. A module that is off stays out of sight.
 
 ## Still to do before a store build
 - The app's id (`org.theindiefilmcollective.production`) is a placeholder until the store accounts exist.
 - Google and Facebook sign-in show on the web only: the community sign-in service has to accept the app's own return address first. Apple then asks for Sign in with Apple beside them.
 - Privacy and terms links on sign-in and in the account panel, once those pages exist. The delete-account screen, once its server part is in.
-- Nothing has run on a real phone or tablet yet.
+- Nothing has run on a real phone or tablet yet. The iPhone and Android bundles build.
+- PDF scripts are read in a browser only. On a phone or tablet the app says so and points to Final Draft, Fountain or a computer.
+- Talking: a browser uses its own speech recognition; on a phone or tablet it's the microphone on the keyboard, so the app asks for no microphone permission. Real AI voice comes with the guide's AI service.
 - Never write "free" about the app in a screen. Say "no charge" where it has to be plain.

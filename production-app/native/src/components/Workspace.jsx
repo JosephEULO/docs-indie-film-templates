@@ -42,7 +42,7 @@ export default function Workspace({ title, under, back, left, right, beside = 'l
         </View>
         {side('right', right)}
       </View>
-      {strip && layout !== 'short' && <View style={{ height: 24 + 32 * 4 + 1, backgroundColor: c.panel }}>{schedule}</View>}
+      {strip && layout !== 'short' && <View style={{ backgroundColor: c.panel }}>{schedule}</View>}
     </View>
   );
   return (

@@ -7,7 +7,8 @@ const preview = process.env.EXPO_PUBLIC_PREVIEW === '1';
 const config = getDefaultConfig(__dirname);
 config.watchFolders = [...(config.watchFolders ?? []), path.resolve(__dirname, '../web/src'), ...(preview ? [path.resolve(__dirname, '../preview')] : [])];
 config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
-// Two files are swapped for this app's own: the preview's start, and the PDF reader, which needs a browser.
-const swap = { './pdfText.js': 'src/lib/pdfText.js', ...(preview ? { './src/boot': 'preview/boot.js' } : {}) };
-config.resolver.resolveRequest = (ctx, name, platform) => (swap[name] ? { type: 'sourceFile', filePath: path.resolve(__dirname, swap[name]) } : ctx.resolveRequest(ctx, name, platform));
+// Two files are swapped for this app's own: the preview's start, and the PDF reader, which has one half for browsers and one for phones.
+// (The one-file preview can't load the reader later, so it answers like a phone does.)
+const swap = (name, platform) => (name === './pdfText.js' ? `src/lib/pdfText${platform === 'web' && !preview ? '.web' : ''}.js` : preview && name === './src/boot' ? 'preview/boot.js' : null);
+config.resolver.resolveRequest = (ctx, name, platform) => { const to = swap(name, platform); return to ? { type: 'sourceFile', filePath: path.resolve(__dirname, to) } : ctx.resolveRequest(ctx, name, platform); };
 module.exports = config;

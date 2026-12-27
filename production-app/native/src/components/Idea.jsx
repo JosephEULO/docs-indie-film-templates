@@ -84,8 +84,8 @@ export function Scenes({ item }) {
 const s = StyleSheet.create({
   napkin: { backgroundColor: paper.sheet, borderRadius: 4, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 10, gap: 6, overflow: 'hidden' },
   fold: { position: 'absolute', top: 0, bottom: 0, left: '50%', width: 1, backgroundColor: paper.fold },
-  title: { fontFamily: f.bold, fontSize: 17, minHeight: 40, color: paper.ink, borderRadius: 3, outlineColor: paper.gold },
-  words: { color: paper.ink, textAlignVertical: 'top', borderRadius: 3, paddingVertical: 4, outlineColor: paper.gold, ...(Platform.OS === 'web' && { fieldSizing: 'content' }) },
+  title: { fontFamily: f.bold, fontSize: 17, minHeight: 40, color: paper.ink, borderRadius: 3, paddingHorizontal: 6, marginHorizontal: -6, outlineColor: paper.gold },
+  words: { color: paper.ink, textAlignVertical: 'top', borderRadius: 3, paddingVertical: 4, paddingHorizontal: 6, marginHorizontal: -6, outlineColor: paper.gold, ...(Platform.OS === 'web' && { fieldSizing: 'content' }) },
   state: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
   box: { backgroundColor: c.head, borderWidth: 1, borderColor: c.line, borderRadius: 6, padding: 16, gap: 12 },
   scene: { flexDirection: 'row', gap: 8, paddingVertical: 9, borderTopWidth: 1, borderTopColor: c.line },
