@@ -57,7 +57,7 @@ export default function SignIn() {
     <SafeAreaView style={{ flex: 1 }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[s.page, beside && s.beside]}>
-          <View style={[s.hero, beside && { flex: 1, maxWidth: 520 }]}>
+          <View style={[s.hero, beside && { flex: 1, maxWidth: 500 }]}>
             <T kind="small">ifc production</T>
             <T kind="title" accessibilityRole="header" style={beside && layout !== 'short' ? { fontSize: 52, lineHeight: 54 } : { fontSize: 36, lineHeight: 39 }}>From script to delivery, in one place.</T>
             {layout !== 'short' && <View style={s.pages}>{PAGES.map((p) => <View key={p.id} style={s.page1}><Icon name={p.id} size={beside ? 26 : 22} color={c.muted} /><T kind="small">{p.label}</T></View>)}</View>}
@@ -98,6 +98,6 @@ const s = StyleSheet.create({
   page: { flexGrow: 1, justifyContent: 'center', padding: 20, gap: 28, alignItems: 'center' },
   beside: { flexDirection: 'row', gap: 48, paddingHorizontal: 40 },
   hero: { gap: 10, width: '100%', maxWidth: 420 },
-  form: { width: '100%', maxWidth: 380, backgroundColor: c.panel, borderRadius: 8, padding: 20 },
+  form: { width: '100%', maxWidth: 420, backgroundColor: c.panel, borderRadius: 8, padding: 20 },
   pages: { flexDirection: 'row', gap: 22, marginTop: 14, flexWrap: 'wrap' }, page1: { alignItems: 'center', gap: 4 },
 });
