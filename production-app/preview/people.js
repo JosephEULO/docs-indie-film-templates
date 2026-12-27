@@ -26,7 +26,9 @@ export function makePeople({ rec, project, other, ok, copy, addToList }) {
   const no = (error) => ok({ error }, 400);
 
   return function answer(method, path, b) {
-    let m = /^\/api\/projects\/([^/]+)\/(people|events)$/.exec(path);
+    let m = /^\/api\/invite\/[^/]+(\/accept)?$/.exec(path);   // the sample invite is Sam's own, to direct Paper Boats
+    if (m) { const r = rows.get('sam-directs'); return m[1] ? ok({ ok: true, personId: r.id }) : ok({ projectTitle: film(r.project_id).title, name: r.name, kind: r.kind, role: r.role, emailHint: `${r.email.slice(0, 2)}…@${r.email.split('@')[1]}`, accepted: false }); }
+    m = /^\/api\/projects\/([^/]+)\/(people|events)$/.exec(path);
     if (m && film(m[1])) {
       const id = m[1]; const mine = () => [...rows.values()].filter((r) => r.project_id === id).sort(byKind).map(full);
       if (m[2] === 'events' && method === 'POST') { events.set(id, [...(events.get(id) ?? []), { id: `e${++n}`, kind: b.kind, happened_on: b.date, note: '', by_name: me.name }].sort((x, y) => (x.happened_on < y.happened_on ? -1 : 1))); return ok({ ok: true }); }

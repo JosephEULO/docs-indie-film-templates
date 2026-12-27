@@ -46,7 +46,7 @@ export function Agreement({ document: d, signatures }) {
       <T>{d.title}</T>
       <Btn small accessibilityRole="link" onPress={() => (PREVIEW ? say(true) : Linking.openURL(SITE + d.file))}>Read the agreement</Btn>
       {said && <T kind="small" accessibilityLiveRegion="polite">In the real app, this opens the agreement itself.</T>}
-      {signatures.length ? <View>{signatures.map((x, i) => { const [k, v] = signedLine(x); return <Fact key={i} k={k} v={v} />; })}</View> : <T kind="small">No signatures yet.</T>}
+      {!signatures ? null : signatures.length ? <View>{signatures.map((x, i) => { const [k, v] = signedLine(x); return <Fact key={i} k={k} v={v} />; })}</View> : <T kind="small">No signatures yet.</T>}
       <T kind="small" selectable style={{ fontSize: 11, lineHeight: 15 }} color={c.faint}>File fingerprint (SHA-256): {d.sha256}</T>
     </View>
   );

@@ -19,7 +19,7 @@ export default function Guardian() {
     <T kind="small">ifc production</T><T kind="title" accessibilityRole="header">{g.projectTitle}</T>
     <T>{g.guardianName}, {g.minorName} is under 18 and has signed their agreement as {g.role || (g.kind === 'actor' ? 'cast' : 'crew')}. As their parent or guardian, please read it and sign below. Nothing counts as signed until you do.</T>
     <View><T kind="h2" accessibilityRole="header">The deal memo</T>{memoLines(g).map(([k, v]) => <Fact key={k} k={k} v={v} />)}</View>
-    <View style={{ gap: 6 }}><T kind="h2" accessibilityRole="header">The agreement</T><Agreement document={g.document} signatures={[]} /></View>
+    <View style={{ gap: 6 }}><T kind="h2" accessibilityRole="header">The agreement</T><Agreement document={g.document} /></View>
     <View><Field label={`Type your full name, ${g.guardianName}`} value={typedName} onChangeText={setName} autoCapitalize="words" autoCorrect={false} />
       <Check label={`I am ${g.minorName}'s parent or legal guardian, I have read the agreement, and I sign it on their behalf.`} on={confirm} onChange={setConfirm} />
       <ErrorNote error={a.error} /><Btn main style={{ marginTop: 12 }} disabled={a.busy || !confirm || !typedName.trim()} onPress={() => a.run(async () => { await post(`/api/guardian/${token}/sign`, { typedName, confirm }); setDone(true); })}>Sign</Btn></View>
