@@ -20,8 +20,8 @@ import Timeline, { long } from './Timeline';
 import { Btn, ErrorNote, Loading, T } from './ui';
 
 const say = (e) => `${pagesOf(e)} ${e > 8 ? 'pages' : 'page'}`;
-/** Goes to a beat's pages, or opens it in the panel when it has none. */
-export function goToBeat(tie, ed, id, open) { const r = tie.run(id); if (r) { ed.tie.pick(''); ed.goTo(ed.get().els[r.from].id); return true; } ed.tie.pick(id); open?.(); return false; }
+/** Goes to a beat's pages, or opens it in the panel when it has none. It looks at the script as it is now: a move from the board may have just shifted the lines. */
+export function goToBeat(tie, ed, id, open) { const top = ed.get().els.find((e) => e.beat === id); if (top) { ed.tie.pick(''); ed.goTo(top.id); return true; } ed.tie.pick(id); open?.(); return false; }
 
 /** Above the page. It steps aside for a phone's keyboard, and on a phone held sideways. */
 export function Strip({ tie, ed, open }) {

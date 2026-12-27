@@ -77,7 +77,7 @@ export default function ProjectFrame() {
     <ProjectCtx.Provider value={x}>
       <Workspace title={project.title} under={studio.name} back={{ to: `/studio/${studio.id}`, label: `Back to ${studio.name}` }} left={left} beside={card ? 'right' : 'left'}
         right={card ? { label: panel.title(card), icon: 'card', wide: true, now: card, onClose: () => { if (!desk) show(null); }, body: <panel.Card key={[card.id, card.setup].join()} x={x} open={card} /> } : facts}
-        putAway={at === 'board'} schedule={<Schedule project={project} narrow={layout !== 'desk'} />}
+        putAway={at === 'board' || (at === 'editor' && modules.some((m) => m.id === 'beat_script' && m.on))} schedule={<Schedule project={project} narrow={layout !== 'desk'} />}
         bar={paged ? (x) => <PageBar to={to} current={place.page} extra={[{ to: `/studio/${studio.id}`, icon: 'home', label: studio.name }, { to: to('modules'), icon: 'switches', label: 'Modules', on: at === 'modules' }]} {...x} /> : null}>
         {!beside && !typing && (
           <Strip>
