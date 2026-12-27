@@ -56,7 +56,7 @@ function Overview({ x }) {
         ))}
       </View>
       {page?.id === 'story' && <ScriptDone key={x.project.id} x={x} />}
-      {page && <T kind="small" style={{ maxWidth: 560 }}>{page.next}</T>}
+      {page?.next ? <T kind="small" style={{ maxWidth: 560 }}>{page.next}</T> : null}
     </>
   );
 }

@@ -1,7 +1,7 @@
 // The five pages along the bottom (module 'pages'), in the order a film is made, and the screens that open from each.
 // Page names and what sits on each one are a proposal, kept here in one place so they're easy to change.
 export const PAGES = [
-  { id: 'story', label: 'Story', rooms: ['idea', 'plan', 'board', 'vision', 'editor', 'cot'], next: 'The review comes to this page when it\'s built.' },
+  { id: 'story', label: 'Story', rooms: ['idea', 'plan', 'board', 'vision', 'editor', 'cot'], next: '' },
   { id: 'prep', label: 'Prep', rooms: ['business', 'script', 'vision', 'shots', 'cast', 'pay'], next: 'The schedule, floor plans and the two budgets come to this page as each one is built.' },
   { id: 'shoot', label: 'Shoot', rooms: ['calls', 'pay', 'expenses', 'budget'], next: 'The slate and the shoot day view come to this page as each one is built.' },
   { id: 'post', label: 'Post', rooms: ['vision'], next: 'Footage, cuts, color and sound come to this page as each one is built.' },

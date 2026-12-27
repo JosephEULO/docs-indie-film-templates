@@ -38,7 +38,7 @@ export function ScriptDone({ x }) {
   let body;
   if (!setup.scriptDoneAt) {
     if (!canMark) return null;
-    body = <View style={s.ask}><T kind="small">{yes ? 'You\'re back to writing. Business setup keeps its place.' : 'Finished writing? Say so, and pre-production can start.'}</T><View style={s.row}><Btn small disabled={a.busy} onPress={() => mark(true)}>The script is done</Btn>{yes && open}</View></View>;
+    body = <View style={s.ask}><T kind="small">{yes ? 'You\'re back to writing. Business setup keeps its place.' : x.modules.some((m) => m.id === 'review_lock' && m.on) ? 'Finished writing? Locking the script says so, or say it here. Then pre-production can start.' : 'Finished writing? Say so, and pre-production can start.'}</T><View style={s.row}><Btn small disabled={a.busy} onPress={() => mark(true)}>The script is done</Btn>{yes && open}</View></View>;
   } else if (setup.answer === '' && canEdit) body = <Ask busy={a.busy} onAnswer={answer} />;
   else {
     body = (
