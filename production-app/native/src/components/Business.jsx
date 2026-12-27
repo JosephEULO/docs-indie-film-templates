@@ -75,12 +75,14 @@ export default function Business({ x }) {
       </View>
     );
   }
+  // The key makes this a fresh view when the steps open: a browser only starts measuring a view that asked for it from the start.
   const wide = room >= 720; const p = { setup, canEdit, busy: a.busy, save };
   return (
-    <View onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ gap: 18 }}>
-      <View style={[s.between, { maxWidth: 660 }]}><T kind="title" accessibilityRole="header">Business setup</T><T kind="small" accessibilityLiveRegion="polite">{doneCount(setup)} of {STEPS.length} steps done</T></View>
+    <View key="steps" onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
       <View style={wide ? { flexDirection: 'row', gap: 28, alignItems: 'flex-start' } : { gap: 24 }}>
-        <View style={[{ maxWidth: 660 }, wide && { flex: 1 }]}><Company {...p} /><ErrorNote error={a.error} /><Steps {...p} /></View>
+        <View style={[{ maxWidth: 660 }, wide && { flex: 1 }]}>
+          <View style={[s.between, { marginBottom: 18 }]}><T kind="title" accessibilityRole="header">Business setup</T><T kind="small" accessibilityLiveRegion="polite">{doneCount(setup)} of {STEPS.length} steps done</T></View>
+          <Company {...p} /><ErrorNote error={a.error} /><Steps {...p} /></View>
         <View style={[{ gap: 18, maxWidth: 520 }, wide && { width: 250 }]}>
           <View style={{ gap: 5 }}><T kind="strong">What stays out of the app</T><T kind="small">Social Security numbers, the EIN, bank account numbers and passwords. Type those only on the official site that asks. Here you keep the step, the date and what's on hand.</T></View>
           <View style={{ gap: 5 }}><T kind="strong">Check before you file</T><T kind="small">Fees and rules here were read on the official pages on {day(CHECKED)} and can change. This isn't legal or tax advice, so ask your lawyer or accountant when you're unsure.</T></View>

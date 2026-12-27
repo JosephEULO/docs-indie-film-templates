@@ -33,6 +33,11 @@ export default function Studio() {
   const { studio, role, asAdmin, apps } = st.data; const canEdit = asAdmin || ['owner', 'producer', 'editor'].includes(role);
   const full = p.data?.project?.id === pick?.id ? p.data.project : null; const said = asAdmin ? 'Super Admin' : role;
   const many = `${NUMBERS[projects.length] ?? projects.length} project${projects.length === 1 ? '' : 's'}`;
+  const doors = [
+    me.hasProfile === false && st.data?.team.some((t) => t.user_id === me.id) && { icon: 'card', to: '/profile', title: 'Fill in your profile', line: 'Your roles and gear, once, for every studio you\'re on' },
+    !chooses && apps?.story_dept && { icon: 'ideas', to: `/studio/${id}/story`, title: 'Story Department', line: 'Napkin ideas and scripts, before they\'re projects' },
+    !chooses && apps?.studio_list && { icon: 'team', to: `/studio/${id}/list`, title: 'What You Got', line: 'Your people, places and gear, for every project' },
+  ].filter(Boolean);
   const cols = width >= 1500 ? 3 : layout === 'compact' && width < 440 ? 1 : 2;
 
   const left = {
@@ -59,9 +64,7 @@ export default function Studio() {
       <ScrollView contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, gap: 18 }}>
         {asAdmin && <T kind="small">You're viewing this studio as Super Admin. What you change here is logged.</T>}
         <View style={s.head}><T kind="title" accessibilityRole="header" style={{ flexShrink: 1 }}>{many}</T>{canEdit && <OnTheWeb to={`/studio/${id}/new`} small main={!chooses}>Set up a new project</OnTheWeb>}</View>
-        {me.hasProfile === false && st.data.team.some((t) => t.user_id === me.id) && <Door icon="card" to="/profile" title="Fill in your profile" line="Your roles and gear, once, for every studio you're on" />}
-        {!chooses && apps?.story_dept && <Door icon="ideas" to={`/studio/${id}/story`} title="Story Department" line="Napkin ideas and scripts, before they're projects" />}
-        {!chooses && apps?.studio_list && <Door icon="team" to={`/studio/${id}/list`} title="What You Got" line="Your people, places and gear, for every project" />}
+        {doors.length > 0 && <View style={width >= 600 ? s.doors : { gap: 12 }}>{doors.map((d) => <Door key={d.to} {...d} grow={width >= 600} />)}</View>}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -7 }}>
           {projects.map((x) => <View key={x.id} style={{ width: `${100 / cols}%`, padding: 7 }}><Card p={x} narrow={cols === 2 && width < 700} on={chooses && x.id === pick?.id} press={() => (chooses && x.id !== pick?.id ? (choose(x.id), setTab('project')) : router.push(`/project/${x.id}`))} hint={chooses && x.id !== pick?.id ? 'Shows its details' : 'Opens the project'} /></View>)}
         </View>
@@ -70,9 +73,9 @@ export default function Studio() {
   );
 }
 
-function Door({ icon, to, title, line }) {
+function Door({ icon, to, title, line, grow }) {
   const router = useRouter();
-  return <Pressable accessibilityRole="link" onPress={() => router.push(to)} style={({ hovered }) => [s.door, hovered && { borderColor: c.faint }]}><Icon name={icon} size={26} color={c.gold} /><View style={{ flex: 1 }}><T kind="strong">{title}</T><T kind="small">{line}</T></View></Pressable>;
+  return <Pressable accessibilityRole="link" onPress={() => router.push(to)} style={({ hovered }) => [s.door, grow && { flexGrow: 1, flexBasis: 260 }, hovered && { borderColor: c.faint }]}><Icon name={icon} size={26} color={c.gold} /><View style={{ flex: 1 }}><T kind="strong">{title}</T><T kind="small">{line}</T></View></Pressable>;
 }
 
 /** A title card for the film, tinted by the phase it's in, with how far along it is underneath. */
@@ -89,6 +92,7 @@ function Card({ p, on, press, hint, narrow }) {
 const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
   group: { marginTop: 22, gap: 8, alignItems: 'flex-start' },
+  doors: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   door: { flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingHorizontal: 14, paddingVertical: 10, borderWidth: 1, borderColor: c.line, borderRadius: 6, backgroundColor: c.head },
   card: { borderWidth: 2, borderRadius: 6, overflow: 'hidden', backgroundColor: c.head },
   plate: { aspectRatio: 2.1, justifyContent: 'flex-end', padding: 14 },
