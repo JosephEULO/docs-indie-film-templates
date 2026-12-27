@@ -29,7 +29,7 @@ export const GROUPS = [['abc', 'A/B/C cameras rolling together'], ['ots', 'Over 
 export const SIZES = ['WS', 'MWS', 'MS', 'MCU', 'CU', 'ECU', 'Insert', 'OTS', 'POV', '2-shot'];
 export const grouped = (shots) => GROUPS.map(([id, label]) => ({ id, label, shots: shots.filter((s) => s.group_kind === id) })).filter((g) => g.shots.length);
 export const setupName = (s) => [s.scene_number && `Scene ${s.scene_number}`, s.description].filter(Boolean).join(': ') || 'Not described yet';
-export const setupLine = (s) => [s.rig, s.est_minutes ? `${s.est_minutes} minutes` : '', s.shots.length ? `${s.shots.filter((x) => x.done).length} of ${many(s.shots.length, 'shot')} done` : 'no shots yet'].filter(Boolean).join(', ');
+export const setupLine = (s) => [s.rig, s.est_minutes ? `${s.est_minutes} minutes` : '', s.shots.length ? `${s.shots.filter((x) => x.done).length} of ${many(s.shots.length, 'shot')} done` : 'no shots yet'].filter(Boolean).join(', ').replace(/^n/, 'N');
 
 /** Two cameras or more always means they roll together, and one camera never does. */
 export function withCamera({ cameras, groupKind }, cam) {

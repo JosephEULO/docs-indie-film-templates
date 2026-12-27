@@ -20,7 +20,7 @@ export default function SceneCard({ x, open }) {
   const add = () => a.run(async () => { await post(`/api/scenes/${z.id}/items`, { category: cat, label }); clear(); changed(); });
   return (
     <View style={{ gap: 16 }}>
-      <View><T kind="h2">{z.heading}</T><T kind="small">Scene {z.number}, {pagesOf(z.eighths)} {z.eighths > 8 ? 'pages' : 'page'}</T></View>
+      <View><T kind="h2">{z.heading}</T><T kind="small">{pagesOf(z.eighths)} {z.eighths > 8 ? 'pages' : 'page'}</T></View>
       <View style={{ gap: 12 }}>
         <T kind="strong" accessibilityRole="header">What it needs</T>
         {needs.map((g) => (
@@ -43,7 +43,7 @@ export default function SceneCard({ x, open }) {
       {z.body ? (
         <View style={s.page} accessibilityLabel={`Scene ${z.number} from the script`}>
           {pageOf(z.body).map((p, i) => (p.kind === 'speech'
-            ? <View key={i}><Text selectable style={[s.type, { textAlign: 'center' }]}>{p.who}</Text><Text selectable style={[s.type, { marginHorizontal: '14%' }]}>{p.text}</Text></View>
+            ? <View key={i}><Text selectable style={[s.type, { marginLeft: '34%' }]}>{p.who}</Text><Text selectable style={[s.type, { marginLeft: '17%', marginRight: '13%' }]}>{p.text}</Text></View>
             : <Text key={i} selectable style={[s.type, p.kind === 'heading' && { fontWeight: '700' }]}>{p.text}</Text>))}
         </View>
       ) : null}

@@ -27,6 +27,7 @@ function Setup({ x, setup }) {
   const { canEdit, changed, card } = x; const a = useAction(); const n = setup.shots.length;
   const [d, set, clear] = useKept(x, `setup:${setup.id}`, null); const now = d ?? { sceneNumber: setup.scene_number || '', description: setup.description || '', rig: setup.rig || '', estMinutes: setup.est_minutes ? String(setup.est_minutes) : '' };
   const box = (k, label, p) => <Field label={label} value={now[k]} onChangeText={(v) => set({ ...now, [k]: v })} {...p} />;
+  const save = async () => { await patch(`/api/setups/${setup.id}`, now); clear(); changed(); };
   if (!canEdit) return <View><T kind="h2">{setupName(setup)}</T><T kind="small">{setupLine(setup)}</T></View>;
   return (
     <View style={{ gap: 18 }}>
@@ -35,7 +36,7 @@ function Setup({ x, setup }) {
         <View style={s.two}>{box('sceneNumber', 'Scene', { maxLength: 12, autoCorrect: false, style: s.half })}{box('estMinutes', 'Minutes', { keyboardType: 'number-pad', maxLength: 4, style: s.half })}</View>
         {box('rig', 'Rig', { placeholder: 'Sticks, dolly, gimbal', maxLength: 80 })}
         <ErrorNote error={a.error} />
-        <View style={[s.row, { marginTop: 14 }]}><Btn main disabled={!d || a.busy} onPress={() => a.run(async () => { await patch(`/api/setups/${setup.id}`, now); clear(); changed(); })}>{d ? 'Save setup' : 'Saved'}</Btn><Btn onPress={() => card.show({ setup: setup.id, letter: setup.letter, id: 'new' })}>Add a shot</Btn></View>
+        <View style={[s.row, { marginTop: 14 }]}><Btn main disabled={!d || a.busy} onPress={() => a.run(save)}>Save setup</Btn><Btn disabled={a.busy} onPress={() => a.run(async () => { if (d) await save(); card.show({ setup: setup.id, letter: setup.letter, id: 'new' }); })}>Add a shot</Btn></View>
       </View>
       <Remove what="Delete this setup" warn={`Delete setup ${setup.letter}${n ? ` and its ${n === 1 ? 'shot' : `${n} shots`}` : ''}? This can't be undone.`} busy={a.busy} onYes={() => a.run(async () => { await del(`/api/setups/${setup.id}`); clear(); card.show(null); changed(); })} />
     </View>
@@ -61,7 +62,7 @@ function Shot({ x, setup, shot }) {
         <T kind="small">Setup {setup.letter}. {setupName(setup)}</T>
         <Field label="What's in the shot" value={now.description} onChangeText={(description) => change({ description })} maxLength={300} multiline />
         <View style={s.two}><Pick label="Size" value={now.size} options={sizes.map((v) => [v, v])} onChange={(size) => change({ size })} style={s.half} /><Field label="Lens" value={now.lens} onChangeText={(lens) => change({ lens })} placeholder="50mm" maxLength={30} autoCorrect={false} style={s.half} /></View>
-        <Pick label="Film it with" value={now.groupKind} options={GROUPS} onChange={(g) => change(withGroup(now, g))} />
+        <Pick label="Kind of shot" value={now.groupKind} options={GROUPS} onChange={(g) => change(withGroup(now, g))} />
         <View style={{ marginTop: 12 }}><T kind="small">Cameras</T><View style={{ flexDirection: 'row', gap: 18 }}>{['A', 'B', 'C'].map((n) => <View key={n} style={{ width: 64 }}><Check label={n} on={now.cameras.includes(n)} onChange={() => change(withCamera(now, n))} /></View>)}</View></View>
         <Field label="Movement" value={now.movement} onChangeText={(movement) => change({ movement })} placeholder="Slow push" maxLength={40} />
         <ErrorNote error={a.error} />{said ? <T color={c.ok} accessibilityLiveRegion="polite" style={{ marginTop: 10 }}>{said}</T> : null}

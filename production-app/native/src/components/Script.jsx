@@ -38,13 +38,13 @@ export default function Script({ x }) {
         <View>
           <T kind="h2" accessibilityRole="header" style={{ marginBottom: 4 }}>Scenes</T>
           {scenes.map((z) => {
-            const on = card.open?.id === z.id; const needs = needsOf(z).map((g) => `${g.items.length} ${g.label.toLowerCase()}`).join(', ');
+            const on = card.open?.id === z.id; const needs = needsOf(z).flatMap((g) => g.items.map((i) => i.label)).join(', ');
             return (
               <Pressable key={z.id} accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => card.show({ id: z.id, number: z.number })} style={({ hovered }) => [s.row, on ? { backgroundColor: c.goldWash } : hovered && { backgroundColor: c.head }]}>
                 <View style={[s.strip, { backgroundColor: stripOf(z) }]} />
                 <T kind="h2" color={on ? c.gold : undefined} style={{ minWidth: 30 }}>{z.number}</T>
-                <View style={{ flex: 1.6, minWidth: 0 }}><T kind="strong">{z.heading}</T>{z.summary ? <T kind="small" numberOfLines={2}>{z.summary}</T> : null}{!roomy && needs ? <T kind="small" color={c.faint}>{needs}</T> : null}</View>
-                {roomy && <T kind="small" style={{ flex: 1 }}>{needs}</T>}
+                <View style={{ flex: 1.6, minWidth: 0 }}><T kind="strong">{z.heading}</T>{z.summary ? <T kind="small" numberOfLines={2}>{z.summary}</T> : null}{!roomy && needs ? <T kind="small" numberOfLines={1} color={c.faint}>{needs}</T> : null}</View>
+                {roomy && <T kind="small" numberOfLines={2} style={{ flex: 1 }}>{needs}</T>}
                 <T kind="small" style={{ minWidth: 36, textAlign: 'right' }}>{pagesOf(z.eighths)}</T>
               </Pressable>
             );
