@@ -9,7 +9,7 @@ export const departmentFor = (roles) => roles.map((r) => DEPARTMENTS[r]).find(Bo
 export const GEAR_TYPES = ['Camera', 'Lenses', 'Lighting', 'Sound', 'Grip', 'Drone', 'Props', 'Wardrobe', 'Vehicle', 'Other'];
 /** What it takes to use a place or a thing. Only "rented" costs money. */
 export const SOURCES = { own: 'Ours', borrow: 'Borrowed', rent: 'Rented' };
-export const KINDS = { person: 'People', place: 'Places', gear: 'Gear and things' };
+export const KINDS = { person: 'People', place: 'Places', gear: 'Gear & things' };
 
 /** Several roles written as one line, and back. */
 export const joinRoles = (roles) => roles.join(', ');

@@ -46,6 +46,7 @@ Worked on in branch `claude/workflow-build-story-department-1liwgi`. The first t
 - **Story Department** (`story_dept`): Napkin Ideas has no required fields. Imported scripts are kept apart. Either becomes a project at any time (a working choice), with nothing required, and an imported script brings its scenes along.
 - **Story guide** (`story_guide`): the chat's place, not connected to any AI service. It keeps nothing.
 - **Production business setup** (`biz_setup`): starts when someone marks the script done, in the Script Editor or Script & Breakdown. The app had no such mark, so this module adds one; the review-and-lock module can set the same mark later. A producer or owner answers the question. Four steps, any of which can be opened early.
+- **What You Got** (`studio_list`, not live): a person's profile with as many roles as they do, and the studio's list of people, places and gear. Add someone to a project from the list, bring in people already on past projects, and pick a place to fill the call sheet. Only the role and the agreement are new on each project. Working choices: the producer and the person can both type details, gear belongs to a person or the studio, and availability is plain words for now.
 
 Not checked: signed-in screens on the live site, talking by voice, choosing a file in the browser, and real folding devices.
 
