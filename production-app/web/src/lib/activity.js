@@ -7,7 +7,7 @@ const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`; const
 const called = (s) => (s ? `, ${s}` : ''); const on = (d) => (day(d) ? ` for ${day(d)}` : ''); const why = (s) => (s ? `. Why: ${s}` : '');
 const list = (names) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
 const EVENT = { scene_cut: 'the scenes are cut', picture_lock: 'the picture is locked', festival: 'the first festival screening', release: 'the public release', not_releasing: 'the film isn\'t being released', wrap: 'the wrap' };
-const FIELD = { title: 'the title', status: 'where it stands', type: 'what kind of film it is', dates: 'its key dates', settings: 'its delivery settings' };
+const FIELD = { title: 'the title', status: 'where the film stands', type: 'what kind of film it is', dates: 'the film\'s key dates', settings: 'the delivery settings' };
 const THING = { person: 'person', place: 'place', gear: 'gear' }; const ROLE = { owner: 'an owner', producer: 'a producer', editor: 'an editor', viewer: 'a viewer' };
 const self = (d, r, mine, theirs) => (own(d, r) ? mine : theirs(d.person || 'someone'));
 
