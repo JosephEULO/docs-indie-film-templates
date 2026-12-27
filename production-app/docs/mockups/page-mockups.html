@@ -17,9 +17,10 @@ h1,h2,h3,p,ul{margin:0}h1,h2,h3{font-family:var(--disp);line-height:1.08;text-wr
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .w{max-width:1240px;margin:0 auto;padding:0 16px}
-.top{padding:26px 0 14px}
+.top{padding-block:22px 10px}
 .top h1{font-size:clamp(30px,5vw,46px);font-weight:800;font-stretch:82%}
 .top p{color:var(--mut);max-width:66ch;margin-top:8px}
+@media(max-width:719px){#devs{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding-inline:16px;scrollbar-width:none}#devs .chip{flex:none}}
 .bar1{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 14px}
 .chip{border:1px solid var(--line);background:var(--s1);border-radius:9px;min-height:44px;padding:0 14px;font-weight:600;font-size:14px}
 .chip[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
@@ -97,7 +98,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 @media(prefers-reduced-motion:no-preference){.pages .mk{transition:transform .28s cubic-bezier(.3,.8,.3,1)}.scr.r{animation:r .26s ease-out}.scr.l{animation:l .26s ease-out}@keyframes r{from{transform:translateX(26px);opacity:.3}}@keyframes l{from{transform:translateX(-26px);opacity:.3}}}
 @container app (min-width:640px){.g.two{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}.rooms{padding-inline:14px}}
 @container app (min-width:900px){.pages button{flex-direction:row;gap:9px;height:60px;font-size:14px}.scr{padding-inline:20px}.ah,.rooms{padding-inline:20px}}
-@container app (min-width:1040px){.g.tri{grid-template-columns:190px minmax(0,1.4fr) minmax(0,1fr)}.g.t3{grid-template-columns:1.25fr 1fr 1fr}}
+@container app (min-width:1040px){.g.tri .naps{grid-template-columns:repeat(2,1fr);gap:14px}.g.tri .nap{aspect-ratio:1.25;font-size:25px}.g.tri{grid-template-columns:190px minmax(0,1.4fr) minmax(0,1fr)}.g.t3{grid-template-columns:1.25fr 1fr 1fr}}
 @container app (max-width:639px){.hidep{display:none}}
 </style>
 </head>
@@ -142,7 +143,7 @@ const P=[
  mine:'Ideas drawn as napkins, and Chain of Title opening from here because it starts with the script.',
  v:s=>s==1?`<div class="g"><section class="p"><h4>Beats, in the order the audience sees them</h4><div class="beats">${[['She counts the lights','Rhea knows the city by heart','#fcc11a'],['The matchbook','A phone number she didn\'t write','#fcc11a'],['June waits','Nobody is coming','#8db7ff'],['The cook knows','He was there that night','#6fd09a'],['Six o\'clock bus','Stay, or find out','#fcc11a'],['One bag','She leaves the matchbook','#8db7ff']].map(b=>`<div class="beat" style="--c:${b[2]}"><b>${b[0]}</b><span class="mut">${b[1]}</span></div>`).join('')}</div></section>
 <section class="p"><h4>Timeline</h4>${[['A story','#fcc11a',[[0,24,'Lights'],[27,20,'Matchbook'],[70,28,'The bus']]],['B story','#8db7ff',[[30,18,'June'],[82,16,'One bag']]],['Script','#d8cfb8',[[0,22,'Pages 1 to 2'],[24,40,'Pages 3 to 5'],[66,34,'Page 6']]]].map(r=>`<div class="lay"><span class="mut">${r[0]}</span><div class="tl" style="--c:${r[1]}">${r[2].map(x=>`<i style="left:${x[0]}%;width:${x[1]}%">${x[2]}</i>`).join('')}</div></div>`).join('')}<p class="mut sm" style="margin-top:10px">Tap a beat to open its pages.</p></section></div>`
- :`<div class="g tri"><section class="p"><h4>Story Department</h4><div class="row"><span class="gd"><b>Napkin Ideas</b></span><span class="e">5</span></div><div class="row"><span>Imported scripts</span><span class="e">2</span></div></section>
+ :`<div class="g tri"><section class="p"><h4>Story Department</h4><div class="row"><span class="gd"><b>Napkin Ideas</b></span><span class="e">4</span></div><div class="row"><span>Imported scripts</span><span class="e">2</span></div></section>
 <section><div class="naps">${[['A ferry that only runs at night, and nobody gets off',1,'Tuesday'],['Two sisters. One voicemail.',0,'Last week'],['What if the lighthouse keeper is the one lost?',0,'Dec 12'],['A cook who remembers every order',0,'Dec 9']].map(n=>`<div class="nap ${n[1]?'sel':''}">${n[0]}<span>${n[2]}</span></div>`).join('')}<div class="nap new">New idea<br>Say it or type it</div></div><p style="margin-top:12px"><button class="b y" tabindex="-1">Turn this idea into a project</button></p></section>
 ${guide([['ai','In <b>Save the Cat</b>, Blake Snyder calls one kind of story Monster in the House. It needs a monster, a place that\'s hard to leave, and a wrong that let it in. Your ferry could be the house. What did someone aboard do?'],['me','The captain left somebody behind.'],['ai','That could be it. Keep it on the napkin? The idea is yours, I\'m only helping you shape it.']])}</div>`},
 {id:'prep',n:'Prep',done:55,rooms:['Overview','Business setup','Breakdown','Schedule','Shot List','Budget','Cast & Crew'],
@@ -186,7 +187,7 @@ const app=(i,s,dir='')=>{const p=P[i];return `<div class="app"><div class="ah"><
 const box=(el,i,s,max,maxH,dir)=>{const d=D.find(x=>x[0]==dev),W=d[2]+20,H=d[3]+20,z=Math.min(1,max/W,maxH/H);
 el.innerHTML=`<div class="dev ${dev=='desk'?'desk':''}" style="width:${W*z}px;height:${H*z}px"><div class="shell" style="width:${W}px;height:${H}px;transform:scale(${z})">${app(i,s,dir)}${d[4]?'<div class="hinge"></div>':''}</div></div>`};
 const wide=()=>document.querySelector('.stage').clientWidth;
-const top=(dir='')=>{const old=$('main').querySelector('.pages'),from=old&&old.style.getPropertyValue('--i');box($('main'),cur,sub,wide(),Math.max(560,innerHeight*.86),dir);
+const top=(dir='')=>{const old=$('main').querySelector('.pages'),from=old&&old.style.getPropertyValue('--i');box($('main'),cur,sub,wide(),innerWidth<720?Math.max(560,innerHeight*.9):Math.max(520,innerHeight-258),dir);
 const nav=$('main').querySelector('.pages');if(from!=null&&from!==''&&from!=cur){nav.style.setProperty('--i',from);nav.offsetWidth;nav.style.setProperty('--i',cur)}
 $('cap').textContent=`${P[cur].n}, page ${cur+1} of 5. The strip under each name fills as that stage gets done.`};
 const all=()=>{const els=[...document.querySelectorAll('.pic')];els.forEach((e,i)=>box(e.firstElementChild,G[i][0],G[i][1],e.clientWidth,dev=='phone'||dev=='duo'||dev=='fold'?700:9999))};
