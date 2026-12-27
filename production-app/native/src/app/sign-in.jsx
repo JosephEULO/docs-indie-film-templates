@@ -12,9 +12,9 @@ import { PAGES } from '../../../web/src/lib/pages.js';
 import { c } from '../theme';
 
 const web = Platform.OS === 'web';
-export default function SignIn() {
+export default function SignIn({ invited }) {
   const { config, signIn } = useSession(); const { layout } = useLayout();
-  const [path, setPath] = useState(config.communityApi && !PREVIEW ? 'member' : 'guest');
+  const [path, setPath] = useState(config.communityApi && !PREVIEW && !invited ? 'member' : 'guest');
   const handoff = useAction();
   // Back from Google or Facebook on the web: a one-time code in the address, swapped for a session and then removed.
   useEffect(() => {

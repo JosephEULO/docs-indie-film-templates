@@ -5,7 +5,7 @@ import { Redirect, useRouter } from 'expo-router';
 import { get } from '../lib/api';
 import { useLoad } from '../lib/hooks';
 import { useSession } from '../lib/session';
-import { Btn, ErrorNote, Loading, OnTheWeb, T } from '../components/ui';
+import { Btn, ErrorNote, Loading, T } from '../components/ui';
 import { ProfileForm } from '../components/Profile';
 import { NewStudio, RequestAccess } from '../components/StudioForms';
 import Workspace from '../components/Workspace';
@@ -22,7 +22,7 @@ export default function Home() {
           {you ? <><T kind="title" accessibilityRole="header">First, you</T><T style={{ marginBottom: 8 }}>Say what you do once, and every project can use it. Your studio comes next.</T><ProfileForm save="Save and name your studio" onSaved={reload} onSkip={() => skip(true)} /></> : <>
           <T kind="title" accessibilityRole="header">{asked ? 'Access is by invitation right now' : 'Start your first studio'}</T>
           <T>{asked ? 'Starting a studio isn\'t open to everyone yet.' : 'A studio holds your projects. Only you and the teammates you add can see it.'}</T>
-          {asked ? <><RequestAccess /><T kind="small" style={{ marginTop: 12 }}>On a project as cast or crew? Open the link in your invite, or look under My work.</T><OnTheWeb to="/work" small>My work</OnTheWeb></> : <NewStudio onMade={(id) => router.replace(`/studio/${id}`)} />}
+          {asked ? <><RequestAccess /><T kind="small" style={{ marginTop: 12 }}>On a project as cast or crew? Open the link in your invite, or look under My work.</T><Btn small accessibilityRole="link" onPress={() => router.push('/work')}>My work</Btn></> : <NewStudio onMade={(id) => router.replace(`/studio/${id}`)} />}
           </>}
         </ScrollView>
       )}

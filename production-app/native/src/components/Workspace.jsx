@@ -92,7 +92,7 @@ function Account() {
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Avatar name={me.name} size={40} /><View style={{ flex: 1 }}><T kind="strong">{me.name}</T><T kind="small" numberOfLines={1}>{me.email}</T></View></View>
       {typeof me.hasProfile === 'boolean' && <Btn small accessibilityRole="link" onPress={() => router.push('/profile')}>Your profile</Btn>}
-      <OnTheWeb to="/work" small>My work</OnTheWeb>
+      <Btn small accessibilityRole="link" onPress={() => router.push('/work')}>My work</Btn>
       {me.role === 'super_admin' && <OnTheWeb to="/admin" small>Super Admin</OnTheWeb>}
       <Btn small onPress={() => Linking.openURL('mailto:support@theindiefilmcollective.org')}>Contact us</Btn>
       <Btn small onPress={signOut}>Sign out</Btn>

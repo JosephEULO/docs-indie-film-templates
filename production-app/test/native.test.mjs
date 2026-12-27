@@ -9,6 +9,10 @@ import { scheduleOf, day, span } from '../native/src/lib/schedule.js';
 import { openScreens, SCREENS, ABOUT } from '../native/src/lib/screens.js';
 import { callTo, draftOf, foldersOf as gotFolders, fromThem, sourceLine, studioBar } from '../native/src/lib/youGot.js';
 import { stepMonth, todayIs, weeksOf } from '../native/src/lib/dates.js';
+import * as cast from '../native/src/lib/cast.js';
+import { deliveryPlan, personState, STAGES } from '../worker/src/delivery.js';
+import { cleanDeal } from '../worker/src/modules/people.js';
+import { TRIGGERS } from '../worker/src/modules/studios.js';
 import { PAGES } from '../web/src/lib/pages.js';
 import { blankOf, foldersOf, joinWords, makeSaver, nameOf } from '../native/src/lib/story.js';
 
@@ -85,4 +89,23 @@ test('What You Got opens a card with their own words, and says plainly what came
   assert.equal(sourceLine({ source: 'rent', from: 'Lens House' }), 'Rented from Lens House'); assert.equal(sourceLine({ source: 'own' }), ''); assert.equal(callTo('+1 (555) 010-0100'), 'tel:+15550100100');
   const to = studioBar('s1', { story: true, list: true }); assert.deepEqual(['story', 'prep', 'shoot'].map(to), ['/studio/s1/story', '/studio/s1/list', null]); assert.equal(studioBar('s1', { story: true, list: false })('prep'), null);
   assert.deepEqual(gotFolders({ people: [1], places: [], gear: [], away: [] }).map((x) => x.id), ['person', 'place', 'gear']);
+});
+test('Cast & Crew says the same things the server does', () => {
+  assert.deepEqual(cast.STAGES, STAGES); assert.equal(cast.STAGE_TRACK.length, STAGES.length);
+  const all = { compensation: cast.COMP.map(([k]) => k), roles: cast.CREW_ROLES, payoutSchedule: 'annually', laborValue: '1200', kitValue: '400.5' }; const kept = cleanDeal('crew', all);
+  assert.deepEqual(kept.compensation, all.compensation); assert.deepEqual(kept.roles, all.roles); assert.equal(cast.totalOf(kept), kept.totalContribution);
+  assert.equal(cast.totalLine(kept), `Total contribution $1,600.50. Investment payout at 1.3 times: $${kept.investmentPayout.toLocaleString('en-US', { minimumFractionDigits: 2 })}`);
+  for (const [k] of cast.PAYOUTS) assert.equal(cleanDeal('crew', { payoutSchedule: k }).payoutSchedule, k);
+  assert.deepEqual(cast.TRIGGERS.map(([k]) => k), TRIGGERS);
+});
+test('what is owed is said in words, soonest first', () => {
+  const project = { settings: '{}' }; const row = { kind: 'actor', status: 'Wrapped', delivery: '{}', credit: '{}' }; const on = (d, events, got = []) => { const plan = deliveryPlan(row, project, events, got, d); return { ...row, ...personState(row, plan), delivery: plan }; };
+  assert.equal(cast.nextDue(on('2027-02-01', [])), null);
+  const cut = [{ kind: 'scene_cut', happened_on: '2027-02-01' }, { kind: 'picture_lock', happened_on: '2027-03-01' }];
+  assert.deepEqual(cast.nextDue(on('2027-02-14', cut)), { what: 'Scenes', when: 'Feb 15, 2027, tomorrow', late: false }); assert.equal(cast.nextDue(on('2027-02-16', cut)).late, true);
+  const late = on('2027-02-16', cut); assert.equal(cast.FILTERS.find((f) => f.id === 'late').of(late), true); assert.equal(cast.owedLine(late.delivery.items[0]), 'Was due Feb 15, 2027');
+  const given = [{ kind: 'scenes', delivered_at: '2027-02-10T10:00:00Z', received_at: '2027-02-11T10:00:00Z' }, { kind: 'full', delivered_at: '2027-02-10T10:00:00Z' }];
+  assert.deepEqual(cast.nextDue(on('2027-02-16', cut, given)), { what: 'Delivered', when: '' }); assert.equal(cast.owedLine(on('2027-02-16', cut, given).delivery.items[0]), 'Delivered Feb 10, 2027, and they have it');
+  assert.equal(cast.offsetLine(-90), '1 hr 30 min earlier'); assert.equal(cast.offsetLine(0), 'With the general call'); assert.ok(cast.offsets(-20).some(([m]) => m === -20)); assert.equal(cast.offsets().length, 33);
+  assert.deepEqual(cast.memoLines({ kind: 'crew', deal: { compensation: ['credit', 'deferred'], deferredAmount: 750, jurisdictionState: 'New York' } }), [['Pay and terms', 'Credit, Deferred pay'], ['Deferred', '$750'], ['Law', 'New York']]);
 });

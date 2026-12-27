@@ -5,7 +5,7 @@ const { getDefaultConfig } = require('expo/metro-config');
 
 const preview = process.env.EXPO_PUBLIC_PREVIEW === '1';
 const config = getDefaultConfig(__dirname);
-config.watchFolders = [...(config.watchFolders ?? []), path.resolve(__dirname, '../web/src'), ...(preview ? [path.resolve(__dirname, '../preview')] : [])];
+config.watchFolders = [...(config.watchFolders ?? []), path.resolve(__dirname, '../web/src'), ...(preview ? [path.resolve(__dirname, '../preview'), path.resolve(__dirname, '../worker/src')] : [])];
 config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules')];
 // Two files are swapped for this app's own: the preview's start, and the PDF reader, which has one half for browsers and one for phones.
 // (The one-file preview can't load the reader later, so it answers like a phone does.)

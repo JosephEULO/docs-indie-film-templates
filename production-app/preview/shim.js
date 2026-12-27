@@ -3,6 +3,7 @@
 import sample from './sample-data.json';
 import { looksLikeNumber } from '../web/src/lib/bizSetup.js';
 import { mergeRoles, splitRoles } from '../web/src/lib/studioList.js';
+import { makePeople } from './people.js';
 
 const { rec, studio, project, other, day1, rhea } = sample;
 window.IFC_PREVIEW = true;
@@ -77,6 +78,9 @@ const got = {
 };
 
 const ok = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }));
+const onList = (body, email = body.email) => { const roles = body.kind === 'actor' ? ['Actor'] : splitRoles(body.role); const has = got.list.people.find((x) => x.email === email); if (has) has.roles = mergeRoles(has.roles, roles); else if (email) got.add({ kind: 'person', name: body.name, email, roles }); };
+// The React Native preview keeps its people; the web one still shows them as they were recorded.
+const people = window.IFC_NATIVE ? makePeople({ rec, project, other, ok, copy, addToList: onList }) : null;
 const realFetch = window.fetch?.bind(window);
 window.fetch = async (input, opts = {}) => {
   const url = new URL(typeof input === 'string' ? input : input.url, window.location.href);
@@ -88,6 +92,7 @@ window.fetch = async (input, opts = {}) => {
   }
   path = path.replace(/^\/api\/c\/[^/]+/, '/api/c/sample').replace(/^\/api\/guardian\/[^/]+/, '/api/guardian/sample');
   const body = opts.body ? JSON.parse(opts.body) : {};
+  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') ? null : people?.(method, path, body); if (held) return held;
   if (method === 'GET') {
     if (path === '/api/me' && !localStorage.getItem('ifc_prod_token')) return ok({ user: null });
     if (path === `/api/studios/${studio}/story`) return ok(story.list());
@@ -129,10 +134,7 @@ window.fetch = async (input, opts = {}) => {
   if (method === 'PATCH' && rec[path] && /^\/api\/projects\/[^/]+$/.test(path)) { if (body.title) rec[path].project.title = body.title; return ok({ ok: true }); }
   if (/^\/api\/studios\/[^/]+\/projects$/.test(path)) return ok({ id: project });
   if (/^\/api\/projects\/[^/]+\/callsheets$/.test(path)) return ok({ id: day1 });
-  if (/^\/api\/projects\/[^/]+\/people$/.test(path)) {   // the sample answers with Rhea's card; the person still lands on the studio's list
-    const roles = body.kind === 'actor' ? ['Actor'] : splitRoles(body.role); const has = got.list.people.find((x) => x.email === body.email);
-    if (has) has.roles = mergeRoles(has.roles, roles); else if (body.email) got.add({ kind: 'person', name: body.name, email: body.email, roles });
-  }
+  if (/^\/api\/projects\/[^/]+\/people$/.test(path)) onList(body);   // the sample answers with Rhea's card; the person still lands on the studio's list
   if (/^\/api\/projects\/[^/]+\/people$/.test(path)) return ok({ id: rhea, inviteLink: 'https://ifc-production.example/#/invite/sample' });
   if (/^\/api\/invite\//.test(path)) return ok({ ok: true, personId: rhea });
   if (/^\/api\/people\/[^/]+$/.test(path) && method === 'PATCH') return ok(rec[path] || {});
