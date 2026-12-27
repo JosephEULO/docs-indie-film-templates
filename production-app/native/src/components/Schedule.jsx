@@ -22,11 +22,12 @@ export default function Schedule({ project, narrow }) {
           <View key={t} style={[s.track, { backgroundColor: c.panel }]}>
             {plan.ticks.map((m) => <View key={m.at} style={[s.rule, { left: m.x * w }]} />)}
             {plan.clips.filter((x) => x.track === t).map((x) => {
-              const wide = Math.max(6, x.w * w); const text = `${x.label}, ${x.days} day${x.days === 1 ? '' : 's'}`; const fits = wide > text.length * 6.6 + 14;
+              const wide = Math.max(6, x.w * w); const text = `${x.label}, ${x.days} day${x.days === 1 ? '' : 's'}`; const fits = wide > text.length * 6.6 + 14; const after = x.x * w + wide + text.length * 7 < w;
               return (
                 <View key={x.label} style={[s.lane, { left: x.x * w }]} accessibilityLabel={text}>
                   <View style={[s.clip, { width: wide, backgroundColor: c[t] }]}>{fits && <Text numberOfLines={1} style={s.clipText}>{text}</Text>}</View>
-                  {!fits && x.x * w + wide + text.length * 7 < w && <Text numberOfLines={1} style={[s.clipText, { color: c.muted, marginLeft: 6 }]}>{text}</Text>}
+                  {!fits && after && <Text numberOfLines={1} style={[s.clipText, { color: c.muted, marginLeft: 6 }]}>{text}</Text>}
+                  {!fits && !after && <Text numberOfLines={1} style={[s.clipText, { color: c.muted, position: 'absolute', right: '100%', marginRight: 6, width: text.length * 7, textAlign: 'right' }]}>{text}</Text>}
                 </View>
               );
             })}
