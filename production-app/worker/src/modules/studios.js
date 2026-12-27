@@ -1,8 +1,9 @@
 // Studios, their teams, projects and the "Set up your project" wizard.
 import { DOCUMENTS } from '../agreements.js';
 import { json, readJson, HttpError, newId, cleanText, cleanEmail, EMAIL_RE, parseJson } from '../lib.js';
-import { requireUser, canCreateStudios, needStudio, needProject, logStatement, log, ROLE_RANK } from '../access.js';
+import { requireUser, needStudio, needProject, logStatement, log, ROLE_RANK } from '../access.js';
 import { queueMail, flushOutbox, appLink } from '../mail.js';
+import { studioEntry } from './entry.js';
 
 const PROJECT_TYPES = ['Feature', 'Short', 'Series', 'Documentary', 'Music video', 'Other'];
 const PHASES = ['Development', 'Pre-production', 'Production', 'Post', 'Delivery'];
@@ -27,7 +28,9 @@ async function listStudios({ env, actor }) {
 
 async function createStudio({ env, request, actor }) {
   requireUser(actor);
-  if (!canCreateStudios(actor)) throw new HttpError(402, 'needs_access', 'Creating studios is included with Collective membership, or with paid access.');
+  const entry = await studioEntry(env, actor);
+  if (!entry.open && entry.inviteOnly) throw new HttpError(403, 'invite_only', 'Starting a studio is by invitation right now. You can request access.');
+  if (!entry.open) throw new HttpError(402, 'needs_access', 'Creating studios is included with Collective membership, or with paid access.');
   const name = cleanText((await readJson(request)).name, 80);
   if (name.length < 2) return json({ error: 'Give the studio a name.' }, 400);
   const id = newId();
@@ -128,7 +131,7 @@ async function createProject({ env, request, actor, params }) {
 async function moduleList(env, projectId = '') {
   return (await env.DB.prepare(
     `select a.id, a.label, a.phase, a.enabled as app_enabled, pm.enabled as project_enabled from app_modules a
-     left join project_modules pm on pm.module_id = a.id and pm.project_id = ?1 order by case a.phase when 'core' then 0 when 'mvp' then 1 when 'service' then 2 when 'phase2' then 3 else 4 end, a.rowid`,
+     left join project_modules pm on pm.module_id = a.id and pm.project_id = ?1 where a.id <> 'invite_only' order by case a.phase when 'core' then 0 when 'mvp' then 1 when 'service' then 2 when 'phase2' then 3 else 4 end, a.rowid`,
   ).bind(projectId).all()).results.map((m) => ({ id: m.id, label: m.label, phase: m.phase, appOn: m.app_enabled === 1,
     on: m.app_enabled === 1 && (m.project_enabled === null ? true : m.project_enabled === 1) }));
 }
@@ -180,7 +183,7 @@ async function setProjectModule({ env, request, actor, params }) {
   const { project, asAdmin } = await needProject(env, actor, params.id, 'producer');
   const b = await readJson(request);
   const m = await env.DB.prepare('select id, phase from app_modules where id = ?1').bind(b.module).first();
-  if (!m || m.phase === 'core') return json({ error: 'That module can\'t be switched here.' }, 400);
+  if (!m || m.phase === 'core' || m.id === 'invite_only') return json({ error: 'That module can\'t be switched here.' }, 400);
   await env.DB.batch([
     env.DB.prepare('insert into project_modules (project_id, module_id, enabled) values (?1, ?2, ?3) on conflict do update set enabled = excluded.enabled').bind(project.id, m.id, b.enabled ? 1 : 0),
     logStatement(env, { actor, studioId: project.studio_id, projectId: project.id, action: asAdmin ? 'admin_switched_module' : 'module_switched', detail: { module: m.id, enabled: Boolean(b.enabled) } }),

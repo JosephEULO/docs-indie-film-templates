@@ -22,6 +22,15 @@ Chain of Title, Deal Memo Rates, Timecards, Expenses & Petty Cash, the five call
 3. **Texts (optional, paid, later).** Call times by text needs an SMS provider. Nothing is set up. If Joey ever wants it: a Twilio account, then `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_FROM` typed in as secrets by Joey. Until then texts wait in the app, unsent.
 4. **Weather.** Open-Meteo, free and with no key. Nothing to set up.
 
+## Invite only (built Dec 27, 2026, not live yet)
+
+Starting a studio is closed to everyone except Super Admins, the member level listed in `OPEN_LEVELS` (`worker/src/modules/entry.js`) and people a Super Admin lets in. Others see a request button. Existing studios, teammates and invited cast and crew are not affected.
+
+1. **Its tables.** `migrations/0007_invite_only.sql`: two new tables and the switch `invite_only`, which starts on. Run it first, with `d1 execute --remote --file` and Joey's yes.
+2. **The code.** A push to `claude/project-thread-wbji4d`, with Joey's yes. If the code is live without the tables, only Super Admins can start a studio and sign-in still works.
+3. **The level** is read from the community site at each sign-in there, so members who are already signed in sign out and back in once.
+4. **To open it to all members again:** Super Admin > Module switches > Invite only, off.
+
 ## Running it locally
 
 ```

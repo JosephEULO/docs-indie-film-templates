@@ -10,8 +10,8 @@ import { migrationStatements } from './harness.mjs';
 let mf;
 const BASE = 'http://localhost';
 const COMMUNITY = {
-  'tok-member-joey-000000000000': { id: 'c-joey', display_name: 'Joseph A. Eulo', platform_role: 'member', email: 'joey@example.com' },
-  'tok-member-kira-000000000000': { id: 'c-kira', display_name: 'Kira Santos', platform_role: 'member', email: 'kira@example.com' },
+  'tok-member-joey-000000000000': { id: 'c-joey', display_name: 'Joseph A. Eulo', platform_role: 'member', tier: 'studio', email: 'joey@example.com' },
+  'tok-member-kira-000000000000': { id: 'c-kira', display_name: 'Kira Santos', platform_role: 'member', tier: 'filmmaker', email: 'kira@example.com' },
   'tok-admin-dana-0000000000000': { id: 'c-dana', display_name: 'Dana Admin', platform_role: 'super_admin', email: 'dana@example.com' },
 };
 
@@ -28,7 +28,7 @@ before(async () => {
       const token = (req.headers.get('Authorization') || '').replace('Bearer ', '');
       const who = COMMUNITY[token];
       if (u.host !== 'community.test' || !who) return new Response('{}', { status: 401 });
-      if (u.pathname === '/viewer') return Response.json({ profile: { id: who.id, display_name: who.display_name, platform_role: who.platform_role } });
+      if (u.pathname === '/viewer') return Response.json({ profile: { id: who.id, display_name: who.display_name, platform_role: who.platform_role, tier: who.tier } });
       if (u.pathname === '/account') return Response.json({ userId: who.id, email: who.email });
       if (u.pathname === '/auth/sign-out' && req.method === 'POST') { SIGNED_OUT.push(token); return Response.json({ ok: true }); }
       return new Response('{}', { status: 404 });
@@ -81,7 +81,7 @@ test('sign-in: emailed code for guests, wrong code refused, community for member
 
 test('studios are private to the owner and teammates; Super Admins see everything', async () => {
   const g = await call('POST', '/api/studios', { name: 'Guest Studio' }, S.guest);
-  assert.equal(g.status, 402, 'non-members need paid access');
+  assert.equal(g.status, 403, 'invite only: a guest can\'t start one');
   const st = await call('POST', '/api/studios', { name: 'First Frame Films' }, S.joey);
   S.studio = st.data.id;
   S.kira = await community('tok-member-kira-000000000000');

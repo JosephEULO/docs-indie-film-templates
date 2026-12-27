@@ -4,7 +4,8 @@
 // 2. Everyone else (paid non-members, invited cast and crew) signs in with a six-digit code emailed by this app.
 import { json, readJson, HttpError, nowIso, newId, sha256Hex, keyedHash, randomToken, sixDigitCode, authSecret, clientIp,
   underLimit, EMAIL_RE, cleanEmail, cleanText } from '../lib.js';
-import { canCreateStudios, moduleOn } from '../access.js';
+import { moduleOn } from '../access.js';
+import { studioEntry, inviteOnly, rememberLevel, claimAccessInvite, waitingCount } from './entry.js';
 import { queueMail, flushOutbox, emailReady } from '../mail.js';
 
 const SESSION_DAYS = 30, CODE_MINUTES = 10, CODE_TRIES = 5;
@@ -32,6 +33,7 @@ async function createSession(env, userId) {
 
 /** Teammates invited by email before they had an account join their studios at first sign-in. */
 async function claimInvites(env, user) {
+  await claimAccessInvite(env, user);
   const invites = (await env.DB.prepare('select * from studio_invites where email = ?1').bind(user.email).all()).results;
   if (!invites.length) return;
   await env.DB.batch([
@@ -121,6 +123,7 @@ async function communitySignIn({ env, request }) {
     user = { id };
   }
   user = await env.DB.prepare('select * from users where id = ?1').bind(user.id).first();
+  await rememberLevel(env, user.id, p.tier);
   // Cast and crew rows invited with this address learn that the person is a member.
   await env.DB.prepare('update people set is_member = 1 where email = ?1').bind(email).run();
   await claimInvites(env, user);
@@ -135,8 +138,10 @@ async function signOut({ env, request }) {
 
 async function me({ env, actor }) {
   if (!actor) return json({ user: null });
+  const entry = await studioEntry(env, actor);
   return json({ user: { id: actor.id, email: actor.email, name: actor.name, source: actor.source, role: actor.role, paidUntil: actor.paid_until,
-    canCreateStudios: canCreateStudios(actor) } });
+    canCreateStudios: entry.open, inviteOnly: entry.inviteOnly, accessRequestedAt: entry.requestedAt,
+    ...(actor.role === 'super_admin' ? { accessWaiting: await waitingCount(env) } : {}) } });
 }
 
 async function config({ env }) {
@@ -145,6 +150,7 @@ async function config({ env }) {
     communitySite: env.COMMUNITY_SITE_URL || null,
     emailReady: await emailReady(env),
     paidAccess: await moduleOn(env, 'paid_access'),
+    inviteOnly: await inviteOnly(env),
     devCodes: env.DEV_SHOW_CODES === '1',
   });
 }
