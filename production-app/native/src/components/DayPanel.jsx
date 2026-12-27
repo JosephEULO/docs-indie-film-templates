@@ -37,7 +37,7 @@ function Details({ d, now, data, set, all }) {
   return (
     <View>
       <View style={s.two}><DayField label="Shoot date" value={now.date} onChange={(date) => d.change({ date })} style={s.grow} /><Field label="Shoot days in all" value={now.totalDays} onChangeText={(v) => d.change({ totalDays: v.replace(/\D/g, '') })} keyboardType="number-pad" maxLength={3} style={{ width: 118 }} /></View>
-      {time('general', 'General crew call')}<View style={s.two}><View style={s.grow}>{time('shooting', 'First shot', data.general)}</View><View style={s.grow}>{time('wrap', 'Estimated wrap', data.general)}</View></View>
+      {time('general', 'General crew call')}<View style={[s.two, s.wrap]}><View style={s.roomy}>{time('shooting', 'First shot', data.general)}</View><View style={s.roomy}>{time('wrap', 'Estimated wrap', data.general)}</View></View>
       <Field label="Banner, for a safety note or a reminder" value={data.banner} maxLength={400} onChangeText={(banner) => set({ banner })} placeholder="Closed set. No guests." />
       <T kind="h2" accessibilityRole="header" style={s.part}>Schedule</T>
       {!rows.length && <T kind="small">{all.setups.length ? `Until you write one, the sheet lists the day's ${many(all.setups.length, 'setup')} from the Shot List.` : 'Add a scene from the script, or a row of your own.'}</T>}
@@ -115,7 +115,7 @@ const X = ({ label, onPress }) => <Pressable accessibilityRole="button" accessib
 const Small = ({ label, hint, value, max, onChange, style }) => <Field bare label={label} placeholder={hint} value={value} maxLength={max} onChangeText={onChange} style={[{ marginTop: 0, minWidth: 0 }, style]} />;
 const s = StyleSheet.create({
   steps: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: c.line }, step: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent', marginBottom: -1 }, stepNo: { fontFamily: f.display, fontSize: 19, color: c.muted },
-  two: { flexDirection: 'row', gap: 10 }, grow: { flex: 1, minWidth: 0 }, part: { marginTop: 26 },
+  two: { flexDirection: 'row', gap: 10 }, wrap: { flexWrap: 'wrap', rowGap: 0 }, roomy: { flexGrow: 1, flexShrink: 1, flexBasis: 164 }, grow: { flex: 1, minWidth: 0 }, part: { marginTop: 26 },
   block: { gap: 6, padding: 8, marginTop: 8, borderWidth: 1, borderColor: c.line, borderRadius: 6 }, cells: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   lay: { flexDirection: 'row', alignItems: 'center', minHeight: 46, borderBottomWidth: 1, borderBottomColor: c.soft }, arrow: { width: 36, height: 40, borderRadius: 4, alignItems: 'center', justifyContent: 'center' },
 });

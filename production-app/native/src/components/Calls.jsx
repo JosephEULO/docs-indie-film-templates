@@ -69,7 +69,7 @@ function Day({ x, id, sheets }) {
       </View>
       {(report ? rep : s1).saveError && <View style={s.line}><ErrorNote error={(report ? rep : s1).saveError} /><Btn small onPress={(report ? d.report : d.sheet).save}>Save again</Btn></View>}
       <View style={s.line}>
-        {options.length > 1 && <View style={{ flexGrow: 1, minWidth: 240, maxWidth: 380 }}><Choice label="What to show" options={options} value={see} onChange={(v) => d.sheet.look({ see: v })} /></View>}
+        {options.length > 1 && <View style={{ flexGrow: 1, minWidth: options.length > 2 ? 280 : 200, maxWidth: 380 }}><Choice label="What to show" options={options} value={see} onChange={(v) => d.sheet.look({ see: v })} /></View>}
         {all.reportOn && <Btn small style={s.mid} onPress={turn}>{report ? 'Back to the call sheet' : 'Production report'}</Btn>}
         {see === 'paper' && blocks && <Btn small quiet style={s.mid} onPress={print}>Print or save as a PDF</Btn>}
         {big && !card.open && <Btn small main style={s.mid} onPress={() => show()}>Fill it in</Btn>}
