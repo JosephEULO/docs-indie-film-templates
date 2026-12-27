@@ -40,7 +40,7 @@ Last updated Dec 27, 2026 (the section on Joey's workflow; the rest is from Dec 
 
 ## The app around Joey's workflow (Dec 27, 2026)
 
-Worked on in branch `claude/workflow-build-story-department-1liwgi`. The first three modules went live as Worker version 14, all off. Production business setup's table and switch wait for Joey's yes (DEPLOY.md).
+Worked on in branch `claude/workflow-build-story-department-1liwgi`. The first three modules went live as Worker version 14 and production business setup as version 15, all off, with their tables in (DEPLOY.md).
 
 - **Pages along the bottom** (`pages`): Story, Prep, Shoot, Post, Delivery, left to right. Existing screens sit under the page where they're used; the map is one list in `web/src/lib/pages.js`. The page names and the grouping are a proposal, not Joey's words.
 - **Story Department** (`story_dept`): Napkin Ideas has no required fields. Imported scripts are kept apart. Either becomes a project at any time (a working choice), with nothing required, and an imported script brings its scenes along.
