@@ -35,11 +35,11 @@ export function BreakItDown({ x, found }) {
         : run ? (
           <View style={{ gap: 10 }} accessibilityLiveRegion="polite">
             <View style={s.row}><ActivityIndicator size="small" color={c.gold} /><T style={{ flexShrink: 1 }}>{run.done ? `${run.done} of ${many(run.of, 'scene')} read` : `Reading ${many(run.of, 'scene')}`}. You can start on the ones that are done.</T></View>
-            <View style={s.bar}><View style={[s.fill, { width: `${Math.max(3, (run.done / run.of) * 100)}%` }]} /></View><Btn small quiet style={{ marginLeft: -12 }} onPress={() => { stop.current = true; }}>Stop after this part</Btn>
+            <View style={s.bar}><View style={[s.fill, { width: `${Math.max(3, (run.done / run.of) * 100)}%` }]} /></View><Btn small quiet style={{ marginLeft: -12 }} onPress={() => { stop.current = true; }}>Stop here</Btn>
           </View>)
         : (
           <>
-            <T style={{ maxWidth: 620 }}>{!all ? 'It reads each scene, suggests what it needs, and points out what would be hard to get, with a way round it. Nothing is tagged until you say yes.' : moved.length ? `${many(moved.length, 'scene')} changed since ${moved.length === 1 ? 'it was' : 'they were'} read.` : unread.length ? `${all} of ${many(of, 'scene')} read.` : waiting.length ? `Every scene has been read. ${many(waiting.length, 'suggestion')} in ${many(new Set(waiting.map((i) => i.scene)).size, 'scene')} ${waiting.length === 1 ? 'is' : 'are'} waiting for a yes or a no.` : 'Every scene has been read, and you\'ve answered everything it found.'}</T>
+            <T style={{ maxWidth: 620 }}>{!all ? 'It reads each scene, suggests what it needs, and points out what would be hard to get, with a way around it. Nothing is tagged until you say yes.' : moved.length ? `${many(moved.length, 'scene')} changed since ${moved.length === 1 ? 'it was' : 'they were'} read.` : unread.length ? `${all} of ${many(of, 'scene')} read.` : waiting.length ? `Every scene has been read. ${many(waiting.length, 'suggestion')} in ${many(new Set(waiting.map((i) => i.scene)).size, 'scene')} ${waiting.length === 1 ? 'is' : 'are'} waiting for a yes or a no.` : 'Every scene has been read, and you\'ve answered everything it found.'}</T>
             <View style={s.row}>{left > 0 && <Btn main={!waiting.length} onPress={read}>{!all ? 'Break it down' : moved.length && !unread.length ? `Read ${moved.length === 1 ? 'it' : 'them'} again` : 'Read the rest'}</Btn>}{waiting.length > 0 && <Btn main onPress={first}>Go through them</Btn>}</View>
           </>)}
       {error && <View style={{ gap: 8 }}><ErrorNote error={error} />{needsKey(error) && <Btn small onPress={() => router.push('/account/ai')}>Open your AI key</Btn>}</View>}
@@ -54,7 +54,7 @@ export function Suggested({ x, found, z }) {
   const again = canEdit && guide.on && guide.connected && (fresh || changed.includes(z.number)); if (!mine.length && !again) return null;
   const all = x.work.data.scenes; const here = all.findIndex((y) => y.id === z.id); const next = [...all.slice(here + 1), ...all.slice(0, here)].find((y) => waitingIn(found, y.number).length);
   return (
-    <View style={s.found}>
+    <View style={waitingIn(found, z.number).length || again ? s.found : { gap: 14 }}>
       {things.length > 0 && (
         <View style={{ gap: 10 }}>
           <T kind="strong" accessibilityRole="header">Suggested for this scene</T>
@@ -81,11 +81,15 @@ const Yes = ({ name, busy, onPress }) => <Pressable accessibilityRole="button" a
 const No = ({ name, busy, onPress }) => <Pressable accessibilityRole="button" accessibilityLabel={`No, ${name}`} disabled={busy} onPress={onPress} style={({ hovered }) => [s.yes, { borderColor: c.line }, hovered && { backgroundColor: c.raised }, busy && { opacity: 0.6 }]}><Text style={[s.yesText, { color: c.muted }]}>No</Text></Pressable>;
 
 /** Everything the film needs, a kind at a time, each with the scenes it's in. */
-export function Everything({ x, scenes, roomy }) {
-  const groups = byKind(scenes, CATS); const { card } = x;
+export function Everything({ x, scenes, found, roomy }) {
+  const groups = byKind(scenes, CATS); const { card } = x; const stuck = found.ideas.filter((i) => i.kind === 'flag' && i.said === 'no'); const at = new Map(scenes.map((z) => [z.number, z]));
   if (!groups.length) return <T>Nothing is tagged yet.</T>;
   return (
     <View style={{ gap: 24 }}>
+      {stuck.length > 0 && (
+        <View><View style={s.kind}><T kind="h2" accessibilityRole="header">Still to work out</T><T kind="small">{stuck.length}</T></View>
+          {stuck.map((i) => { const z = at.get(i.scene); return <Pressable key={i.id} accessibilityRole="button" accessibilityLabel={`${i.label}, scene ${i.scene}`} disabled={!z} onPress={() => card.show({ id: z.id, number: z.number })} style={({ hovered }) => [s.thing, { gap: 2 }, hovered && { backgroundColor: c.raised }]}><T kind="strong">{i.label}, scene {i.scene}</T>{i.instead ? <T kind="small">{i.instead}</T> : null}</Pressable>; })}
+        </View>)}
       {groups.map((g) => (
         <View key={g.id}><View style={s.kind}><T kind="h2" accessibilityRole="header">{g.label}</T><T kind="small">{g.list.length}</T></View>
           {g.list.map((i) => (
@@ -98,7 +102,7 @@ export function Everything({ x, scenes, roomy }) {
 
 const s = StyleSheet.create({
   box: { gap: 10, padding: 16, borderRadius: 6, backgroundColor: c.head, maxWidth: 760 }, row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, bar: { height: 6, borderRadius: 3, backgroundColor: c.desk, overflow: 'hidden' }, fill: { height: 6, borderRadius: 3, backgroundColor: c.gold },
-  found: { gap: 14, padding: 12, borderRadius: 6, borderWidth: 1, borderColor: c.gold, backgroundColor: c.goldWash }, idea: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }, flag: { gap: 6, padding: 12, borderRadius: 5, backgroundColor: c.panel },
+  found: { gap: 14, padding: 12, borderRadius: 6, borderWidth: 1, borderColor: c.gold, backgroundColor: c.goldWash }, idea: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }, flag: { gap: 6, padding: 12, borderRadius: 5, backgroundColor: c.panel, borderWidth: 1, borderColor: c.line },
   yes: { minWidth: 48, height: 38, borderRadius: 5, borderWidth: 1, borderColor: c.gold, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 10 }, yesText: { fontFamily: f.bold, fontSize: 14, color: c.gold },
   kind: { flexDirection: 'row', alignItems: 'baseline', gap: 8, paddingBottom: 4 }, thing: { gap: 6, paddingVertical: 9, borderTopWidth: 1, borderTopColor: c.soft }, num: { minWidth: 34, height: 30, borderRadius: 4, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 7 }, numText: { fontFamily: f.display, fontSize: 14, color: c.fg },
 });

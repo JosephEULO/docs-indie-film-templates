@@ -128,10 +128,10 @@ function Strip({ r, tint, roomy, on, held, ghost, canEdit, style, ...q }) {
 }
 function DayBar({ d, watch, roomy, on, style, onPress }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={`Day ${d.n}, ${dateOf(d.date)}, ${lengthOf(d.eighths)}${watch.length ? `. ${watch.join('. ')}` : ''}`} accessibilityState={{ selected: on }} onPress={onPress} style={({ hovered }) => [s.day, hovered && { backgroundColor: c.raised }, on && { backgroundColor: c.goldWash }, style]}>
+    <Pressable accessibilityRole="button" accessibilityLabel={`Day ${d.n}, ${dateOf(d.date)}, ${d.list.length ? lengthOf(d.eighths) : 'no scenes yet'}${watch.length ? `. ${watch.join('. ')}` : ''}`} accessibilityState={{ selected: on }} onPress={onPress} style={({ hovered }) => [s.day, hovered && { backgroundColor: c.raised }, on && { backgroundColor: c.goldWash }, style]}>
       <Text maxFontSizeMultiplier={1.2} style={[s.dayNo, on && { color: c.gold }]}>Day {d.n}</Text><Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={s.date}>{dateOf(d.date)}</Text>
       {watch.length > 0 && (roomy ? <Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={s.watch}>{watch[0]}{watch.length > 1 ? `, and ${watch.length - 1} more` : ''}</Text> : <View style={{ flex: 1 }}><View style={s.bang}><Text maxFontSizeMultiplier={1} style={s.bangText}>!</Text></View></View>)}
-      {!watch.length && <View style={{ flex: 1 }} />}<Text maxFontSizeMultiplier={1.2} style={s.date}>{lengthOf(d.eighths)}</Text>
+      {!watch.length && <View style={{ flex: 1 }} />}<Text maxFontSizeMultiplier={1.2} style={s.date}>{d.list.length ? lengthOf(d.eighths) : 'No scenes yet'}</Text>
     </Pressable>
   );
 }
@@ -150,7 +150,7 @@ function Who({ b, canPick }) {
             <View style={{ maxWidth: 150 }}><View style={s.gridHead} />{rows.map((r) => <View key={r.name} style={s.gridName}><Text numberOfLines={1} maxFontSizeMultiplier={1.2} style={s.gridText}>{r.name}</Text></View>)}</View>
             <ScrollView horizontal style={{ flexShrink: 1 }}>
               <View>
-                <View style={{ flexDirection: 'row' }}>{days.map((d) => <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={`Day ${d.n}, ${dateOf(d.date)}`} onPress={() => canPick(d.id)} style={({ hovered }) => [s.gridHead, { width: 58 }, hovered && { backgroundColor: c.raised }]}><Text maxFontSizeMultiplier={1.1} style={s.dayNo}>{d.n}</Text><Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={s.tiny}>{d.date ? dateOf(d.date).split(', ')[1] : ''}</Text></Pressable>)}<View style={[s.gridHead, { width: 96 }]}><Text style={s.tiny}>In all</Text></View></View>
+                <View style={{ flexDirection: 'row' }}>{days.map((d) => <Pressable key={d.id} accessibilityRole="button" accessibilityLabel={`Day ${d.n}, ${dateOf(d.date)}`} onPress={() => canPick(d.id)} style={({ hovered }) => [s.gridHead, { width: 58 }, hovered && { backgroundColor: c.raised }]}><Text maxFontSizeMultiplier={1.1} style={s.dayNo}>{d.n}</Text><Text numberOfLines={1} maxFontSizeMultiplier={1.1} style={s.tiny}>{d.date ? dateOf(d.date).split(', ')[1] : ''}</Text></Pressable>)}<View style={[s.gridHead, { width: 96, alignItems: 'flex-start', paddingLeft: 4 }]}><Text style={s.tiny}>In all</Text></View></View>
                 {rows.map((r) => (
                   <View key={r.name} style={{ flexDirection: 'row' }} accessible accessibilityLabel={`${r.name}: ${days.map((d, i) => (r.cells[i] ? `day ${d.n} ${r.cells[i] === 'H' ? 'on hold' : 'working'}` : '')).filter(Boolean).join(', ')}`}>
                     {r.cells.map((k, i) => <View key={days[i].id} style={s.cell}><View style={[s.cellIn, k.includes('W') && { backgroundColor: c.gold }, k === 'H' && { borderWidth: 1.5, borderColor: c.faint, borderStyle: 'dashed' }]}><Text maxFontSizeMultiplier={1.1} style={[s.cellText, k.includes('W') && { color: c.goldInk }]}>{k}</Text></View></View>)}

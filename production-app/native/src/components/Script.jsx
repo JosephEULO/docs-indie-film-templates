@@ -37,7 +37,7 @@ export default function Script({ x }) {
       {scenes.length > 0 && <ScriptDone x={x} />}
       {scenes.length > 0 && found && <BreakItDown x={x} found={found} />}
       {scenes.length > 0 && found && <View style={{ maxWidth: 380 }}><Choice label="Show" options={[['scenes', 'Scene by scene'], ['all', 'Everything it needs']]} value={view} onChange={setView} /></View>}
-      {scenes.length > 0 && found && view === 'all' && <Everything x={x} scenes={scenes} roomy={roomy} />}
+      {scenes.length > 0 && found && view === 'all' && <Everything x={x} scenes={scenes} found={found} roomy={roomy} />}
       {scenes.length > 0 && !(found && view === 'all') && (
         <View>
           <T kind="h2" accessibilityRole="header" style={{ marginBottom: 4 }}>Scenes</T>
