@@ -24,7 +24,7 @@ export default function Dates({ x }) {
   if (!work.data) return work.error ? <><ErrorNote error={work.error} /><Btn onPress={work.reload}>Try again</Btn></> : <Loading />;
   const d = work.data; const set = (p) => { const n = { ...look, ...p }; kept[spot] = n; setLook(n); }; const cards = d.cards.filter((k) => !look.page || k.page === look.page); const wide = room >= 640;
   const save = (k, change) => a.run(async () => { await patch(`/api/dates/${k.id}`, change); changed(); }); const show = (k, more) => card.show({ id: k.id, ...more });
-  const b = { x, d, today, wide, room, show, on: card.open?.id, canEdit: d.canEdit, busy: a.busy, save, finish: (k) => save(k, { state: isDone(k, today) ? 'todo' : 'done' }) };
+  const b = { x, d, by: look.view, today, wide, room, show, on: card.open?.id, canEdit: d.canEdit, busy: a.busy, save, finish: (k) => save(k, { state: isDone(k, today) ? 'todo' : 'done' }) };
   const steps = cards.some((k) => k.step); const post = !look.page || look.page === 'post';
   return (
     <View key="dates" onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ gap: 16 }}>
@@ -54,7 +54,7 @@ function DateCard({ b, d, ghost, held, hold, onPress }) {
         <Text maxFontSizeMultiplier={1.4} style={[s.left, { color: TONE[tone] }, (tone === 'quiet' || tone === 'ok') && { fontSize: 14.5, lineHeight: 19 }]}>{left}</Text>
         <Text numberOfLines={3} maxFontSizeMultiplier={1.4} style={[s.name, done && { color: c.muted }]}>{title}</Text>
         {(d.due || d.whoName || d.state === 'doing') && <View style={s.foot}>
-          <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={s.on1}>{[d.due && day(d.due), d.state === 'doing' && !done && 'under way'].filter(Boolean).join(', ')}</Text>{d.whoName ? <Avatar name={d.whoName} size={22} /> : null}
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={s.on1}>{[d.due && (d.due.slice(0, 4) - b.today.slice(0, 4) <= 1 ? day(d.due).replace(/, \d+$/, '') : day(d.due)), b.by !== 'progress' && d.state === 'doing' && !done && 'under way'].filter(Boolean).join(', ')}</Text>{d.whoName ? <Avatar name={d.whoName} size={22} /> : null}
         </View>}
       </Pressable>
       {tick && <Pressable accessibilityRole="checkbox" accessibilityLabel={`${title} is done`} aria-checked={done} accessibilityState={{ checked: done, disabled: b.busy }} disabled={b.busy} onPress={() => b.finish(d)} style={s.tick}><View style={[s.ring, done && { backgroundColor: c.ok, borderColor: c.ok }]}>{done && <Icon name="done" size={15} color={c.desk} />}</View></Pressable>}
@@ -95,7 +95,7 @@ function Board({ b, by, lanes }) {
 const Head = ({ l }) => <View style={s.head}><Text accessibilityRole="header" style={[s.headText, l.id === 'late' && { color: c.bad }]}>{l.name}</Text><Text style={s.count}>{l.cards.length}</Text></View>;
 
 function Timeline({ b, cards, post, narrow }) {
-  const plan = post ? postOf(b.d.cards, b.d.days) : null; const strip = plan?.set ? scheduleRows(plan.rows.map((r) => ({ key: r.id, name: r.name, color: r.card?.state === 'done' ? c.ok : c.post, press: r.card ? () => b.show(r.card) : undefined, clips: r.clip ? [{ ...r.clip, track: 'post', label: `To ${day(r.due).replace(/, \d+$/, '')}` }] : [] }))) : null;
+  const plan = post ? postOf(b.d.cards, b.d.days) : null; const strip = plan?.set ? scheduleRows(plan.rows.map((r) => ({ key: r.id, name: r.name, color: r.card?.state === 'done' ? c.ok : c.post, press: r.card ? () => b.show(r.card) : undefined, clips: r.clip ? [{ ...r.clip, track: 'post', label: day(r.due).replace(/, \d+$/, '') }] : [] }))) : null;
   const months = monthsOf(cards, b.today); const none = cards.filter((d) => !d.due && !isDone(d, b.today));
   return (
     <View style={{ gap: 24 }}>

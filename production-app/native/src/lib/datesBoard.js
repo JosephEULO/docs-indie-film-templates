@@ -81,4 +81,4 @@ export function postOf(cards, days = {}) {
   }
   return { rows, set: steps.filter((s) => s.id !== 'lock' && s.due).length, mixed };
 }
-export const draftOf = (d, page) => ({ title: d?.title ?? '', due: d?.due ?? '', page: d?.page ?? page ?? 'prep', note: d?.note ?? '', who: d?.who ?? '', remind: d?.remind ?? 7, state: d?.state ?? 'todo' });
+export const draftOf = (d, page) => ({ title: d?.title ?? '', due: d?.due ?? '', page: d?.page || page || 'prep', note: d?.note ?? '', who: d?.who ?? '', remind: d?.remind ?? 7, state: d?.state ?? 'todo' });

@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startWorker, seedProduction, daysAgo } from './harness.mjs';
 import { autoDates, dateNeeds } from '../worker/src/dates.js';
-import { countdown, dropOn, lanesOf, leadOf, monthsOf, postOf, titleOf } from '../native/src/lib/datesBoard.js';
+import { countdown, draftOf, dropOn, lanesOf, leadOf, monthsOf, postOf, titleOf } from '../native/src/lib/datesBoard.js';
 import { scheduleRows } from '../native/src/lib/schedule.js';
 import { openScreens } from '../native/src/lib/screens.js';
 import { say } from '../native/src/lib/home.js';
@@ -58,6 +58,7 @@ test('how long is left, in words', () => {
   assert.deepEqual([say1('2027-01-02')[1], say1('2027-01-06')[1], say1('2027-01-20')[1], say1('2027-01-20', { remind: 30 })[1]], ['warn', 'soon', 'quiet', 'soon']); assert.deepEqual(say1(null), ['No day yet', 'quiet']); assert.equal(countdown({ ...card('r', '2026-12-30'), auto: 'right', name: 'Song' }, T)[0], 'Ran out 2 days ago');
   assert.equal(leadOf(cards, T), 'One date is late, and one more comes in the next 7 days.'); assert.equal(leadOf([card('Wrap', '2027-03-01')], T), 'Nothing in the next 7 days. Next is Wrap, Mar 1, 2027.'); assert.equal(leadOf([], T), '');
 });
+test('a new date starts in prep, or in the part of the film on show', () => { assert.deepEqual([draftOf(null, '').page, draftOf(null, 'post').page, draftOf({ page: 'shoot' }, 'post').page], ['prep', 'post', 'shoot']); });
 test('letting a card go somewhere else', () => {
   const c = cards[1]; assert.deepEqual([dropOn(c, 'done', T), dropOn(c, 'week', T), dropOn(c, 'later', T), dropOn(c, 'doing', T), dropOn(c, 'todo', T), dropOn(c, 'none', T), dropOn(c, 'late', T)], [{ state: 'done' }, null, { open: true }, { state: 'doing' }, null, { due: '' }, null]);
   assert.deepEqual([dropOn(cards[5], 'later', T), dropOn(cards[5], 'done', T), dropOn(cards[7], 'done', T)], [{ state: 'todo' }, null, null]);
