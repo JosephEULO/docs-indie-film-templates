@@ -209,7 +209,7 @@ test('a worked day is drawn as clips that add up to the hours, past midnight too
   const hours = pay.computeDay(T0, RULES); const card = { ...T0, hours }; const clips = pay.clipsOf(card); const sum = (k) => clips.filter((x) => x.kind === k).reduce((t, x) => t + x.to - x.from, 0);
   assert.deepEqual([sum('regular'), sum('half'), sum('double'), sum('meal')], [hours.regularMin, hours.ot15Min, hours.ot2Min, 60]); assert.equal(clips[0].from, 900); assert.equal(clips.at(-1).to, 1830); clips.forEach((x, i) => i && assert.equal(x.from, clips[i - 1].to));
   const axis = pay.axisOf([card]); assert.ok(axis.from <= 900 && axis.to >= 1830); const p = pay.place(clips[0], axis); assert.ok(p.left >= 0 && p.left + p.width <= 1); assert.equal(pay.axisOf([{ hours: null }]), null);
-  assert.match(pay.dayLine(card), /^3:00 PM to 6:30 AM, 14\.5 h worked, 6\.5 h overtime/);
+  assert.match(pay.dayLine(card), /^3:00 PM to 6:30 AM, 14\.5\sh worked, 6\.5\sh overtime/);
 });
 test('hours typed in the form reach the server as it reads them, and come back the same', () => {
   const f = pay.hoursDraft(T0); assert.equal(f.wrap, 1830); assert.equal(f.second, true); assert.deepEqual(pay.hoursOf(f), T0); const one = pay.hoursOf({ ...f, second: false }); assert.equal(one.meal2Out, null); assert.equal(one.meal2In, null);

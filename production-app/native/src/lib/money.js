@@ -11,7 +11,7 @@ const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 export const cash = (cents) => fmtMoney(cents).replace(/\.00$/, '');
 export const boxed = (cents) => (cents ? (cents / 100).toFixed(2) : '');
 /** Hours as payroll writes them: 570 minutes is "9.5 h". */
-export const hrs = (min) => `${Number(((min || 0) / 60).toFixed(2))} h`;
+export const hrs = (min) => `${Number(((min || 0) / 60).toFixed(2))}\u00a0h`; // a space that never breaks across lines
 
 export const CARD_STATE = { draft: ['Draft', ''], submitted: ['Waiting', 'warn'], dept_approved: ['Department approved', 'info'], approved: ['Approved', 'ok'], rejected: ['Sent back', 'bad'] };
 export const EXPENSE_STATE = { submitted: ['Waiting', 'warn'], approved: ['Approved', 'ok'], rejected: ['Sent back', 'bad'], reimbursed: ['Paid back', 'ok'] };
