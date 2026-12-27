@@ -17,7 +17,7 @@ export function makeHome({ rec, studio, ok, copy, people, calls, money, dates })
   const read = async (answer, path) => { const r = await answer('GET', path, {}); return r?.ok ? r.json() : null; };
 
   async function home() {
-    const s = rec[`/api/studios/${studio}`]; const needs = access.waiting.length ? [{ kind: 'access', n: access.waiting.length }] : []; if (me.activityNew) needs.push({ kind: 'news', n: me.activityNew, latest: news()[0] }); const work = []; const days = []; const projects = []; const today = now().slice(0, 10);
+    const s = rec[`/api/studios/${studio}`]; const needs = [['reports', me.reportsOpen], ['deletions', me.deletionsWaiting], ['access', access.waiting.length]].filter(([, n]) => n).map(([kind, n]) => ({ kind, n })); if (me.activityNew) needs.push({ kind: 'news', n: me.activityNew, latest: news()[0] }); const work = []; const days = []; const projects = []; const today = now().slice(0, 10);
     for (const { id } of s.projects) {
       const { project: x, modules } = rec[`/api/projects/${id}`]; const on = (m) => modules.find((y) => y.id === m)?.on; const where = { projectId: x.id, project: x.title }; projects.push({ id, title: x.title, type: x.type, status: x.status, studioId: studio, created_at: x.created_at, dates: x.dates, settings: x.settings });
       const row = (p) => ({ kind: p.kind, status: p.status, side_status: p.side_status, delivery: p.delivery, credit: JSON.stringify(p.credit) }); const plan = (p) => deliveryPlan(row(p), { settings: JSON.stringify(x.settings ?? {}) }, people.events(id), p.deliveries, today); const cast = people.on(id);

@@ -57,7 +57,7 @@ function Choose({ d, wide, kept, onAsked }) {
       {d.collectiveAccount && <View style={{ gap: 8, maxWidth: 620 }}><T kind="h2" accessibilityRole="header">Your collective account</T><T>That one is separate and stays open. You can delete it on the collective's own site.</T>{d.collectiveAccount.site && <Btn small accessibilityRole="link" onPress={() => Linking.openURL(d.collectiveAccount.site)}>Open the collective's site</Btn>}</View>}
       {d.blocked ? <T kind="strong">{d.blocked}</T> : (
         <View style={s.last}>
-          <Check label="I understand that this erases my account, and nobody can bring it back" on={sure} onChange={setSure} />
+          <Check label={d.days ? `I understand that after ${d.days === 1 ? '1 day' : `${d.days} days`} my account is erased and nobody can bring it back` : 'I understand that my account is erased and nobody can bring it back'} on={sure} onChange={setSure} />
           <Btn disabled={!sure || a.busy} style={sure && { borderColor: c.bad }} onPress={ask}>{a.busy ? 'Sending…' : 'Delete my account'}</Btn><ErrorNote error={a.error} />
         </View>
       )}

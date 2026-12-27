@@ -13,7 +13,7 @@ import { Btn, ErrorNote, Field, T } from './ui';
 export default function Flag({ kind, id, what, person, onBlocked, style, label = 'Report' }) {
   const { me, config } = useSession(); const [open, setOpen] = useState(false);
   if (!config?.safety || !id || !me || person?.id === me.id) return null;
-  return <><Btn small quiet style={style} accessibilityLabel={`${label} ${what}`} onPress={() => setOpen(true)}>{label}</Btn>{open && <Report kind={kind} id={id} what={what} person={person} onBlocked={onBlocked} onClose={() => setOpen(false)} />}</>;
+  return <><Btn small quiet style={style} accessibilityLabel={`Report ${what}`} onPress={() => setOpen(true)}>{label}</Btn>{open && <Report kind={kind} id={id} what={what} person={person} onBlocked={onBlocked} onClose={() => setOpen(false)} />}</>;
 }
 
 function Report({ kind, id, what, person, onBlocked, onClose }) {

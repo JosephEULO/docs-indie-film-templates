@@ -87,7 +87,7 @@ export function TermsPages({ d }) {
         <Field label="Address of the terms of use" value={f.termsUrl} onChangeText={(v) => set({ ...f, termsUrl: v.trim() })} autoCapitalize="none" autoCorrect={false} keyboardType="url" inputMode="url" placeholder="https://" />
         <Field label="Address of the privacy policy" value={f.privacyUrl} onChangeText={(v) => set({ ...f, privacyUrl: v.trim() })} autoCapitalize="none" autoCorrect={false} keyboardType="url" inputMode="url" placeholder="https://" />
         <View style={{ marginTop: 14, gap: 8 }}>{tried && trouble ? <T color={c.bad} accessibilityLiveRegion="polite">{trouble}</T> : null}
-          {trouble ? <Btn onPress={() => setTried(true)}>Use these terms</Btn> : <Sure ask="Use these terms" sure="Ask everyone to agree" why="Everyone, you included, has to agree to these before their next change." disabled={a.busy} onSure={publish} />}
+          {trouble ? <Btn small onPress={() => setTried(true)}>Use these terms</Btn> : <Sure ask="Use these terms" sure="Ask everyone to agree" why="Everyone, you included, has to agree to these before their next change." disabled={a.busy} onSure={publish} />}
           {said ? <T color={c.ok} accessibilityLiveRegion="polite">{said}</T> : null}<ErrorNote error={a.error} /></View></View>
     </View>
   );
