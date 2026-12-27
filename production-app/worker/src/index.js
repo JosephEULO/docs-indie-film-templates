@@ -14,8 +14,9 @@ import { storyRoutes } from './modules/story.js';
 import { bizSetupRoutes } from './modules/bizsetup.js';
 import { studioListRoutes } from './modules/studiolist.js';
 import { deletionRoutes, runDeletions } from './modules/deletion.js';
+import { safetyRoutes, needTerms } from './modules/safety.js';
 
-const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...bizSetupRoutes, ...studioListRoutes, ...deletionRoutes].map((r) => {
+const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...bizSetupRoutes, ...studioListRoutes, ...deletionRoutes, ...safetyRoutes].map((r) => {
   const keys = [];
   const re = new RegExp('^' + r.path.replace(/:([a-zA-Z]+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
   return { ...r, re, keys };
@@ -43,6 +44,7 @@ export default {
     if (!found) return json({ error: 'not_found' }, 404, SECURITY_HEADERS);
     try {
       const actor = await resolveActor(env, request);
+      await needTerms(env, actor, request.method, url.pathname);
       const res = await found.route.handler({ env, request, url, actor, params: found.params });
       for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.headers.set(k, v);
       return res;

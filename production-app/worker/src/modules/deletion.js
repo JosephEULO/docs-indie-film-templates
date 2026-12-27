@@ -34,6 +34,7 @@ export const ERASED = [
 export const KEPT = [
   { what: 'Agreements you signed, with your name and the email on them, and your credit.', why: 'They are contracts with the production, and it needs them to send you your copy.' },
   { what: 'Timecards, expenses and petty cash.', why: 'The production needs them for its pay and tax records.' },
+  { what: 'Reports about someone\'s safety that are still open.', why: 'Someone has to look at them first. The words in them are cleared when they are closed.' },
   { what: 'Scripts, shot lists, call sheets and other work you added to someone else\'s production.', why: 'They belong to that production. Your account is no longer named on them.' },
 ];
 
@@ -234,8 +235,12 @@ export async function finishDeletion(env, id) {
   let studios;
   try {
     studios = await studioPlan(env, user.id, parseJson(claim.studios, {}));
+    // Tables from migration 0012 may not be there yet.
+    const tables = new Set((await all(env, `select name from sqlite_master where type = 'table' and name in ('user_blocks', 'terms_accepted')`)).map((t) => t.name));
     await env.DB.batch([
       ...eraseStatements(env, user, studios, finishedAt),
+      ...(tables.has('user_blocks') ? [env.DB.prepare('delete from user_blocks where user_id = ?1 or blocked_id = ?1').bind(user.id)] : []),
+      ...(tables.has('terms_accepted') ? [env.DB.prepare('delete from terms_accepted where user_id = ?1').bind(user.id)] : []),
       env.DB.prepare(`update account_deletions set status = 'done', finished_at = ?2, studios = '{}' where id = ?1`).bind(id, finishedAt),
       logStatement(env, { actor: approver, action: 'account_deleted', detail: { request: id } }),
       // What's left to show that a studio existed and went: its id and the request, nothing about anyone.

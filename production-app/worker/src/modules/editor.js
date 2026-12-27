@@ -7,6 +7,7 @@
 import { json, readJson, HttpError, newId, nowIso, cleanText, parseJson } from '../lib.js';
 import { needProject, needModule, logStatement, moduleOn, ROLE_RANK } from '../access.js';
 import { cleanDoc, numberScenes, markRevisions, keepOmitted, outline, blankDoc, REVISION_NAMES, nextRevisionName } from '../../../web/src/lib/screenplay.js';
+import { hideBlocked } from './safety.js';
 
 const MAX_BYTES = 1_800_000;        // a 120-page script is about 400 KB; D1 rows top out near 2 MB
 const AUTO_SNAPSHOT_EVERY = 10;     // saves between automatic snapshots
@@ -151,7 +152,7 @@ async function getDoc({ env, actor, params }) {
   const { doc, role, asAdmin, project } = await docCtx(env, actor, params.docId);
   return json({
     doc: { ...meta(doc), content: parseJson(doc.content, blankDoc()) },
-    comments: await listComments(env, doc.id), presence: await others(env, doc.id, actor.id),
+    comments: await hideBlocked(env, actor.id, await listComments(env, doc.id)), presence: await others(env, doc.id, actor.id),
     role, asAdmin, scriptOn: await moduleOn(env, 'script', project.id),
   });
 }
@@ -258,7 +259,7 @@ async function restoreVersion({ env, actor, params }) {
 
 async function getComments({ env, actor, params }) {
   const { doc } = await docCtx(env, actor, params.docId);
-  return json({ comments: await listComments(env, doc.id) });
+  return json({ comments: await hideBlocked(env, actor.id, await listComments(env, doc.id)) });
 }
 
 async function addComment({ env, request, actor, params }) {

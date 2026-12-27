@@ -3,6 +3,7 @@ import { json, readJson, HttpError, newId, cleanText, cleanEmail, EMAIL_RE, pars
 import { requireUser, needStudio, needProject, logStatement, log, ROLE_RANK, moduleOn } from '../access.js';
 import { queueMail, flushOutbox, appLink } from '../mail.js';
 import { studioEntry } from './entry.js';
+import { refuseIfBlocked } from './safety.js';
 
 const PROJECT_TYPES = ['Feature', 'Short', 'Series', 'Documentary', 'Music video', 'Other'];
 const PHASES = ['Development', 'Pre-production', 'Production', 'Post', 'Delivery'];
@@ -64,6 +65,7 @@ async function addTeammate({ env, request, actor, params }) {
   const role = ['producer', 'editor', 'viewer'].includes(b.role) ? b.role : 'editor';
   const title = cleanText(b.title, 60);
   if (!EMAIL_RE.test(email)) return json({ error: 'Enter the teammate\'s email address.' }, 400);
+  await refuseIfBlocked(env, actor, email);
   const user = await env.DB.prepare('select id from users where email = ?1').bind(email).first();
   const stmts = [];
   if (user) stmts.push(env.DB.prepare('insert into studio_members (studio_id, user_id, role, title) values (?1, ?2, ?3, ?4) on conflict do update set role = excluded.role, title = excluded.title')

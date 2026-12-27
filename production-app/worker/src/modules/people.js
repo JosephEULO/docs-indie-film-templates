@@ -9,6 +9,7 @@ import { deliveryPlan, personState, SIGNED_STATUSES } from '../delivery.js';
 import { cleanDelivery } from './studios.js';
 import { cotGate, loadDefaults } from './cot.js';
 import { keepOnList } from './studiolist.js';
+import { refuseIfBlocked } from './safety.js';
 
 export const DOCUMENTS = {
   actor: { key: 'actors_bill_of_rights', title: 'Actor Deal Memo and Actor\'s Bill of Rights Agreement (April 8, 2025)',
@@ -99,6 +100,7 @@ async function addPerson({ env, request, actor, params }) {
   const email = cleanEmail(b.email);
   if (name.length < 2) return json({ error: 'Add their name.' }, 400);
   if (!EMAIL_RE.test(email)) return json({ error: 'Add their email address so they can get the invite.' }, 400);
+  await refuseIfBlocked(env, actor, email);
   const dup = await env.DB.prepare('select 1 from people where project_id = ?1 and email = ?2 and kind = ?3').bind(project.id, email, kind).first();
   if (dup) return json({ error: 'They\'re already on this project.' }, 400);
   const id = newId();
