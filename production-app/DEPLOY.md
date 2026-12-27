@@ -38,7 +38,7 @@ Three module switches, all off: `pages` (Story, Prep, Shoot, Post and Delivery a
 1. **Its table.** `migrations/0008_story_pages.sql`: one new table, `story_items`, and the three switches. Run it first, with `d1 execute --remote --file` and Joey's yes. It changes no existing data.
 2. **The code.** A push to `claude/project-thread-wbji4d`, with Joey's yes. It is safe before the table: every new route checks its switch first.
 3. **Turning it on.** Super Admin > Module switches. `pages` and `story_dept` work alone or together. A producer can switch `pages` off for one project.
-4. **The guide.** Its chat has a place on the screen and no AI service behind it, so it can't answer and sends nothing anywhere. Leave `story_guide` off until Joey picks a service. The Talk button uses the browser's own speech recognition, which some browsers don't have; there the button isn't offered and typing works.
+4. **The guide.** Its chat has a place on the screen and no AI service behind it, so it can't answer and sends nothing anywhere. Leave `story_guide` off until Joey picks a service. The Talk button uses the browser's own speech recognition, which some browsers don't have; there the button isn't offered and typing works. In Chrome that recognition sends the sound to Google to turn it into text; the app itself never records or keeps sound.
 
 ## Running it locally
 
