@@ -24,7 +24,6 @@ export function makeDates({ rec, studio, project, ok, copy, people, calls }) {
   };
   function answer(method, path, b) {
     let m = /^\/api\/projects\/([^/]+)$/.exec(path);
-    if (m && method === 'PATCH' && b.dates) { const p = rec[path].project; p.dates = Object.fromEntries(Object.entries({ ...p.dates, ...b.dates }).filter(([, v]) => v)); for (const s of rec[`/api/studios/${studio}`].projects) if (s.id === p.id) s.dates = p.dates; return ok({ ok: true }); }
     m = /^\/api\/projects\/([^/]+)\/dates(\/post)?$/.exec(path);
     if (m) {
       const id = m[1]; const list = of(id); const p = rec[`/api/projects/${id}`].project;

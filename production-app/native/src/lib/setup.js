@@ -42,8 +42,9 @@ export function owedTrouble(d = {}) {
   if ((d.scenesOn && blank(d.scenesDays)) || (d.fullTrigger !== 'fixed_date' && blank(d.fullDays)) || blank(d.extensionDays)) return 'Fill in the number of days.';
   return '';
 }
+/** What has to be fixed before it can be saved. Dates out of order are pointed out, never stopped: pickups can come after a lock. */
 export function setupTrouble(now) {
   if (!now.title.trim()) return 'Give the project a title. A working title is fine.';
   const who = [['actor', 'Actors'], ['crew', 'Crew']].map(([k, l]) => [l, owedTrouble(now.delivery[k])]).find(([, t]) => t);
-  return who ? `${who[0]}: ${who[1]}` : dateTrouble(now.dates);
+  return who ? `${who[0]}: ${who[1]}` : '';
 }

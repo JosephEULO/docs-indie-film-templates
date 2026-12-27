@@ -20,7 +20,7 @@ export default function Settings({ x }) {
   const save = () => a.run(async () => { await patch(path, body); await x.reload(); drop(); say('Saved'); log.reload(); });
   return (
     <View key="settings" onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ gap: 26, maxWidth: 860 }}>
-      <T kind="title" accessibilityRole="header">Settings & activity</T>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}><T kind="title" accessibilityRole="header" style={{ flexShrink: 1 }}>Settings & activity</T>{body && <Btn small main disabled={a.busy || Boolean(wrong)} onPress={save}>Save changes</Btn>}</View>
       <View>
         <T kind="h2" accessibilityRole="header">The project</T>
         <View style={wide && { flexDirection: 'row', gap: 12 }}>
@@ -43,7 +43,7 @@ export default function Settings({ x }) {
       </View>
       <View>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-          <Btn main disabled={a.busy || !body || Boolean(wrong)} onPress={save}>{a.busy ? 'Saving…' : 'Save changes'}</Btn>
+          <Btn disabled={a.busy || !body || Boolean(wrong)} onPress={save}>{a.busy ? 'Saving…' : 'Save changes'}</Btn>
           {body && !a.busy && <Btn quiet onPress={() => { drop(); say(''); }}>Undo my changes</Btn>}
           {said && !body ? <T kind="small" accessibilityLiveRegion="polite" color={c.ok}>{said}</T> : null}
         </View>

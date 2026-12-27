@@ -166,7 +166,7 @@ window.fetch = async (input, opts = {}) => {
   if (method === 'PATCH' && rec[path] && /^\/api\/projects\/[^/]+$/.test(path)) {
     const p = rec[path].project; if (body.settings?.delivery) { people?.pin(p.id); for (const k of ['actor', 'crew']) for (const [f, v] of Object.entries(body.settings.delivery[k] ?? {})) p.settings.delivery[k][f] = /Days$/.test(f) ? Number(v) || 0 : v; }
     for (const [k, v] of Object.entries(body.dates ?? {})) if (v) p.dates[k] = v; else delete p.dates[k];
-    if (body.title) p.title = body.title; if (body.type) p.type = body.type; for (const s of Object.values(rec)) for (const x of s.projects ?? []) if (x.id === p.id) Object.assign(x, { title: p.title, type: p.type });
+    if (body.title) p.title = body.title; if (body.type) p.type = body.type; for (const s of Object.values(rec)) for (const x of s.projects ?? []) if (x.id === p.id) Object.assign(x, { title: p.title, type: p.type, dates: p.dates });
     did(p.id, 'project_edited', Object.keys(body)); return ok({ ok: true }); }
   if (/^\/api\/studios\/[^/]+\/projects$/.test(path)) { if (!window.IFC_NATIVE) return ok({ id: project }); const id = `made-project-${rec[`/api/studios/${studio}`].projects.length}`; newProject(id, { ...body, off: Object.keys(body.modules ?? {}).filter((m) => !body.modules[m]) }); return ok({ id }); }
   if (/^\/api\/projects\/[^/]+\/callsheets$/.test(path)) return ok({ id: day1 });
