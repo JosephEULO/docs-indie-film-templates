@@ -3,6 +3,8 @@ import { useState, Fragment } from 'react';
 import { get, post, patch, del } from '../api.js';
 import { Avatar, Pill, Toggle, ErrorNote, Loading, useAction, useLoad, useToast, fmtDate } from '../ui.jsx';
 import { DeliveryFields } from './Project.jsx';
+import { PickPerson, useStudioList } from '../components/StudioPick.jsx';
+import { departmentFor, joinRoles, kitLine } from '../lib/studioList.js';
 
 export const STAGES = ['Invite', 'Profile', 'Deal memo', 'Signing', 'Production', 'Delivery clock', 'Delivery', 'Credit', 'Complete'];
 const EVENTS = [['scene_cut', 'Scenes cut'], ['picture_lock', 'Picture lock'], ['festival', 'First festival screening'], ['release', 'Public release'], ['not_releasing', 'Not releasing'], ['wrap', 'Wrap']];
@@ -15,7 +17,8 @@ export function nextDue(p) {
   return `${i.label}: ${fmtDate(i.due)}${i.late ? ' (late)' : i.daysLeft !== null ? ` (${i.daysLeft} days)` : ''}`;
 }
 
-export default function Cast({ project, canEdit, isProducer }) {
+export default function Cast({ project, canEdit, isProducer, modules = [] }) {
+  const list = useStudioList(project.id, modules);
   const data = useLoad(() => get(`/api/projects/${project.id}/people`), [project.id]);
   const [open, setOpen] = useState(null);
   const [adding, setAdding] = useState(false);
@@ -47,8 +50,8 @@ export default function Cast({ project, canEdit, isProducer }) {
         </section>
         <Events project={project} events={events} isProducer={isProducer} onChange={data.reload} />
       </div>
-      {adding && <AddPerson project={project} onClose={() => setAdding(false)} onAdded={(id, link) => { setAdding(false); data.reload(); setOpen({ id, link }); }} />}
-      {open && <PersonDrawer key={open.id} id={open.id} firstLink={open.link} isProducer={isProducer} canEdit={canEdit} onClose={() => setOpen(null)} onChange={data.reload} />}
+      {adding && <AddPerson project={project} list={list.data} onClose={() => setAdding(false)} onAdded={(id, link) => { setAdding(false); data.reload(); list.reload(); setOpen({ id, link }); }} />}
+      {open && <PersonDrawer key={open.id} id={open.id} list={list.data} firstLink={open.link} isProducer={isProducer} canEdit={canEdit} onClose={() => setOpen(null)} onChange={data.reload} />}
     </>
   );
 }
@@ -80,8 +83,9 @@ function Drawer({ title, onClose, children }) {
   return <><div className="scrim" onClick={onClose} /><aside className="drawer" role="dialog" aria-label={title}><button className="btn ghost sm close" type="button" onClick={onClose}>Close</button>{children}</aside></>;
 }
 
-function AddPerson({ project, onClose, onAdded }) {
+function AddPerson({ project, list, onClose, onAdded }) {
   const [f, setF] = useState({ kind: 'actor', name: '', email: '', role: '', roleType: 'Supporting', department: '', unionStatus: 'Non-Union' });
+  const [picked, setPicked] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const a = useAction();
   const toast = useToast();
@@ -93,6 +97,7 @@ function AddPerson({ project, onClose, onAdded }) {
           <button type="button" aria-selected={f.kind === 'actor'} onClick={() => setF({ ...f, kind: 'actor' })}>Cast</button>
           <button type="button" aria-selected={f.kind === 'crew'} onClick={() => setF({ ...f, kind: 'crew' })}>Crew</button>
         </div>
+        {list && <PickPerson list={list} kind={f.kind} projectId={project.id} picked={picked} roles={f.role} onPick={(p, roles) => { setPicked(p); setF({ ...f, name: p.name, email: p.email, ...(f.kind === 'crew' ? { role: joinRoles(roles), department: departmentFor(roles) } : {}) }); }} />}
         <div className="field"><label>Name</label><input type="text" required value={f.name} onChange={set('name')} /></div>
         <div className="field"><label>Email (their invite goes here)</label><input type="email" required value={f.email} onChange={set('email')} /></div>
         <div className="field"><label>{f.kind === 'actor' ? 'Character' : 'Role'}</label><input type="text" value={f.role} onChange={set('role')} placeholder={f.kind === 'actor' ? 'RHEA' : 'Cinematographer'} /></div>
@@ -101,6 +106,7 @@ function AddPerson({ project, onClose, onAdded }) {
           <div className="field"><label>Union</label><select className="inp" value={f.unionStatus} onChange={set('unionStatus')}><option>Non-Union</option><option>SAG-AFTRA</option></select></div>
         </> : <div className="field"><label>Department</label><input type="text" value={f.department} onChange={set('department')} placeholder="Camera" /></div>}
         <div className="row"><button className="btn gold" disabled={a.busy}>Add and make invite</button></div>
+        {list && !picked && <p className="note">They're kept in What You Got too, so your next project can use them.</p>}
         <ErrorNote error={a.error} />
       </form>
     </Drawer>
@@ -141,7 +147,7 @@ function DealMemo({ person, locked, onSave }) {
   );
 }
 
-function PersonDrawer({ id, firstLink, isProducer, canEdit, onClose, onChange }) {
+function PersonDrawer({ id, list, firstLink, isProducer, canEdit, onClose, onChange }) {
   const r = useLoad(() => get(`/api/people/${id}`), [id]);
   const a = useAction();
   const toast = useToast();
@@ -154,6 +160,8 @@ function PersonDrawer({ id, firstLink, isProducer, canEdit, onClose, onChange })
   if (r.error) return <Drawer title="Person" onClose={onClose}><ErrorNote error={r.error} /></Drawer>;
   const { person: p, signatures, document } = r.data;
   const locked = !['Invited', 'Profile complete', 'Memo sent'].includes(p.storedStatus);
+  const card = list?.people.find((x) => x.email === p.email);
+  const kit = card ? list.gear.filter((g) => g.owner === card.id) : [];
   return (
     <Drawer title={p.name} onClose={onClose}>
       <div className="who" style={{ marginTop: 6 }}><Avatar name={p.name} size="lg" /><div><h2>{p.name}</h2><span>{p.role || (p.kind === 'actor' ? 'Cast' : 'Crew')} · {p.email}</span></div></div>
@@ -205,6 +213,12 @@ function PersonDrawer({ id, firstLink, isProducer, canEdit, onClose, onChange })
           <div className="row"><button className="btn sm" type="button" onClick={() => act(() => patch(`/api/people/${id}`, { delivery: delivSetting }), 'Delivery setting saved')}>Save delivery setting</button></div>
         </div> : <div className="row"><button className="btn ghost sm" type="button" onClick={() => setDelivSetting(p.delivery.setting)}>Change for this person</button></div>)}
       </div>
+
+      {card && (kit.length > 0 || card.available) && <div className="dsec">
+        <h3>From What You Got</h3>
+        {kit.length > 0 && <p>Brings {kitLine(kit, 12)}</p>}
+        {card.available && <p className="muted">Free: {card.available}</p>}
+      </div>}
 
       <DealMemo person={p} locked={locked || !canEdit} onSave={(deal) => act(() => patch(`/api/people/${id}`, { deal }), 'Deal memo saved')} />
 

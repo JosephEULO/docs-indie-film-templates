@@ -6,6 +6,7 @@ import { get, post, patch } from '../api.js';
 import { ErrorNote, Loading, useAction, useLoad, useToast } from '../ui.jsx';
 import { go } from '../App.jsx';
 import PageBar from '../components/PageBar.jsx';
+import { studioPages } from '../lib/pages.js';
 import { parseScriptFile } from '../lib/scriptParse.js';
 
 const TYPES = ['Feature', 'Short', 'Series', 'Documentary', 'Music video', 'Other'];
@@ -62,8 +63,6 @@ export default function StoryDepartment({ studioId, itemId }) {
   return <Shelf studioId={studioId} />;
 }
 
-const barHref = (studioId) => (page) => (page === 'story' ? `#/studio/${studioId}/story` : null);
-
 function Shelf({ studioId }) {
   const s = useLoad(() => get(`/api/studios/${studioId}/story`), [studioId]);
   const [folder, setFolder] = useState('napkins');
@@ -72,7 +71,7 @@ function Shelf({ studioId }) {
   const file = useRef(null);
   if (s.loading) return <main className="wrap"><Loading /></main>;
   if (s.error) return <main className="wrap"><nav className="crumbs"><a href={`#/studio/${studioId}`}>Studio</a><span>/</span><span>Story Department</span></nav><ErrorNote error={s.error} /></main>;
-  const { studio, canEdit, napkins, scripts, away, pagesOn } = s.data;
+  const { studio, canEdit, napkins, scripts, away, pagesOn, listOn } = s.data;
   const at = (id) => `/studio/${studioId}/story/${id}`;
   // An idea nobody has written on yet is opened again, so pressing the button twice doesn't leave blanks behind.
   const blank = napkins.find((i) => !i.title && !i.body && !i.project);
@@ -114,7 +113,7 @@ function Shelf({ studioId }) {
           </section>
         </div>
       </main>
-      {pagesOn && <PageBar current="story" href={barHref(studioId)} />}
+      {pagesOn && <PageBar current="story" href={studioPages(studioId, { story: true, list: listOn })} />}
     </>
   );
 }
@@ -127,7 +126,7 @@ function ItemPage({ studioId, itemId }) {
   if (r.loading) return <main className="wrap"><Loading /></main>;
   const crumbs = (last) => <nav className="crumbs"><a href={`#/studio/${studioId}`}>{r.data?.studio.name ?? 'Studio'}</a><span>/</span><a href={`#/studio/${studioId}/story`}>Story Department</a><span>/</span><span>{last}</span></nav>;
   if (r.error) return <main className="wrap">{crumbs('Idea')}<ErrorNote error={r.error} /></main>;
-  const { item, canEdit, guide, pagesOn } = r.data;
+  const { item, canEdit, guide, pagesOn, listOn } = r.data;
   const putAway = () => a.run(async () => { await saver.current?.(); await patch(`/api/story/${item.id}`, { away: true }); toast('Put away. You can bring it back.'); go(`/studio/${studioId}/story`); });
   return (
     <>
@@ -141,7 +140,7 @@ function ItemPage({ studioId, itemId }) {
           <ErrorNote error={a.error} />
         </ItemEditor>
       </main>
-      {pagesOn && <PageBar current="story" href={barHref(studioId)} />}
+      {pagesOn && <PageBar current="story" href={studioPages(studioId, { story: true, list: listOn })} />}
     </>
   );
 }

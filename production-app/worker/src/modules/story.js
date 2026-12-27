@@ -54,7 +54,7 @@ async function listStory({ env, actor, params }) {
   const rows = (await env.DB.prepare(`select ${FIELDS} ${FROM} where i.studio_id = ?1 order by i.updated_at desc, i.rowid desc limit 1000`).bind(ctx.studio.id).all()).results
     .map((r) => { const v = view(r); return { ...v, body: v.body.slice(0, 280) }; });
   return json({
-    studio: { id: ctx.studio.id, name: ctx.studio.name }, canEdit: canEdit(ctx), pagesOn: await moduleOn(env, 'pages'), guide: await guideState(env),
+    studio: { id: ctx.studio.id, name: ctx.studio.name }, canEdit: canEdit(ctx), pagesOn: await moduleOn(env, 'pages'), listOn: await moduleOn(env, 'studio_list'), guide: await guideState(env),
     napkins: rows.filter((r) => r.kind === 'napkin' && !r.away), scripts: rows.filter((r) => r.kind === 'script' && !r.away), away: rows.filter((r) => r.away),
   });
 }
@@ -85,7 +85,7 @@ async function getItem({ env, actor, params }) {
   const ctx = await itemCtx(env, actor, params.itemId);
   return json({
     item: { ...view(ctx.item), warnings: parseJson(ctx.item.warnings, []), scenes: parseJson(ctx.item.scenes, []) }, studio: { id: ctx.studio.id, name: ctx.studio.name },
-    canEdit: canEdit(ctx), pagesOn: await moduleOn(env, 'pages'), guide: await guideState(env),
+    canEdit: canEdit(ctx), pagesOn: await moduleOn(env, 'pages'), listOn: await moduleOn(env, 'studio_list'), guide: await guideState(env),
   });
 }
 

@@ -8,6 +8,7 @@ import { queueMail, flushOutbox, appLink, emailReady } from '../mail.js';
 import { deliveryPlan, personState, SIGNED_STATUSES } from '../delivery.js';
 import { cleanDelivery } from './studios.js';
 import { cotGate, loadDefaults } from './cot.js';
+import { keepOnList } from './studiolist.js';
 
 export const DOCUMENTS = {
   actor: { key: 'actors_bill_of_rights', title: 'Actor Deal Memo and Actor\'s Bill of Rights Agreement (April 8, 2025)',
@@ -111,6 +112,7 @@ async function addPerson({ env, request, actor, params }) {
       values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`).bind(id, project.id, kind, name, email, cleanText(b.role, 80), roleType,
       cleanText(b.department || (kind === 'actor' ? 'Cast' : ''), 60), b.unionStatus === 'SAG-AFTRA' ? 'SAG-AFTRA' : 'Non-Union', member ? 1 : 0, await sha256Hex(token), deal),
     logStatement(env, { actor, studioId: project.studio_id, projectId: project.id, action: asAdmin ? 'admin_invited_person' : 'person_invited', detail: { name, kind } }),
+    ...(await keepOnList(env, { project, actor, person: { kind, name, email, role: cleanText(b.role, 80) } })),
   ]);
   const link = appLink(env, `/invite/${token}`);
   await queueMail(env, { to: email, kind: 'invite', subject: `You're invited to ${project.title}`,

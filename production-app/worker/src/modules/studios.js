@@ -53,7 +53,7 @@ async function getStudio({ env, actor, params }) {
      from projects p where p.studio_id = ?1 and p.archived_at is null order by p.created_at`,
   ).bind(studio.id).all()).results.map((p) => ({ ...p, phases: parseJson(p.phases, []) }));
   const owner = await env.DB.prepare('select name from users where id = ?1').bind(studio.owner_id).first();
-  const apps = { pages: await moduleOn(env, 'pages'), story_dept: await moduleOn(env, 'story_dept') };
+  const apps = { pages: await moduleOn(env, 'pages'), story_dept: await moduleOn(env, 'story_dept'), studio_list: await moduleOn(env, 'studio_list') };
   return json({ studio: { id: studio.id, name: studio.name, ownerName: owner?.name ?? '' }, role, asAdmin, team, invites, projects, apps });
 }
 

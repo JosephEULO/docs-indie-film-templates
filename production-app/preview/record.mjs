@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { startWorker } from '../test/harness.mjs';
 import { fromFountain } from '../web/src/lib/screenplay.js';
 
-const ALL_MODULES = ['cot', 'rates', 'timecards', 'expenses', 'budget_report', 'editor', 'cs_confirm', 'cs_sms', 'cs_report', 'cs_weather', 'cs_templates', 'pages', 'story_dept', 'story_guide', 'biz_setup'];
+const ALL_MODULES = ['cot', 'rates', 'timecards', 'expenses', 'budget_report', 'editor', 'cs_confirm', 'cs_sms', 'cs_report', 'cs_weather', 'cs_templates', 'pages', 'story_dept', 'story_guide', 'biz_setup', 'studio_list'];
 const extraSteps = []; // module seeds add themselves here: async (ctx) => {}
 const extraReads = []; // and the reads their screens make: (ctx) => ['/api/...']
 
@@ -187,6 +187,22 @@ const els = (doc.doc?.content || doc.content || doc.doc || {}).elements || [];
 const coffee = els.find((e) => /More coffee/.test(e.text));
 if (coffee) await call('POST', `/api/editor/${docId}/comments`, { elementId: coffee.id, body: 'Can the cook say this without looking up? Feels stronger.' }, joey);
 
+// What You Got: Sam's own profile and gear, the crew's kits, places, one thing borrowed and one rented. Everyone added
+// to the project above was kept on the list by itself.
+await ok(call('PUT', '/api/me/profile', { name: 'Sam Rivera', roles: ['Writer', 'Director', 'Producer'], phone: '+12125550100', imdb: '', available: 'Any weekend', baseVersion: 0 }, joey));
+for (const g of [{ name: 'Blackmagic Pocket 6K', type: 'Camera' }, { name: 'Directing monitor, 7 inch', type: 'Camera' }]) await ok(call('POST', '/api/me/gear', g, joey));
+const listOf = async () => ok(call('GET', `/api/studios/${studio}/list`, undefined, joey));
+const got = (b) => ok(call('POST', `/api/studios/${studio}/list`, b, joey));
+const calCard = (await listOf()).people.find((p) => p.name === 'Cal Ortiz');
+await ok(call('PATCH', `/api/list/${calCard.id}`, { roles: ['Cinematographer', 'Gaffer'], available: 'Weekends, not in March', baseVersion: calCard.version }, joey));
+for (const g of [{ name: 'Sony FX6', type: 'Camera' }, { name: 'Prime lenses, 24 35 50 85', type: 'Lenses', count: 4 }, { name: 'Matte box and filters', type: 'Camera' }]) await got({ kind: 'gear', owner: calCard.id, ...g });
+const wren = (await got({ kind: 'person', name: 'Wren Hale', email: 'wren@example.test', phone: '+12125550117', roles: ['HMU', 'Wardrobe'], available: 'Evenings', notes: 'Did the bruises on Paper Boats.' })).id;
+await got({ kind: 'gear', owner: wren, name: 'Makeup kit and mirror', type: 'Other' });
+for (const g of [{ name: 'Tungsten kit, three heads', type: 'Lighting' }, { name: 'Sandbags', type: 'Grip', count: 8 }, { name: 'Cargo van', type: 'Vehicle', source: 'borrow', from: 'Marco' }, { name: 'Rain tower', type: 'Grip', source: 'rent', from: 'Harbor Grip Rentals' }]) await got({ kind: 'gear', ...g });
+await got({ kind: 'place', name: 'Moonlight Diner', address: '14 Bowery, New York', parking: 'Lot behind the diner, enter on Elizabeth St', source: 'borrow', from: 'the owner, Dee', contact: 'Dee', phone: '+12125550122', notes: 'Closes at 9 PM. Two 20-amp circuits by the counter.' });
+await got({ kind: 'place', name: 'Our rooftop', address: '88 Lantern St, Brooklyn', parking: 'Street only', source: 'own' });
+await got({ kind: 'place', name: 'Stage B', address: '301 Dock Rd, Jersey City', source: 'rent', from: 'Dock Road Stages', parking: 'Free lot by the gate' });
+
 const ctx = { w, call, joey, studio, project, other, people, day1, day2, ok };
 for (const step of extraSteps) await step(ctx);
 
@@ -197,6 +213,7 @@ const reads = [
   `/api/projects/${project}/pay-rules`, `/api/projects/${project}/rates`, `/api/projects/${project}/timecards`, `/api/projects/${project}/expenses`, `/api/projects/${project}/petty-cash`, `/api/projects/${project}/budget`,
   `/api/projects/${project}/editor`, `/api/editor/${docId}`, `/api/editor/${docId}/versions`, `/api/editor/${docId}/comments`,
   `/api/callsheets/${day1}/confirmations`, `/api/callsheets/${day1}/texts`, `/api/callsheets/${day1}/report`, `/api/callsheets/${day2}/report`, `/api/projects/${project}/cs-templates`,
+  '/api/me/profile', `/api/studios/${studio}/list`,
   `/api/studios/${studio}/story`, `/api/projects/${project}/story`, `/api/projects/${other}/story`, ...[...ideas, bloom, ferry, imported].map((id) => `/api/story/${id}`),
   ...extraReads.flatMap((f) => f(ctx)),
 ];

@@ -2,6 +2,7 @@
 // local test copy of the app; changes are accepted on screen but nothing is saved.
 import sample from './sample-data.json';
 import { looksLikeNumber } from '../web/src/lib/bizSetup.js';
+import { mergeRoles, splitRoles } from '../web/src/lib/studioList.js';
 
 const { rec, studio, project, other, day1, rhea } = sample;
 window.IFC_PREVIEW = true;
@@ -49,6 +50,32 @@ const business = (id, what, b) => {
   return ok(copy(r));
 };
 
+// What You Got: cards added, changed and put away here stay until the page is reloaded, on every screen that uses them.
+const got = {
+  get list() { return rec[`/api/studios/${studio}/list`]; },
+  gear() { const L = this.list; const name = new Map(L.people.map((p) => [p.id, p.name])); L.gear = L.gear.map((g) => ({ ...g, ownerName: name.get(g.owner) || '' })); },
+  add(b, mine) {
+    const L = this.list; const id = `card-${L.people.length + L.places.length + L.gear.length + L.away.length}`; const kind = b.kind || 'gear'; const me = `user:${L.me}`;
+    const card = { notes: '', phone: '', source: 'own', from: '', ...b, id, kind, version: 1, away: false };
+    if (kind === 'person') { Object.assign(card, { films: [], member: false, typed: { roles: b.roles || [], phone: b.phone || '', imdb: b.imdb || '', available: b.available || '' } }); L.people.push(card); }
+    else if (kind === 'place') L.places.push(card);
+    else { Object.assign(card, { count: Number(b.count) || 1, type: b.type || 'Other', owner: mine ? me : b.owner || '', theirs: mine || b.owner === me }); L.gear.push(card); if (card.theirs) rec['/api/me/profile'].gear.push(card); }
+    this.gear(); return ok({ id });
+  },
+  change(id, b) {
+    const L = this.list; const from = ['people', 'places', 'gear', 'away'].find((k) => L[k].some((x) => x.id === id)); const x = L[from]?.find((y) => y.id === id);
+    if (!x) return ok({ error: 'That isn\'t on the list.' }, 404);
+    if (typeof b.away === 'boolean') { L[from] = L[from].filter((y) => y !== x); x.away = b.away; if (x.theirs) { const p = rec['/api/me/profile']; p.gear = p.gear.filter((g) => g.id !== id); } else L[b.away ? 'away' : { person: 'people', place: 'places', gear: 'gear' }[x.kind]].push(x); }
+    else { const { baseVersion, ...f } = b; if (x.kind === 'person') { x.typed = { roles: f.roles, phone: f.phone, imdb: f.imdb, available: f.available }; } Object.assign(x, f, { version: x.version + 1 }); if ('count' in f) x.count = Number(f.count) || 1; }
+    this.gear(); return ok({ ok: true, version: x.version });
+  },
+  drop(id) { const L = this.list; L.away = L.away.filter((x) => x.id !== id); L.gear = L.gear.filter((g) => g.owner !== id); return ok({ ok: true }); },
+  profile(b) {
+    const p = rec['/api/me/profile'].profile; Object.assign(p, b, { version: p.version + 1 }); const { roles, name, phone, imdb, available } = p;
+    Object.assign(this.list.people.find((x) => x.userId === this.list.me), { roles, name, phone, imdb, available, hasProfile: true }); rec['/api/me'].user.hasProfile = true; this.gear(); return ok(copy(rec['/api/me/profile']));
+  },
+};
+
 const ok = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } }));
 const realFetch = window.fetch?.bind(window);
 window.fetch = async (input, opts = {}) => {
@@ -67,6 +94,7 @@ window.fetch = async (input, opts = {}) => {
     if (items.has(path.slice(11)) && path.startsWith('/api/story/')) return ok(story.one(path.slice(11)));
     const own = /^\/api\/projects\/([^/]+)\/story$/.exec(path);
     if (own) return ok({ items: [...items.values()].filter((i) => i.project?.id === own[1] && !i.away), canEdit: true, guide });
+    if (/^\/api\/projects\/[^/]+\/list$/.test(path)) { const { people, places, gear } = got.list; return ok(copy({ people, places, gear })); }
     return rec[path] ? ok(copy(rec[path])) : ok({ error: 'That isn\'t part of the sample production.' }, 404);
   }
   window.dispatchEvent(new CustomEvent('ifc-preview-write'));
@@ -82,6 +110,12 @@ window.fetch = async (input, opts = {}) => {
     return ok({ ok: true, version: i.version });
   }
   if (path === `/api/studios/${studio}/story`) return ok({ id: story.add(body), version: 1 });
+  if (path === `/api/studios/${studio}/list`) return got.add(body);
+  if (path === '/api/me/gear') return got.add(body, true);
+  if (path === '/api/me/profile') return got.profile(body);
+  if (path === `/api/studios/${studio}/list/bring`) { const n = got.list.canBring; got.list.canBring = 0; for (const p of rec[`/api/projects/${project}/people`].people) if (!got.list.people.some((x) => x.email === p.email)) got.add({ kind: 'person', name: p.name, email: p.email, roles: p.kind === 'actor' ? ['Actor'] : splitRoles(p.role) }); return ok({ ok: true, added: n }); }
+  const card = /^\/api\/list\/([^/]+)$/.exec(path);
+  if (card) return method === 'DELETE' ? got.drop(card[1]) : got.change(card[1], body);
   const biz = /^\/api\/projects\/([^/]+)\/business(?:\/(script|answer))?$/.exec(path);
   if (biz && rec[path.replace(/\/(script|answer)$/, '')]) return business(biz[1], biz[2], body);
   const sw = /^\/api\/(?:projects\/([^/]+)\/modules|admin\/modules\/([^/]+))$/.exec(path);
@@ -95,6 +129,10 @@ window.fetch = async (input, opts = {}) => {
   if (method === 'PATCH' && rec[path] && /^\/api\/projects\/[^/]+$/.test(path)) { if (body.title) rec[path].project.title = body.title; return ok({ ok: true }); }
   if (/^\/api\/studios\/[^/]+\/projects$/.test(path)) return ok({ id: project });
   if (/^\/api\/projects\/[^/]+\/callsheets$/.test(path)) return ok({ id: day1 });
+  if (/^\/api\/projects\/[^/]+\/people$/.test(path)) {   // the sample answers with Rhea's card; the person still lands on the studio's list
+    const roles = body.kind === 'actor' ? ['Actor'] : splitRoles(body.role); const has = got.list.people.find((x) => x.email === body.email);
+    if (has) has.roles = mergeRoles(has.roles, roles); else if (body.email) got.add({ kind: 'person', name: body.name, email: body.email, roles });
+  }
   if (/^\/api\/projects\/[^/]+\/people$/.test(path)) return ok({ id: rhea, inviteLink: 'https://ifc-production.example/#/invite/sample' });
   if (/^\/api\/invite\//.test(path)) return ok({ ok: true, personId: rhea });
   if (/^\/api\/people\/[^/]+$/.test(path) && method === 'PATCH') return ok(rec[path] || {});

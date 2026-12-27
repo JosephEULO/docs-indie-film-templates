@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { get, post, patch } from '../api.js';
 import { ErrorNote, Loading, useAction, useLoad, useToast, fmtTime, toInput, fromInput } from '../ui.jsx';
 import Paper, { SECTION_LABELS } from '../components/Paper.jsx';
+import { PickPlace, useStudioList } from '../components/StudioPick.jsx';
 import { go } from '../App.jsx';
 import { ConfirmationsPanel, TextsPanel, WeatherButton, TemplatesPanel, NewDayFromTemplate, ReportView } from './CallSheetAddons.jsx';
 
@@ -17,7 +18,7 @@ export default function CallSheets({ project, canEdit, isProducer, sub, modules 
   if (list.loading) return <Loading />;
   if (list.error) return <ErrorNote error={list.error} />;
   const sheets = list.data.sheets;
-  if (sub) return <Builder key={sub} id={sub} project={project} canEdit={canEdit} isProducer={isProducer} sheets={sheets} />;
+  if (sub) return <Builder key={sub} id={sub} project={project} canEdit={canEdit} isProducer={isProducer} sheets={sheets} modules={modules} />;
   return (
     <section className="panel">
       <div className="panel-h"><h3>Shoot days</h3>
@@ -42,7 +43,8 @@ export default function CallSheets({ project, canEdit, isProducer, sub, modules 
   );
 }
 
-function Builder({ id, project, canEdit, isProducer, sheets }) {
+function Builder({ id, project, canEdit, isProducer, sheets, modules }) {
+  const list = useStudioList(project.id, modules);
   const r = useLoad(() => get(`/api/callsheets/${id}`), [id]);
   const [step, setStep] = useState(0);
   const [data, setData] = useState(null);
@@ -113,6 +115,7 @@ function Builder({ id, project, canEdit, isProducer, sheets }) {
               </div>
             </>}
             {step === 1 && <>
+              {canEdit && <PickPlace list={list.data} onPick={set} />}
               {[['location', 'Set location'], ['parking', 'Parking'], ['hospital', 'Nearest hospital'], ['medic', 'Set medic'], ['weather', 'Weather'], ['sunrise', 'Sunrise'], ['sunset', 'Sunset']].map(([k, l]) => (
                 <div className="field" key={k}><label>{l}</label><input type="text" value={data[k]} onChange={(e) => set({ [k]: e.target.value })} /></div>
               ))}

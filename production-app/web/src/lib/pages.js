@@ -30,3 +30,6 @@ export function placeFor({ tab, last, open, status }) {
   const start = page(last) ? last : BY_STATUS[status] ?? 'story';
   return { page: start, tab: roomsOf(start, open)[0] ?? null };
 }
+
+/** The bar on a studio's own screens, before there is a project: only the pages that have something at studio level open. */
+export const studioPages = (studioId, { story, list }) => (id) => (id === 'story' && story ? `#/studio/${studioId}/story` : id === 'prep' && list ? `#/studio/${studioId}/list` : null);

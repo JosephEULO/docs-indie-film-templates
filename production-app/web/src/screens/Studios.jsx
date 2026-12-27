@@ -3,10 +3,11 @@ import { useState, useEffect } from 'react';
 import { get, post, del } from '../api.js';
 import { Avatar, Pill, ErrorNote, Loading, useAction, useLoad, useToast } from '../ui.jsx';
 import { go } from '../App.jsx';
+import { ProfileForm } from './WhatYouGot.jsx';
 
 const PHASES = ['Development', 'Pre-production', 'Production', 'Post', 'Delivery'];
 
-export default function Studios({ me, studioId }) {
+export default function Studios({ me, studioId, onProfile }) {
   const list = useLoad(() => get('/api/studios'), []);
   const studios = list.data?.studios ?? [];
   const current = studioId || studios[0]?.id;
@@ -26,14 +27,24 @@ export default function Studios({ me, studioId }) {
           </label>
         </div>
       )}
-      {current ? <StudioView key={current} id={current} me={me} onChanged={list.reload} /> : <FirstStudio me={me} onMade={(id) => { list.reload(); go(`/studio/${id}`); }} />}
+      {current ? <StudioView key={current} id={current} me={me} onChanged={list.reload} /> : <FirstStudio me={me} onProfile={onProfile} onMade={(id) => { list.reload(); go(`/studio/${id}`); }} />}
       {current && (me.inviteOnly && !me.canCreateStudios ? <RequestAccess me={me} compact /> : <NewStudio me={me} onMade={(id) => { list.reload(); go(`/studio/${id}`); }} />)}
     </main>
   );
 }
 
-function FirstStudio({ me, onMade }) {
+function FirstStudio({ me, onMade, onProfile }) {
+  const [skipped, setSkipped] = useState(false);
   if (me.inviteOnly && !me.canCreateStudios) return <RequestAccess me={me} />;
+  if (me.hasProfile === false && !skipped) {
+    return (
+      <div className="stack" style={{ maxWidth: 620 }}>
+        <div><p className="eyebrow">Welcome, {me.name}</p><h1>First, you</h1>
+          <p className="muted" style={{ marginTop: 8 }}>Say what you do once, and every project can use it. Your studio comes next.</p></div>
+        <ProfileForm save="Save and name your studio" onSaved={onProfile} onSkip={() => setSkipped(true)} />
+      </div>
+    );
+  }
   return (
     <div className="stack" style={{ maxWidth: 560 }}>
       <div><p className="eyebrow">Welcome, {me.name}</p><h1>Start your first studio</h1>
@@ -105,11 +116,12 @@ function StudioView({ id, me, onChanged }) {
           <h1>{studio.name}</h1>
           <div className="meta"><span>Owner: {studio.ownerName}</span><span>Your role: {asAdmin ? 'Super Admin' : role}</span><span>{projects.length} project{projects.length === 1 ? '' : 's'}</span></div>
         </div>
-        {apps?.story_dept
-          ? <div className="row" style={{ marginTop: 0 }}><a className="btn gold" href={`#/studio/${id}/story`}>Story Department</a>{canEdit && <a className="btn" href={`#/studio/${id}/new`}>Set up a new project</a>}</div>
+        {apps?.story_dept || apps?.studio_list
+          ? <div className="row" style={{ marginTop: 0 }}>{apps.story_dept && <a className="btn gold" href={`#/studio/${id}/story`}>Story Department</a>}{apps.studio_list && <a className="btn" href={`#/studio/${id}/list`}>What You Got</a>}{canEdit && <a className="btn" href={`#/studio/${id}/new`}>Set up a new project</a>}</div>
           : canEdit && <a className="btn gold" href={`#/studio/${id}/new`}>Set up a new project</a>}
       </div>
       {asAdmin && <p className="note" style={{ marginBottom: 14 }}>You're viewing this studio as Super Admin. What you change here is logged.</p>}
+      {me.hasProfile === false && team.some((t) => t.user_id === me.id) && <p className="note" style={{ marginBottom: 14 }}><a href="#/profile">Fill in your profile</a> with your roles and gear. You do it once, and every studio you're on can use it.</p>}
       <div className="studio-grid">
         <div className="projects">
           {projects.map((p) => (

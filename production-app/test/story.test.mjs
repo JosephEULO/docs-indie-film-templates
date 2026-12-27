@@ -26,7 +26,7 @@ after(async () => { await w?.dispose(); });
 test('all three switches start off, and nothing else changes until they are on', async () => {
   const mods = (await w.call('GET', `/api/projects/${S.project}`, undefined, S.joey)).data.modules;
   for (const m of ['pages', 'story_dept', 'story_guide']) assert.equal(mods.find((x) => x.id === m).on, false, m);
-  assert.deepEqual((await w.call('GET', `/api/studios/${S.studio}`, undefined, S.joey)).data.apps, { pages: false, story_dept: false });
+  assert.deepEqual((await w.call('GET', `/api/studios/${S.studio}`, undefined, S.joey)).data.apps, { pages: false, story_dept: false, studio_list: false });
   for (const [method, path] of [['GET', `/api/studios/${S.studio}/story`], ['POST', `/api/studios/${S.studio}/story`], ['GET', '/api/story/x'], ['PATCH', '/api/story/x'], ['POST', '/api/story/x/project'], ['POST', '/api/story/x/guide'], ['GET', `/api/projects/${S.project}/story`]]) {
     assert.equal((await w.call(method, path, method === 'GET' ? undefined : {}, S.joey)).data.code, 'module_off', `${method} ${path}`);
   }

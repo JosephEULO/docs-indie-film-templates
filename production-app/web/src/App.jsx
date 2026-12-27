@@ -10,6 +10,7 @@ import { WorkList, WorkPage, InvitePage } from './screens/Work.jsx';
 import Guardian from './screens/Guardian.jsx';
 import PublicSheet from './screens/PublicSheet.jsx';
 import StoryDepartment from './screens/Story.jsx';
+import WhatYouGot, { ProfilePage } from './screens/WhatYouGot.jsx';
 import Admin from './screens/Admin.jsx';
 
 export const go = (path) => { window.location.hash = path; };
@@ -63,11 +64,15 @@ export default function App() {
   else if (seg[0] === 'admin') page = <Admin me={me} onAccessChange={loadMe} />;
   else if (seg[0] === 'studio' && seg[2] === 'new') page = <Wizard studioId={seg[1]} />;
   else if (seg[0] === 'studio' && seg[2] === 'story') page = <StoryDepartment key={seg[1]} studioId={seg[1]} itemId={seg[3]} />;
+  else if (seg[0] === 'studio' && seg[2] === 'list') page = <WhatYouGot key={seg[1]} studioId={seg[1]} />;
+  else if (seg[0] === 'profile') page = <ProfilePage onSaved={loadMe} />;
   else if (seg[0] === 'project') page = <Project id={seg[1]} tab={seg[2] || ''} sub={seg[3]} me={me} />;
-  else page = <Studios me={me} studioId={seg[0] === 'studio' ? seg[1] : null} />;
+  else page = <Studios me={me} studioId={seg[0] === 'studio' ? seg[1] : null} onProfile={loadMe} />;
 
   return <><TopBar me={me} onSignOut={signOut} plain={isPublic && !me} />{page}</>;
 }
+
+const Who = ({ me }) => <><Avatar name={me.name} size="sm" /> <span>{me.name}</span>{me.source === 'community' && <span className="tag member">Member</span>}</>;
 
 function TopBar({ me, onSignOut, plain }) {
   return (
@@ -78,7 +83,7 @@ function TopBar({ me, onSignOut, plain }) {
         {me && !plain && <>
           <a className="btn ghost sm" href="#/work">My work</a>
           {me.role === 'super_admin' && <a className="btn ghost sm" href="#/admin">Super Admin{me.accessWaiting > 0 ? ` (${me.accessWaiting})` : ''}</a>}
-          <span className="select" title={me.email}><Avatar name={me.name} size="sm" /> <span>{me.name}</span>{me.source === 'community' && <span className="tag member">Member</span>}</span>
+          {me.hasProfile === null || me.hasProfile === undefined ? <span className="select" title={me.email}><Who me={me} /></span> : <a className="select me" href="#/profile" title="Your profile"><Who me={me} /></a>}
           <button className="btn ghost sm" type="button" onClick={onSignOut}>Sign out</button>
         </>}
       </div>
