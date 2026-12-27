@@ -9,6 +9,7 @@ import { day } from '../../lib/schedule';
 import { useSession } from '../../lib/session';
 import { c } from '../../theme';
 import { Agreement, SendLink, Tag, Track } from '../../components/CastParts';
+import { TextConsent } from '../../components/DayExtras';
 import { Check } from '../../components/forms';
 import { Btn, ErrorNote, Fact, Field, Loading, OnTheWeb, T } from '../../components/ui';
 import Workspace from '../../components/Workspace';
@@ -40,6 +41,7 @@ export default function Work() {
       {!early && <View><T kind="h2" accessibilityRole="header">Your deal memo</T>{memoLines(p).map(([k, v]) => <Fact key={k} k={k} v={v} />)}</View>}
       {!early && !['Signed', 'Wrapped'].includes(at) && <View><T kind="h2" accessibilityRole="header">When you get your copy</T>{p.delivery.items.map((i) => <Fact key={i.kind} k={i.kind === 'scenes' ? 'Scenes' : 'Full copy'} v={i.due ? owedLine(i) : `${i.kind === 'scenes' ? p.delivery.setting.scenesDays : p.delivery.setting.fullDays} days after ${i.triggerLabel}`} />)}</View>}
       <View style={{ gap: 6 }}><T kind="h2" accessibilityRole="header">Your agreement</T><Agreement document={document} signatures={signatures} /></View>
+      <TextConsent id={id} phone={p.phone} />
       <View style={{ gap: 6 }}><T kind="small">Hours and pay are in the web version for now.</T><OnTheWeb small to={`/work/${id}`}>Open on the web</OnTheWeb></View>
     </View>
   );

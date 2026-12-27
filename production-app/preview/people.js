@@ -25,7 +25,7 @@ export function makePeople({ rec, project, other, ok, copy, addToList }) {
   const sign = (r, signer, name) => signed.get(r.id).push({ document: docs[r.kind].key, signer, signer_name: name, method: 'in_app', signed_at: now() });
   const no = (error) => ok({ error }, 400);
 
-  return function answer(method, path, b) {
+  const answer = function answer(method, path, b) {
     let m = /^\/api\/invite\/[^/]+(\/accept)?$/.exec(path);   // the sample invite is Sam's own, to direct Paper Boats
     if (m) { const r = rows.get('sam-directs'); return m[1] ? ok({ ok: true, personId: r.id }) : ok({ projectTitle: film(r.project_id).title, name: r.name, kind: r.kind, role: r.role, emailHint: `${r.email.slice(0, 2)}…@${r.email.split('@')[1]}`, accepted: false }); }
     m = /^\/api\/projects\/([^/]+)\/(people|events)$/.exec(path);
@@ -71,4 +71,6 @@ export function makePeople({ rec, project, other, ok, copy, addToList }) {
     if (m[2] === 'credit-live') r.credit = { ...r.credit, live: now() };
     return ok({ ok: true });
   };
+  answer.on = (projectId) => [...rows.values()].filter((r) => r.project_id === projectId).sort(byKind);   // for the call sheets
+  return answer;
 }

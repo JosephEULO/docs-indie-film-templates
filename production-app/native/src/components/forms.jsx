@@ -2,11 +2,12 @@
 // they look and work the same on iPhone, Android and a Mac.
 import { useState } from 'react';
 import { Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { clock, clockDay, readClock, roll } from '../lib/calls';
 import { MONTHS, stepMonth, todayIs, weeksOf } from '../lib/dates';
 import { day } from '../lib/schedule';
 import { c, f } from '../theme';
 import { Icon } from './icons';
-import { Btn, T } from './ui';
+import { Btn, Choice, T } from './ui';
 
 export const A = ({ href, children }) => <Text accessibilityRole="link" onPress={() => Linking.openURL(href)} style={{ color: c.gold, textDecorationLine: 'underline' }}>{children}</Text>;
 
@@ -24,24 +25,24 @@ function Pop({ title, onClose, children }) {
     </Modal>
   );
 }
-function Box({ label, shown, empty, disabled, onPress, style }) {
+function Box({ label, shown, empty, disabled, onPress, style, bare }) {
   return (
     <View style={[{ marginTop: 12 }, style]}>
-      <Text style={s.label}>{label}</Text>
+      {!bare && <Text style={s.label}>{label}</Text>}
       <Pressable accessibilityRole="button" accessibilityLabel={`${label}, ${shown || empty}`} accessibilityState={{ disabled: Boolean(disabled) }} disabled={disabled} onPress={onPress} style={({ hovered }) => [s.box, hovered && { borderColor: c.faint }, disabled && { opacity: 0.6 }]}>
-        <Text numberOfLines={1} style={[s.boxText, !shown && { color: c.faint }]}>{shown || empty}</Text><View style={{ transform: [{ rotate: '-90deg' }] }}><Icon name="back" size={16} color={c.muted} /></View>
+        <Text numberOfLines={1} style={[s.boxText, !shown && { color: c.faint }]}>{shown || empty}</Text>{bare !== 'plain' && <View style={{ transform: [{ rotate: '-90deg' }] }}><Icon name="back" size={16} color={c.muted} /></View>}
       </Pressable>
     </View>
   );
 }
 
 /** One thing out of a list. `options` is [value, label] pairs; a long list can be searched. */
-export function Pick({ label, value, options, onChange, disabled, empty = 'Pick one', style }) {
+export function Pick({ label, value, options, onChange, disabled, empty = 'Pick one', style, bare }) {
   const [open, setOpen] = useState(false); const [q, setQ] = useState(''); const long = options.length > 10;
   const close = () => { setOpen(false); setQ(''); }; const found = options.filter(([, l]) => l.toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <>
-      <Box label={label} shown={options.find(([v]) => v === value)?.[1]} empty={empty} disabled={disabled} onPress={() => setOpen(true)} style={style} />
+      <Box label={label} shown={options.find(([v]) => v === value)?.[1]} empty={empty} disabled={disabled} onPress={() => setOpen(true)} style={style} bare={bare} />
       {open && (
         <Pop title={label} onClose={close}>
           {long && <TextInput autoFocus={Platform.OS === 'web'} accessibilityLabel={`Find in ${label}`} placeholder="Find" placeholderTextColor={c.faint} value={q} onChangeText={setQ} onSubmitEditing={() => { if (found.length === 1) { onChange(found[0][0]); close(); } }} style={s.find} />}
@@ -81,6 +82,33 @@ export function DayField({ label, value, onChange, disabled, style }) {
   );
 }
 
+/** A time of day, tapped or typed. `value` is minutes after midnight; with `near`, a morning time on a day that starts late means the next morning. */
+export function TimeField({ label, value, onChange, near, clearable, bare, disabled, style }) {
+  const [v, setV] = useState(null); const [typed, setTyped] = useState(''); const close = () => { setV(null); setTyped(''); };
+  const open = () => setV((((value ?? near ?? 420) % 1440) + 1440) % 1440); const done = (m) => { onChange(roll(m, near)); close(); };
+  const cell = (on, word, name, go) => <Pressable key={word} accessibilityRole="radio" accessibilityLabel={name} aria-checked={on} accessibilityState={{ checked: on }} onPress={go} style={({ hovered }) => [s.time, hovered && { backgroundColor: c.raised }, on && { backgroundColor: c.gold }]}><Text style={[s.boxText, { flex: 0 }, on && { color: c.goldInk, fontFamily: f.bold }]}>{word}</Text></Pressable>;
+  const h = Math.floor((v ?? 0) / 60); const min = (v ?? 0) % 60; const pick = (m) => { setV(m); setTyped(''); };
+  return (
+    <>
+      <Box label={label} shown={value == null ? '' : bare ? clock(value) : clockDay(value)} empty="Not set" disabled={disabled} onPress={open} style={style} bare={bare && 'plain'} />
+      {v !== null && (
+        <Pop title={label} onClose={close}>
+          <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 12, gap: 10 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Text accessibilityLiveRegion="polite" style={s.now}>{clock(v)}</Text>
+              <TextInput accessibilityLabel={`Type ${label}`} placeholder="Or type 7:30p" placeholderTextColor={c.faint} autoFocus={Platform.OS === 'web'} value={typed} onChangeText={(t) => { setTyped(t); const m = readClock(t, v, near ?? null); if (m !== null) setV(m); }} onSubmitEditing={() => done(v)} style={[s.find, { flex: 1, minWidth: 0, margin: 0, marginBottom: 0 }]} />
+            </View>
+            <View accessibilityRole="radiogroup" accessibilityLabel="Hour" style={s.times}>{Array.from({ length: 12 }, (_, i) => cell(h % 12 === i, String(i || 12), `${i || 12} o'clock`, () => pick((h >= 12 ? 12 : 0) * 60 + i * 60 + min)))}</View>
+            <View accessibilityRole="radiogroup" accessibilityLabel="Minutes" style={[s.times, { borderTopWidth: 1, borderTopColor: c.line, paddingTop: 8 }]}>{Array.from({ length: 12 }, (_, i) => cell(min === i * 5, `:${String(i * 5).padStart(2, '0')}`, `${i * 5} minutes past`, () => pick(h * 60 + i * 5)))}</View>
+            <Choice label="Morning or afternoon" options={[['a', 'AM'], ['p', 'PM']]} value={h >= 12 ? 'p' : 'a'} onChange={(x) => pick((h % 12) * 60 + (x === 'p' ? 720 : 0) + min)} />
+            <View style={{ flexDirection: 'row', gap: 8 }}><Btn main onPress={() => done(v)}>Set the time</Btn>{clearable && value != null && <Btn quiet onPress={() => { onChange(null); close(); }}>Clear</Btn>}</View>
+          </ScrollView>
+        </Pop>
+      )}
+    </>
+  );
+}
+
 export function Check({ label, on, onChange, disabled }) {
   return (
     <Pressable accessibilityRole="checkbox" accessibilityLabel={label} aria-checked={Boolean(on)} accessibilityState={{ checked: Boolean(on), disabled: Boolean(disabled) }} disabled={disabled} onPress={() => onChange(!on)} style={s.check}>
@@ -99,5 +127,6 @@ const s = StyleSheet.create({
   row: { minHeight: 42, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, borderRadius: 4 },
   step: { width: 44, height: 40, alignItems: 'center', justifyContent: 'center' }, month: { flex: 1, textAlign: 'center', fontFamily: f.bold, fontSize: 15, color: c.fg },
   week: { flex: 1, textAlign: 'center', fontFamily: f.mid, fontSize: 12, color: c.faint }, day: { flex: 1, height: 42, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
+  now: { fontFamily: f.display, fontSize: 26, lineHeight: 30, minWidth: 96, color: c.fg }, times: { flexDirection: 'row', flexWrap: 'wrap' }, time: { width: '16.66%', height: 42, borderRadius: 5, alignItems: 'center', justifyContent: 'center' },
   check: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44, paddingVertical: 6 }, tick: { width: 22, height: 22, borderRadius: 4, borderWidth: 1.5, borderColor: c.faint, alignItems: 'center', justifyContent: 'center' },
 });

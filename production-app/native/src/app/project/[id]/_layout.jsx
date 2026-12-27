@@ -9,6 +9,7 @@ import { ProjectCtx } from '../../../lib/project';
 import { labelOf, openScreens } from '../../../lib/screens';
 import { Btn, ErrorNote, Loading, T } from '../../../components/ui';
 import CastCard from '../../../components/CastCard';
+import DayPanel from '../../../components/DayPanel';
 import SceneCard from '../../../components/SceneCard';
 import ShotCard, { shotTitle } from '../../../components/ShotCard';
 import { ProjectFacts } from '../../../components/Inspector';
@@ -20,6 +21,7 @@ import Workspace from '../../../components/Workspace';
 // The screens that open something in the side panel, and what the panel is called then.
 const PANELS = {
   cast: { Card: CastCard, title: (o) => (o.id ? 'Card' : 'Add a person') },
+  calls: { Card: DayPanel, title: (o) => o.name },
   script: { Card: SceneCard, title: (o) => `Scene ${o.number}` },
   shots: { Card: ShotCard, title: shotTitle },
 };
@@ -28,7 +30,7 @@ const SHARED = ['script', 'shots'];   // here the screen and its panel read the 
 export default function ProjectFrame() {
   const { id } = useLocalSearchParams(); const { at = '' } = useGlobalSearchParams(); const { layout } = useLayout(); const last = useRef('');
   // What's open in the panel (someone's card, a scene, a shot), words typed there and not saved yet, and a count that reloads the list.
-  const [open1, show] = useState(null); const kept = useRef({}); const [tick, setTick] = useState(0); useEffect(() => { show(null); }, [at]);
+  const [open1, show] = useState(null); const kept = useRef({}); const [tick, setTick] = useState(0); useEffect(() => { show((o) => (o?.at === at ? o : null)); }, [at]);
   const p = useLoad(() => get(`/api/projects/${id}`), [id]);
   const w = useLoad(async () => (SHARED.includes(at) ? { at, ...(await get(`/api/projects/${id}/${at}`)) } : null), [id, at, tick]);
   if (!p.data) return <Workspace title="Project" back={{ to: '/', label: 'Back to your studio' }}>{p.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={p.error} /><Btn onPress={p.reload}>Try again</Btn></View> : <Loading />}</Workspace>;

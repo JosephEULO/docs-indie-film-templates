@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { pickLayout } from './layout';
@@ -26,3 +26,5 @@ export function useLayout() {
   const width = w.width - insets.left - insets.right; const height = w.height - insets.top - insets.bottom;
   return { layout: pickLayout({ width, height }), width, height, insets };
 }
+/** What a draft (lib/draft.js) holds right now. */
+export const useDraft = (d) => useSyncExternalStore(d.on, d.get, d.get);

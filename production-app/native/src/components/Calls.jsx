@@ -1,0 +1,99 @@
+// Call Sheets: one for each shoot day. The sheet itself sits in the middle, the way a viewer does, and what fills it in is in the panel
+// beside it. On a phone the two take turns.
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { get, post, PREVIEW } from '../lib/api';
+import { many } from '../lib/calls';
+import { asTyped, dayOf } from '../lib/day';
+import { savedWord } from '../lib/draft';
+import { useAction, useDraft, useLayout, useLoad } from '../lib/hooks';
+import { reportBlocks, sheetBlocks } from '../lib/paper';
+import { pageHtml } from '../lib/paperHtml';
+import { printPage } from '../lib/print';
+import { day as dayText } from '../lib/schedule';
+import { c, f } from '../theme';
+import { Tag } from './CastParts';
+import DayPanel from './DayPanel';
+import { Pick } from './forms';
+import Paper from './Paper';
+import PhoneSheet from './PhoneSheet';
+import { Btn, Choice, ErrorNote, Loading, T } from './ui';
+
+export default function Calls({ x }) {
+  const { project, tick } = x; const { day } = useLocalSearchParams();
+  const r = useLoad(() => get(`/api/projects/${project.id}/callsheets`).then((d) => d.sheets), [project.id, tick]);
+  if (!r.data) return r.error ? <><ErrorNote error={r.error} /><Btn onPress={r.reload}>Try again</Btn></> : <Loading />;
+  return day ? <Day key={day} x={x} id={day} sheets={r.data} /> : <Days x={x} sheets={r.data} />;
+}
+const isOut = (s) => s.status === 'published';
+
+function Days({ x, sheets }) {
+  const { project, canEdit, modules, card } = x; const router = useRouter(); const a = useAction(); const on = modules.find((m) => m.id === 'cs_templates')?.on;
+  const kits = useLoad(() => (on && canEdit ? get(`/api/projects/${project.id}/cs-templates`).then((d) => d.templates, () => []) : Promise.resolve([])), [project.id, on, canEdit]);
+  useEffect(() => { card.show(null); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
+  const go = (id) => router.push(`${x.to('calls')}?day=${id}`); const make = (path, body) => a.run(async () => { const o = await post(`/api/projects/${project.id}/callsheets${path}`, body); x.changed(); go(o.id); });
+  return (
+    <View style={{ gap: 18, maxWidth: 820 }}>
+      <View style={s.head}><T kind="title" accessibilityRole="header">Call Sheets</T>{canEdit && <Btn main={!sheets.length} disabled={a.busy} onPress={() => make('', {})}>New shoot day</Btn>}</View>
+      <ErrorNote error={a.error} />
+      {!sheets.length && <View style={{ gap: 6, maxWidth: 480 }}><T kind="h2">No shoot days yet</T><T>Make one for each day you shoot. It fills in from your cast, crew, script and shot list, and everyone gets their own link with their own call time.</T></View>}
+      <View>{sheets.map((d) => (
+        <Pressable key={d.id} accessibilityRole="link" onPress={() => go(d.id)} style={({ hovered }) => [s.day, hovered && { backgroundColor: c.head }]}>
+          <Text style={s.no}>{d.day_number}</Text>
+          <View style={{ flex: 1 }}><T kind="strong">Day {d.day_number} of {d.total_days}</T><T kind="small">{d.shoot_date ? dayText(d.shoot_date) : 'No date yet'}</T></View>
+          <Tag tone={isOut(d) ? 'ok' : ''}>{isOut(d) ? `Sent, version ${d.version}` : 'Not sent yet'}</Tag>
+        </Pressable>))}</View>
+      {canEdit && kits.data?.length > 0 && <Pick label="Start the next day from a studio template" empty="Pick a template" value="" options={kits.data.map((k) => [k.id, k.name])} onChange={(templateId) => make('/from-template', { templateId })} disabled={a.busy} style={{ marginTop: 0, maxWidth: 340 }} />}
+    </View>
+  );
+}
+
+function Day({ x, id, sheets }) {
+  const { card, canEdit, to } = x; const router = useRouter(); const { layout } = useLayout(); const big = layout === 'desk' || layout === 'two-pane'; const d = dayOf(x.kept, id); const s1 = useDraft(d.sheet); const rep = useDraft(d.report); const p = useAction(); const [said, say] = useState('');
+  const { all, now, ui } = s1; const report = ui.view === 'report' && all?.reportOn; const no = all?.sheet.dayNumber ?? sheets.find((z) => z.id === id)?.day_number;
+  useEffect(() => { d.sheet.reload(); }, [d]);
+  const show = (view = ui.view) => card.show({ id, name: view === 'report' ? 'Production report' : canEdit ? 'Fill in the day' : 'Who has it' });
+  useEffect(() => { if (big) show(); else card.show(null); }, [big, id]);   // eslint-disable-line react-hooks/exhaustive-deps
+  if (!all || !now) return s1.error ? <><ErrorNote error={s1.error} /><Btn onPress={d.sheet.reload}>Try again</Btn></> : <Loading />;
+  const turn = async () => { const view = report ? 'sheet' : 'report'; say(''); if (view === 'report') { await d.sheet.save(); d.report.reload(); } d.sheet.look({ view }); if (big) show(view); };
+  const fill = [['fill', canEdit || report ? 'Fill in' : 'Who has it']]; const sights = report ? [['paper', 'Report']] : [['paper', 'Call sheet'], ['phone', 'On a phone']]; const options = big ? sights : [...fill, ...sights]; const see = options.some(([k]) => k === ui.see) ? ui.see : options[0][0];
+  const sheet = asTyped(s1); const blocks = report ? (rep.all && rep.now ? reportBlocks({ ...rep.all, actuals: rep.now }) : null) : sheetBlocks(sheet); const word = report ? (rep.all?.report.status === 'locked' ? 'Locked' : rep.all?.report.exists || rep.dirty || rep.saving ? savedWord(rep) : 'Nothing saved yet') : savedWord(s1);
+  const print = () => (PREVIEW ? say('In the real app, this opens the print window, where you can also save a PDF.') : p.run(() => printPage(pageHtml(`${sheet.project.title}, day ${no}${report ? ', production report' : ''}`, blocks))));
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={s.head}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}><Btn small quiet style={{ marginLeft: -12 }} accessibilityRole="link" onPress={() => router.navigate(to('calls'))}>All days</Btn>
+          {sheets.length > 1 ? <Pick label="Shoot day" bare value={id} options={sheets.map((z) => [z.id, `Day ${z.day_number}${z.shoot_date ? `, ${dayText(z.shoot_date)}` : ''}`])} onChange={(v) => router.navigate(`${to('calls')}?day=${v}`)} style={{ marginTop: 0, width: 190 }} /> : <T kind="strong">Day {no}</T>}</View>
+        <T kind="small" accessibilityLiveRegion="polite" color={(report ? rep : s1).saveError ? c.bad : undefined}>{word}</T>
+      </View>
+      {(report ? rep : s1).saveError && <View style={s.line}><ErrorNote error={(report ? rep : s1).saveError} /><Btn small onPress={(report ? d.report : d.sheet).save}>Save again</Btn></View>}
+      <View style={s.line}>
+        {options.length > 1 && <View style={{ flexGrow: 1, minWidth: 240, maxWidth: 380 }}><Choice label="What to show" options={options} value={see} onChange={(v) => d.sheet.look({ see: v })} /></View>}
+        {all.reportOn && <Btn small onPress={turn}>{report ? 'Back to the call sheet' : 'Production report'}</Btn>}
+        {see === 'paper' && blocks && <Btn small quiet onPress={print}>Print or save as a PDF</Btn>}
+        {big && !card.open && <Btn small main onPress={() => show()}>Fill it in</Btn>}
+      </View>
+      {said ? <T kind="small" accessibilityLiveRegion="polite">{said}</T> : null}<ErrorNote error={p.error || (report && rep.error)} />
+      {see === 'fill' ? <View style={{ maxWidth: 620 }}><DayPanel x={x} open={{ id }} /></View> : see === 'phone' ? <OnAPhone sheet={sheet} /> : blocks ? <Paper blocks={blocks} label={report ? 'Production report' : 'Call sheet'} /> : <Loading />}
+    </View>
+  );
+}
+
+/** What one person will see when they open their link. A look only: it doesn't count as opened or confirmed. */
+function OnAPhone({ sheet }) {
+  const people = [...sheet.cast.map((p) => [p.id, `${p.name}, ${p.character}`]), ...sheet.crew.map((p) => [p.id, `${p.name}, ${p.role}`]), ...sheet.team.map((p) => [`team:${p.id}`, `${p.name}, ${p.title}`])]; const [who, setWho] = useState(people[0]?.[0]); const [yes, setYes] = useState(false);
+  if (!who) return <T>No one is on this sheet yet. Cast and crew appear once they've signed.</T>;
+  return (
+    <View style={{ gap: 12, alignItems: 'center' }}>
+      <Pick label={`See it as (${many(people.length, 'person', 'people')} on it)`} value={who} options={people} onChange={(v) => { setWho(v); setYes(false); }} style={{ marginTop: 0, width: '100%', maxWidth: 390 }} />
+      <View style={s.phone}><PhoneSheet key={who} p={sheet} id={who} layout="compact" confirmed={yes} onConfirm={() => setYes(true)} /></View>
+      <T kind="small">This is only a look. Nothing is sent, opened or confirmed.</T>
+    </View>
+  );
+}
+const s = StyleSheet.create({
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }, line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  day: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 66, paddingHorizontal: 10, marginHorizontal: -10, borderBottomWidth: 1, borderBottomColor: c.soft, borderRadius: 4 }, no: { fontFamily: f.display, fontSize: 34, lineHeight: 38, minWidth: 34, color: c.fg },
+  phone: { width: '100%', maxWidth: 390, height: 680, borderRadius: 26, borderWidth: 6, borderColor: c.line, overflow: 'hidden' },
+});

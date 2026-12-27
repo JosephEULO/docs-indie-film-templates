@@ -52,13 +52,14 @@ export function Agreement({ document: d, signatures }) {
   );
 }
 
-/** A link to pass on yourself: the phone's own share sheet, or a copy on a computer. */
+/** The phone's own share sheet, or a copy on a computer. Answers with what to tell them. */
+export async function passOn(link) {
+  try { if (Platform.OS === 'web') { await window.navigator.clipboard.writeText(link); return 'Copied.'; } await Share.share({ message: link }); return ''; }
+  catch { return 'Press and hold the link to copy it.'; }
+}
+/** A link to pass on yourself. */
 export function SendLink({ intro, link }) {
-  const [said, say] = useState('');
-  const go = async () => {
-    try { if (Platform.OS === 'web') { await window.navigator.clipboard.writeText(link); say('Copied.'); } else await Share.share({ message: link }); }
-    catch { say('Press and hold the link to copy it.'); }
-  };
+  const [said, say] = useState(''); const go = async () => say(await passOn(link));
   return (
     <View style={s.link}>
       <T>{intro}</T><T kind="small" selectable color={c.fg}>{link}</T>

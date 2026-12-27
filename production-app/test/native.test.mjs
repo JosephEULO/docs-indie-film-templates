@@ -11,6 +11,11 @@ import { callTo, draftOf, foldersOf as gotFolders, fromThem, sourceLine, studioB
 import { stepMonth, todayIs, weeksOf } from '../native/src/lib/dates.js';
 import * as cast from '../native/src/lib/cast.js';
 import { CATS, draftLine, GROUPS, pageOf, pagesOf, stripOf, withCamera, withGroup } from '../native/src/lib/scenes.js';
+import * as calls from '../native/src/lib/calls.js';
+import { makeDraft, savedWord } from '../native/src/lib/draft.js';
+import { reportBlocks, sheetBlocks } from '../native/src/lib/paper.js';
+import { pageHtml } from '../native/src/lib/paperHtml.js';
+import { DEFAULT_DATA, SECTIONS as SERVER_SECTIONS } from '../worker/src/modules/production.js';
 import { buildScenes, classifyText } from '../web/src/lib/scriptParse.js';
 import { deliveryPlan, personState, STAGES } from '../worker/src/delivery.js';
 import { cleanDeal } from '../worker/src/modules/people.js';
@@ -133,4 +138,38 @@ test('cameras that roll together are filed together, and one camera never is', (
   assert.deepEqual(withCamera({ cameras: ['A', 'B'], groupKind: 'abc' }, 'A'), { cameras: ['B'], groupKind: 'single' });
   assert.deepEqual(withCamera({ cameras: ['A'], groupKind: 'icu' }, 'A'), { cameras: ['A'], groupKind: 'icu' });
   assert.deepEqual(withGroup({ cameras: ['A'] }, 'abc').cameras, ['A', 'B']); assert.deepEqual(withGroup({ cameras: ['A', 'B'] }, 'icu').cameras, ['A']);
+});
+
+test('a clock time reads the way people say it, and past midnight stays after midnight', () => {
+  assert.deepEqual([990, 0, 720, 1560, -30].map(calls.clock), ['4:30 PM', '12:00 AM', '12:00 PM', '2:00 AM', '11:30 PM']); assert.equal(calls.clockDay(1560), '2:00 AM, next day'); assert.equal(calls.clockDay(null), '');
+  assert.deepEqual(['7', '7p', '7:30 pm', '1930', '12a', '12', '0730', '25', '7:75', 'noon', '13p'].map((t) => calls.readClock(t, 420)), [420, 1140, 1170, 1170, 0, 720, 450, null, null, null, null]);
+  assert.equal(calls.readClock('6', 990), 1080); assert.deepEqual(['6', '2', '12', '4:30', '4'].map((t) => calls.roll(calls.readClock(t, 0, 990), 990)), [1080, 1560, 1440, 990, 1680]); assert.deepEqual(['12', '6', '9'].map((t) => calls.readClock(t, 0, 420)), [720, 1080, 540]); assert.equal(calls.roll(120, 990), 1560); assert.equal(calls.roll(120, 420), 120); assert.equal(calls.roll(1080, 990), 1080);
+  assert.equal(calls.dayLong('2027-01-15'), 'Friday, January 15, 2027'); assert.equal(calls.dayLong(''), 'Date to be set');
+});
+const SHEET = { sheet: { id: 'd', dayNumber: 1, totalDays: 3, date: '2027-01-15', status: 'published', version: 1 }, project: { title: 'Static <Bloom>' }, team: [{ id: 't', name: 'Sam', title: 'Owner' }], waiting: [{ name: 'Leo', kind: 'actor', role: 'COOK' }], setups: [{ letter: 'A', scene_number: '2', description: 'Booth' }],
+  cast: [{ id: 'r', no: 1, name: 'Rhea', character: 'RHEA', offset: 30 }], crew: [{ id: 'c', name: 'Cal', role: 'DP', department: 'Camera', offset: 0 }], scenes: [{ number: '2', heading: 'INT. DINER', eighths: 15, characters: ['Rhea'] }],
+  data: { ...DEFAULT_DATA, precalls: { Camera: 30 }, banner: 'Closed set', notes: { Camera: 'Rain covers' }, schedule: [{ time: 1065, scene: '2', text: 'INT. DINER', setups: 'A', meal: false }, { time: 1260, scene: '', text: 'Meal', setups: '', meal: true }] } };
+test('everyone sees their own call, their own scenes, and the day in order', () => {
+  const me = calls.lineOf(SHEET, 'r'); assert.equal(calls.clock(me.call), '5:00 PM'); assert.equal(calls.clock(calls.lineOf(SHEET, 'c').call), '4:00 PM'); assert.equal(calls.lineOf(SHEET, 'team:t').name, 'Sam');
+  assert.deepEqual(calls.dayPlan(SHEET, me).map((r) => r.mine), [true, false]); assert.deepEqual(calls.dayPlan(SHEET, calls.lineOf(SHEET, 'c')).map((r) => r.mine), [false, false]);
+  assert.deepEqual(calls.keyTimes(SHEET, me.call).map((t) => t.label), ['General crew call', 'Your call', 'First shot', 'Meal', 'Estimated wrap']);
+  const bare = calls.dayPlan({ ...SHEET, data: DEFAULT_DATA }, me); assert.equal(bare[0].setups, 'A'); assert.equal(bare[0].mine, true);
+});
+test('the printed call sheet says what the screen says, hides what is hidden, and can\'t be broken by what people type', () => {
+  const ids = (p) => sheetBlocks(p).map((b) => b.id); assert.deepEqual(ids(SHEET), ['header', 'banner', 'locations', 'schedule', 'cast', 'crew', 'notes']);   // the walkie channels start hidden, and an empty part isn't drawn
+  assert.deepEqual(ids({ ...SHEET, data: { ...SHEET.data, hidden: ['cast', 'banner'], layout: ['header', 'crew', 'cast', 'banner', 'locations', 'schedule', 'notes', 'advance', 'walkie'] } }), ['header', 'crew', 'locations', 'schedule', 'notes']);
+  const html = pageHtml('Static <Bloom>', sheetBlocks(SHEET, 'r')); assert.ok(!html.includes('<Bloom>')); for (const w of ['5:00 PM', 'Waiting to sign', 'Closed set', '30 min precall']) assert.ok(html.includes(w), w); assert.match(html, /class="me"><td>1</);
+  assert.deepEqual(calls.SECTIONS, SERVER_SECTIONS);
+});
+test('the production report reads plan against what happened', () => {
+  const planned = { title: 'Static Bloom', date: '2027-01-15', dayNumber: 1, totalDays: 3, version: 1, general: 990, shooting: 1065, wrap: 1560, location: '', scenes: [{ number: '2', heading: 'INT. DINER', eighths: 15 }], plannedEighths: 15, setups: [], shotsPlanned: 4, shotsDone: 1, cast: [{ id: 'r', name: 'Rhea', role: 'RHEA', call: 1020 }], crew: [] };
+  const b = reportBlocks({ planned, actuals: { firstShot: 1085, meals: [{ start: 1260, end: null }], cameraWrap: 1500, lastOut: null, scenes: [{ number: '2', status: 'partial', note: 'Lost light' }], pagesShot: 9, setupsCompleted: 2, people: [{ id: 'r', name: 'Rhea', status: 'late', note: '' }, { id: 'z', name: 'Gone', status: 'present', note: '' }], injury: true, incidents: '', notes: '' }, report: { status: 'draft' }, events: [{ action: 'unlocked', by_name: 'Sam', reason: 'Meals', at: '2027-01-16T12:00:00Z' }] });
+  const words = JSON.stringify(b); for (const w of ['6:05 PM', '9:00 PM to Not filled in', '1:00 AM, next day', 'INT. DINER. Lost light', '1 7/8 planned, 1 1/8 shot', 'Late', 'No longer on the sheet', 'Someone was hurt', 'Unlocked by Sam']) assert.ok(words.includes(w), w);
+});
+test('a day saves a moment after the last change, keeps what is typed meanwhile, and says when it could not', async () => {
+  const sent = []; let fail = false; let release; const timers = []; const d = makeDraft({ load: async () => ({ n: 1 }), pick: (r) => ({ n: r.n }), save: (now) => { sent.push(now); if (fail) return Promise.reject(new Error('Offline')); return new Promise((r) => { release = r; }); }, set: (f) => timers.push(f), clear: () => { timers.length = 0; } });
+  await d.reload(); d.change({ n: 2 }); d.change({ n: 3 }); assert.equal(timers.length, 1); assert.equal(savedWord(d.get()), 'Saving'); const first = timers.pop()(); d.change({ n: 4 }); release(); await first;
+  assert.deepEqual(sent, [{ n: 3 }]); assert.equal(d.get().dirty, true); const second = d.save(); release(); await second; assert.deepEqual(sent.at(-1), { n: 4 }); assert.equal(savedWord(d.get()), 'Saved');
+  fail = true; d.change({ n: 5 }); await d.save(); assert.equal(savedWord(d.get()), 'Not saved'); await d.reload(); assert.equal(d.get().now.n, 5);   // a fresh load never wipes what isn't saved
+  fail = false; const third = d.save(); release(); await third; assert.equal(savedWord(d.get()), 'Saved');
 });
