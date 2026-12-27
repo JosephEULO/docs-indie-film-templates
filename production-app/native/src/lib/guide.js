@@ -14,4 +14,4 @@ export function onPlan(plan, { goes, text }) {
   if (goes === 'beat') return plan.beats.length >= LIMITS.beats ? null : { beats: [...plan.beats, newBeat('', text)] };
   const part = goes === 'premise' ? 'premise' : 'angle'; const all = under(plan[part], text, LIMITS[part]); return all === null ? null : { [part]: all };
 }
-export const wentTo = (goes, place) => (place === 'plan' ? { genre: 'Added to your genre', logline: 'It\'s your logline now', premise: 'Added to your premise', beat: 'Added to your beats' }[goes] ?? 'Added to the version you\'re telling' : 'On your page');
+export const wentTo = (goes, place) => (place === 'plan' ? { genre: 'Added to your genre', logline: 'Added to your loglines', premise: 'Added to your premise', beat: 'Added to your beats' }[goes] ?? 'Added to the version you\'re telling' : 'On your page');
