@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { pickLayout, startOpen, docks } from '../native/src/lib/layout.js';
 import { scheduleOf, day, span } from '../native/src/lib/schedule.js';
 import { openScreens, SCREENS, ABOUT } from '../native/src/lib/screens.js';
+import { stepMonth, todayIs, weeksOf } from '../native/src/lib/dates.js';
 import { PAGES } from '../web/src/lib/pages.js';
 import { blankOf, foldersOf, joinWords, makeSaver, nameOf } from '../native/src/lib/story.js';
 
@@ -70,4 +71,9 @@ test('every name the app imports from its own files is really there', () => {   
     const at = resolve(dirname(f), m[2]); const p = [at, `${at}.js`, `${at}.jsx`].find((x) => existsSync(x) && statSync(x).isFile()); assert.ok(p, `${f} imports ${m[2]}`);
     for (const n of m[1].split(',').map((x) => x.trim().split(' as ')[0]).filter(Boolean)) assert.match(readFileSync(p, 'utf8'), new RegExp(`export (?:async )?(?:const|let|function|class) ${n}\\b`), `${f}: ${n}`);
   }
+});
+test('a month is laid out in weeks from Sunday, and days stay plain text', () => {
+  const w = weeksOf(2027, 1); assert.equal(w.length, 5); assert.deepEqual(w[0], [null, '2027-02-01', '2027-02-02', '2027-02-03', '2027-02-04', '2027-02-05', '2027-02-06']);
+  assert.equal(weeksOf(2028, 1).flat().filter(Boolean).length, 29); assert.ok(weeksOf(2026, 11).every((x) => x.length === 7));
+  assert.deepEqual(stepMonth([2026, 11], 1), [2027, 0]); assert.deepEqual(stepMonth([2027, 0], -1), [2026, 11]); assert.equal(todayIs(new Date(2026, 11, 27, 23, 59)), '2026-12-27');
 });

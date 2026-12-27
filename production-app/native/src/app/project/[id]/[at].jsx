@@ -6,6 +6,7 @@ import { useAction, useLayout } from '../../../lib/hooks';
 import { useProject } from '../../../lib/project';
 import { ABOUT, labelOf, SCREENS } from '../../../lib/screens';
 import { c } from '../../../theme';
+import Business, { ScriptDone } from '../../../components/Business';
 import ProjectIdea from '../../../components/ProjectIdea';
 import { ErrorNote, OnTheWeb, T, Toggle } from '../../../components/ui';
 
@@ -14,7 +15,7 @@ export default function Center() {
   const isScreen = SCREENS.some((s) => s.id === at) || at === 'settings';
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 40, gap: 14 }}>
-      {at === 'modules' ? <Modules x={x} /> : at === 'idea' ? <ProjectIdea key={x.project.id} x={x} /> : isScreen ? <NotHere id={at} x={x} /> : <Overview x={x} />}
+      {at === 'modules' ? <Modules x={x} /> : at === 'idea' ? <ProjectIdea key={x.project.id} x={x} /> : at === 'business' ? <Business key={x.project.id} x={x} /> : isScreen ? <NotHere id={at} x={x} /> : <Overview x={x} />}
     </ScrollView>
   );
 }
@@ -33,6 +34,7 @@ function Overview({ x }) {
           </View>
         ))}
       </View>
+      {page?.id === 'story' && <ScriptDone key={x.project.id} x={x} />}
       {page && <T kind="small" style={{ maxWidth: 560 }}>{page.next}</T>}
     </>
   );
