@@ -35,8 +35,8 @@ export function Access() {
       <View><T kind="h2" accessibilityRole="header">Waiting for an answer</T>{!waiting.length && <T>Nobody is waiting.</T>}
         {waiting.map((u) => <Who key={u.id} name={u.name} line={`${u.email}, asked ${day(u.requested_at)}`} more={u.request_note}><Btn small main disabled={a.busy} onPress={() => decide(u, 'let_in', `${u.name} can start a studio now`)}>Let in</Btn><Btn small quiet disabled={a.busy} accessibilityLabel={`Dismiss ${u.name}'s request`} onPress={() => decide(u, 'dismiss', 'Dismissed. They can ask again.')}>Dismiss</Btn></Who>)}</View>
       <View><T kind="h2" accessibilityRole="header">Invite someone</T><T>The app doesn't email them. Tell them to sign in with this address.</T>
-        <View style={s.ask}><Field label="Their email" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} value={email} onChangeText={setEmail} onSubmitEditing={() => email.trim() && invite()} style={{ flexGrow: 1, flexBasis: 240 }} /><Btn disabled={a.busy || !email.trim()} onPress={invite}>Invite</Btn></View></View>
-      <View><T kind="h2" accessibilityRole="header">Let in</T>{!letIn.length && !invited.length && <T>Nobody yet.</T>}
+        <View style={s.ask}><Field label="Their email" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} value={email} onChangeText={setEmail} onSubmitEditing={() => email.trim() && invite()} style={{ flexGrow: 1, flexBasis: 240 }} /><Btn style={{ alignSelf: 'flex-end' }} disabled={a.busy || !email.trim()} onPress={invite}>Invite</Btn></View></View>
+      <View><T kind="h2" accessibilityRole="header">Who can start a studio</T>{!letIn.length && !invited.length && <T>Nobody yet.</T>}
         {letIn.map((u) => <Who key={u.id} name={u.name} line={u.email}><Sure small ask="Remove" sure={`Remove ${u.name}`} disabled={a.busy} onSure={() => decide(u, 'remove', `${u.name} can't start new studios. The ones they have stay.`)} /></Who>)}
         {invited.map((i) => <Who key={i.email} name={i.email} line="Invited, hasn't signed in yet"><Btn small quiet disabled={a.busy} accessibilityLabel={`Cancel the invite for ${i.email}`} onPress={() => act(() => del(`/api/admin/access/invites?email=${encodeURIComponent(i.email)}`), 'Invite cancelled')}>Cancel</Btn></Who>)}</View>
     </View>
@@ -45,7 +45,7 @@ export function Access() {
 
 export function AllStudios({ d, open }) {
   return (
-    <View><T>Opening someone else's studio from here is as Super Admin, and what you change in it is logged.</T>
+    <View><T style={{ marginBottom: 10 }}>Opening someone else's studio from here is as Super Admin, and what you change in it is logged.</T>
       {d.studios.map((x) => <Pressable key={x.id} accessibilityRole="link" onPress={() => open(`/studio/${x.id}`)} style={({ hovered }) => [s.row, hovered && { backgroundColor: c.head }]}><View style={{ flex: 1 }}><T kind="strong">{x.name}</T><T kind="small">Owner: {x.owner_name}</T></View><T kind="small" style={{ textAlign: 'right' }}>{many(x.projects, 'project')}{'\n'}{many(x.team, 'person', 'people')} on the team</T></Pressable>)}
       {!d.studios.length && <T style={{ marginTop: 10 }}>No studios yet.</T>}
     </View>
@@ -79,7 +79,7 @@ const plain = (action) => { const w = action.replace(/^admin_/, '').replace(/_/g
 export function Activity({ d }) {
   const [more, show] = useState(40); const { layout } = useLayout(); const studio = (id) => d.studios.find((x) => x.id === id)?.name;
   return (
-    <View><T>The latest {d.activity.length} things done in the app, newest first.</T>
+    <View><T style={{ marginBottom: 10 }}>The latest {d.activity.length} things done in the app, newest first.</T>
       {d.activity.slice(0, more).map((x, i) => <View key={i} style={[s.row, layout === 'compact' && { flexDirection: 'column', alignItems: 'flex-start', gap: 0 }]}><View style={{ flex: layout === 'compact' ? undefined : 1 }}><T><T kind="strong">{x.actor_name || 'A guardian'}</T>  {plain(x.action)}{x.detail?.person ? `: ${x.detail.person}` : x.detail?.name ? `: ${x.detail.name}` : ''}</T><T kind="small">{[studio(x.studio_id), x.action.startsWith('admin_') && 'as Super Admin'].filter(Boolean).join(', ')}</T></View><T kind="small">{when(x.at)}</T></View>)}
       {d.activity.length > more && <Btn small style={{ marginTop: 14 }} onPress={() => show(more + 60)}>Show more</Btn>}
     </View>
