@@ -45,8 +45,12 @@ export function makeCalls({ rec, ok, copy, people }) {
   const textState = (d) => { const p = payload(d); const all = [...p.cast, ...p.crew]; const yes = (x) => texts.has(x.id) || x.name === 'Cal Ortiz'; return { providerReady: false, published: d.version > 0, version: d.version, optedIn: all.filter(yes).map((x) => x.name), notOptedIn: all.filter((x) => !yes(x)).map((x) => x.name), texts: copy(d.texts) }; };
   const queue = (d) => { const p = payload(d); let q = 0; for (const x of [...p.cast, ...p.crew]) if ((texts.has(x.id) || x.name === 'Cal Ortiz') && !d.texts.some((t) => t.personId === x.id && t.version === d.version)) { q += 1; d.texts.unshift({ id: ++n, personId: x.id, name: x.name, phone: texts.get(x.id) ?? '+1 555 555 0142', body: '', version: d.version, status: 'queued', error: null }); } return q; };
 
-  return function answer(method, path, b) {
-    let m = /^\/api\/c\/([^/]+)(\/confirm)?$/.exec(path);
+  // Sam's own copy: their line as cast or crew when they've signed, or the studio team's copy.
+  const own = (d) => { const mine = people(d.project).filter((p) => p.user === me.id && SIGNED_STATUSES.includes(p.status)).map((p) => p.id); const got = d.got.filter((r) => r.version === d.version && d.version > 0); return got.find((r) => mine.includes(r.personId)) ?? got.find((r) => r.personId === `team:${me.id}`); };
+  function answer(method, path, b) {
+    let m = /^\/api\/me\/calls\/([^/]+)(\/confirm)?$/.exec(path);
+    if (m) { const d = days.get(m[1]); const r = d && own(d); if (!r) return no('That call sheet isn\'t one of yours.', 404); if (m[2]) { r.confirmedAt = now(); return ok({ ok: true }); } r.viewCount += 1; r.firstViewedAt ??= now(); const { waiting, ...p } = payload(d); return ok({ ...p, you: { name: r.name, personId: r.personId, confirmedAt: r.confirmedAt }, confirmOn: on(d, 'cs_confirm'), weatherOn: on(d, 'cs_weather') }); }   // eslint-disable-line no-unused-vars
+    m = /^\/api\/c\/([^/]+)(\/confirm)?$/.exec(path);
     if (m) {
       const l = links.get(m[1]); const d = l && days.get(l.day); const r = d?.got.find((p) => p.personId === l.id && p.version === l.version); if (!r || l.version !== d.version) return no('This call sheet link isn\'t valid any more. A newer version may have been sent.', 404);
       if (m[2]) { r.confirmedAt = now(); return ok({ ok: true }); }
@@ -77,5 +81,11 @@ export function makeCalls({ rec, ok, copy, people }) {
     if (act === 'report/lock') { const r = report(d); d.report = { status: 'locked', lockedAt: now(), updatedAt: now(), actuals: r.report.actuals, planned: r.planned }; d.events.push({ action: 'locked', reason: '', by_name: me.name, at: now() }); return ok(report(d)); }
     if (act === 'report/unlock') { d.report = { ...d.report, status: 'draft', lockedAt: null, planned: null }; d.events.push({ action: 'unlocked', reason: b.reason, by_name: me.name, at: now() }); return ok(report(d)); }
     return null;
-  };
+  }
+  /** Every dated day of a project, as the dashboard lists it. */
+  answer.mine = (projectId) => list(projectId).filter((d) => d.shoot_date).map((d) => {
+    const r = own(d); const p = payload(d); const line = r && [...p.cast, ...p.crew].find((x) => x.id === r.personId); const sent = d.status === 'published'; const pre = line?.department ? d.data.precalls?.[line.department] || 0 : 0;
+    return { id: d.id, day: d.day_number, total: d.total_days, date: d.shoot_date, sent, call: sent ? d.data.general - pre + (line?.offset ?? 0) : null, as: line ? line.character ?? line.role : '', yours: Boolean(line), wrap: sent ? d.data.wrap : null, location: d.data.location, opens: Boolean(r), confirmed: r && on(d, 'cs_confirm') ? Boolean(r.confirmedAt) : null };
+  });
+  return answer;
 }

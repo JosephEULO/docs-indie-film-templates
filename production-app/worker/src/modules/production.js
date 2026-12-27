@@ -311,13 +311,18 @@ async function viewByToken({ env, params }) {
   const r = await recipientByToken(env, params.token);
   if (!r) return json({ error: 'This call sheet link isn\'t valid any more. A newer version may have been sent.' }, 404);
   const sheet = await env.DB.prepare('select * from call_sheets where id = ?1').bind(r.call_sheet_id).first();
+  return json(await sheetForPerson(env, sheet, r));
+}
+
+/** One recipient's copy of the sheet, counted as opened. Their link and their own dashboard both open it. */
+export async function sheetForPerson(env, sheet, r) {
   const project = await env.DB.prepare('select * from projects where id = ?1').bind(sheet.project_id).first();
   await env.DB.prepare('update call_sheet_recipients set view_count = view_count + 1, first_viewed_at = coalesce(first_viewed_at, ?2) where call_sheet_id = ?1 and person_id = ?3')
     .bind(sheet.id, nowIso(), r.person_id).run();
   const payload = await sheetPayload(env, sheet, project);
   delete payload.waiting;
-  return json({ ...payload, you: { name: r.name, personId: r.person_id, confirmedAt: r.confirmed_at }, confirmOn: await moduleOn(env, 'cs_confirm', project.id),
-    weatherOn: await moduleOn(env, 'cs_weather', project.id) });
+  return { ...payload, you: { name: r.name, personId: r.person_id, confirmedAt: r.confirmed_at }, confirmOn: await moduleOn(env, 'cs_confirm', project.id),
+    weatherOn: await moduleOn(env, 'cs_weather', project.id) };
 }
 
 async function confirmByToken({ env, params }) {

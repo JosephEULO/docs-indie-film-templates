@@ -4,9 +4,10 @@ const DAY = 86400000;
 const at = (d) => { const t = Date.parse(String(d).slice(0, 10) + 'T00:00:00Z'); return Number.isNaN(t) ? null : t; };
 const plus = (t, days) => t + days * DAY;
 
-export function scheduleOf(project, now = Date.now()) {
+/** What a project's dates come to as clips, or none when it has no shoot dates. */
+function clipsOf(project) {
   const { shootStart, shootEnd, lock } = project?.dates ?? {};
-  const start = at(shootStart); if (start === null) return null;
+  const start = at(shootStart); if (start === null) return [];
   const end = at(shootEnd) ?? start; const locked = at(lock); const made = at(project.created_at);
   const clips = [];
   if (made !== null && made < start) clips.push({ track: 'prep', label: 'Prep', from: made, to: start });
@@ -14,15 +15,29 @@ export function scheduleOf(project, now = Date.now()) {
   if (locked !== null && locked > end) clips.push({ track: 'post', label: 'Edit to picture lock', from: plus(end, 1), to: locked });
   const owed = project.settings?.delivery?.actor;
   if (locked !== null && owed?.fullTrigger === 'picture_lock' && Number(owed.fullDays) > 0) clips.push({ track: 'delivery', label: 'Copies due to actors', from: locked, to: plus(locked, Number(owed.fullDays)) });
+  return clips;
+}
+/** The strip these clips fit on: its months, today, and where each clip sits. Anything before `since` runs off its left edge. */
+function strip(clips, now, since = -Infinity) {
   const today = at(new Date(now).toISOString());
-  const lo = Math.min(...clips.map((c) => c.from)); const hi = Math.max(...clips.map((c) => c.to));
+  const lo = Math.max(since, Math.min(...clips.map((c) => c.from))); const hi = Math.max(...clips.map((c) => c.to));
   const pad = Math.max(3 * DAY, (hi - lo) * 0.04); const from = lo - pad; const to = hi + pad;
   const x = (t) => (t - from) / (to - from);
   return {
-    clips: clips.map((c) => ({ ...c, x: x(c.from), w: x(c.to) - x(c.from), days: Math.round((c.to - c.from) / DAY) })),
-    ticks: months(from, to).map((t) => ({ ...t, x: x(t.at) })),
-    today: today >= from && today <= to ? x(today) : null,
+    place: (c) => { const a = Math.max(from, c.from); return { ...c, x: x(a), w: x(c.to) - x(a), days: Math.round((c.to - c.from) / DAY) }; },
+    ticks: months(from, to).map((t) => ({ ...t, x: x(t.at) })), today: today >= from && today <= to ? x(today) : null,
   };
+}
+export function scheduleOf(project, now = Date.now()) {
+  const clips = clipsOf(project); if (!clips.length) return null;
+  const s = strip(clips, now); return { clips: clips.map(s.place), ticks: s.ticks, today: s.today };
+}
+/** Every project on one strip, a line each, the next to shoot first. A project that's over drops off, and a long run up starts a few weeks back. */
+export function scheduleAll(projects, now = Date.now()) {
+  const since = now - 30 * DAY;
+  const rows = projects.map((p) => ({ key: p.id, name: p.title, clips: clipsOf(p).filter((c) => c.to > since) })).filter((r) => r.clips.some((c) => c.to > since)); if (!rows.length) return null;
+  const s = strip(rows.flatMap((r) => r.clips), now, since); const shoot = (r) => { const c = r.clips.find((k) => k.track === 'shoot'); return c && c.to > now ? c.from : Infinity; };
+  return { rows: rows.sort((a, b) => (shoot(a) === shoot(b) ? (a.name < b.name ? -1 : 1) : shoot(a) - shoot(b))).map((r) => ({ ...r, clips: r.clips.map(s.place) })), ticks: s.ticks, today: s.today };
 }
 
 function months(from, to) {

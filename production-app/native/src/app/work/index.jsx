@@ -4,14 +4,16 @@ import { useRouter } from 'expo-router';
 import { get } from '../../lib/api';
 import { doing } from '../../lib/cast';
 import { useLayout, useLoad } from '../../lib/hooks';
+import { useSession } from '../../lib/session';
 import { c } from '../../theme';
 import { Btn, ErrorNote, Loading, T } from '../../components/ui';
+import { YouBar } from '../../components/PageBar';
 import Workspace from '../../components/Workspace';
 
 export default function MyWork() {
-  const router = useRouter(); const { layout } = useLayout(); const r = useLoad(() => get('/api/me/work'), []);
+  const router = useRouter(); const { me } = useSession(); const { layout } = useLayout(); const r = useLoad(() => get('/api/me/work'), []);
   return (
-    <Workspace title="My work" back={{ to: '/', label: 'Back to your studio' }}>
+    <Workspace title="My work" back={{ to: '/', label: me.homeOn ? 'Back to your dashboard' : 'Back to your studio' }} bar={me.homeOn ? (x) => <YouBar at="work" {...x} /> : null}>
       <ScrollView contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 40, gap: 12, width: '100%', maxWidth: 720 }}>
         <T kind="title" accessibilityRole="header">Projects you're on</T>
         {!r.data ? (r.error ? <><ErrorNote error={r.error} /><Btn onPress={r.reload}>Try again</Btn></> : <Loading />) : r.data.work.map((w) => (

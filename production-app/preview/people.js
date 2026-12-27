@@ -75,6 +75,7 @@ export function makePeople({ rec, project, other, ok, copy, addToList }) {
     return ok({ ok: true });
   };
   answer.on = (projectId) => [...rows.values()].filter((r) => r.project_id === projectId).sort(byKind);   // for the call sheets and Chain of Title
+  answer.events = (projectId) => events.get(projectId) ?? [];
   answer.signatures = (id) => copy(signed.get(id) ?? []);
   return answer;
 }

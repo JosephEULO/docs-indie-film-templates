@@ -8,7 +8,7 @@ import { useKeyboardUp, useLayout } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import { c, f, gap } from '../theme';
 import { Icon } from './icons';
-import { Avatar, Btn, OnTheWeb, T } from './ui';
+import { Avatar, Btn, T } from './ui';
 
 /** A `right` panel opens by itself when something new is put in it (`now`), and hears when it's closed (`onClose`). */
 /** `putAway` starts the schedule closed, on a screen that has a timeline of its own. */
@@ -94,9 +94,10 @@ function Account() {
   return (
     <View style={{ gap: 14 }}>
       <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Avatar name={me.name} size={40} /><View style={{ flex: 1 }}><T kind="strong">{me.name}</T><T kind="small" numberOfLines={1}>{me.email}</T></View></View>
+      {me.homeOn && <Btn small accessibilityRole="link" onPress={() => router.navigate('/')}>Your dashboard</Btn>}
       {typeof me.hasProfile === 'boolean' && <Btn small accessibilityRole="link" onPress={() => router.push('/profile')}>Your profile</Btn>}
       <Btn small accessibilityRole="link" onPress={() => router.push('/work')}>My work</Btn>
-      {me.role === 'super_admin' && <OnTheWeb to="/admin" small>Super Admin</OnTheWeb>}
+      {me.role === 'super_admin' && <Btn small accessibilityRole="link" onPress={() => router.push('/admin')}>Super Admin</Btn>}
       <Btn small onPress={() => Linking.openURL('mailto:support@theindiefilmcollective.org')}>Contact us</Btn>
       <Btn small onPress={signOut}>Sign out</Btn>
     </View>

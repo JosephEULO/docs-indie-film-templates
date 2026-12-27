@@ -2,11 +2,12 @@
 import { Link } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { PAGES } from '../../../web/src/lib/pages.js';
+import { useSession } from '../lib/session';
 import { c, f } from '../theme';
 import { Icon } from './icons';
 
 /** `to` turns a page into its address, or null for a page that has nothing to open yet (a studio's own screens, before there's a project). */
-export default function PageBar({ current, to, layout, insets, extra = [] }) {
+export default function PageBar({ current, to, items, layout, insets, extra = [] }) {
   const rail = layout === 'short'; const roomy = layout === 'desk' || layout === 'two-pane';
   const item = ({ to: href, icon, label, on, thin }) => {
     const button = (
@@ -17,7 +18,7 @@ export default function PageBar({ current, to, layout, insets, extra = [] }) {
     );
     return href ? <Link key={label} href={href} asChild>{button}</Link> : button;
   };
-  const pages = PAGES.map((p) => item({ to: to(p.id), icon: p.id, label: p.label, on: p.id === current }));
+  const pages = (items ?? PAGES.map((p) => ({ to: to(p.id), icon: p.id, label: p.label, on: p.id === current }))).map(item);
   if (rail) return <View role="navigation" aria-label="Pages" style={[s.rail, { paddingLeft: insets.left, paddingBottom: insets.bottom }]}>{pages}</View>;
   return (
     <View role="navigation" aria-label="Pages" style={[s.bar, { paddingBottom: insets.bottom, paddingLeft: insets.left, paddingRight: insets.right }]}>
@@ -26,6 +27,14 @@ export default function PageBar({ current, to, layout, insets, extra = [] }) {
       {roomy && <View style={[s.side, { justifyContent: 'flex-end' }]}>{extra.map((x) => item({ thin: true, ...x }))}</View>}
     </View>
   );
+}
+/** Someone's own pages, in the same place a project keeps its five. Only while everyone has a dashboard. */
+export function YouBar({ at, ...x }) {
+  const { me } = useSession();
+  return <PageBar {...x} items={[
+    { to: '/', icon: 'home', label: 'Dashboard', on: at === 'home' }, { to: '/work', icon: 'shoot', label: 'My work', on: at === 'work' },
+    ...(typeof me.hasProfile === 'boolean' ? [{ to: '/profile', icon: 'card', label: 'Profile', on: at === 'profile' }] : []), ...(me.role === 'super_admin' ? [{ to: '/admin', icon: 'switches', label: 'Super Admin', on: at === 'admin' }] : []),
+  ]} />;
 }
 const s = StyleSheet.create({
   bar: { backgroundColor: c.head, flexDirection: 'row', alignItems: 'stretch' },

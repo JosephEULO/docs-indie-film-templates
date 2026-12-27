@@ -1,4 +1,5 @@
-// Where someone lands after signing in: straight into their studio, or the page that starts their first one.
+// Where someone lands after signing in: their own dashboard when that's switched on. Without it, straight into their studio, or the page
+// that starts their first one.
 import { ScrollView, View } from 'react-native';
 import { useState } from 'react';
 import { Redirect, useRouter } from 'expo-router';
@@ -6,11 +7,14 @@ import { get } from '../lib/api';
 import { useLoad } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import { Btn, ErrorNote, Loading, T } from '../components/ui';
+import Dash from '../components/Dash';
 import { ProfileForm } from '../components/Profile';
 import { NewStudio, RequestAccess } from '../components/StudioForms';
 import Workspace from '../components/Workspace';
 
-export default function Home() {
+export default function Home() { const { me } = useSession(); return me.homeOn ? <Dash /> : <FirstStudio />; }
+
+function FirstStudio() {
   const { me, reload } = useSession(); const [skipped, skip] = useState(false); const router = useRouter(); const list = useLoad(() => get('/api/studios'), []);
   const first = list.data?.studios?.[0];
   if (first) return <Redirect href={`/studio/${first.id}`} />;

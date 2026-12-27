@@ -58,7 +58,7 @@ export default function Studio() {
     : { label: 'Team', icon: 'team', body: team };
 
   return (
-    <Workspace title={studio.name} under={`Owner: ${studio.ownerName}`} left={left} right={right}
+    <Workspace title={studio.name} under={`Owner: ${studio.ownerName}`} back={me.homeOn ? { to: '/', label: 'Back to your dashboard' } : undefined} left={left} right={right}
       schedule={chooses && pick ? <Schedule project={full ?? pick} narrow={layout !== 'desk'} /> : null}
       bar={chooses && pick ? (x) => <PageBar to={(at) => `/project/${pick.id}/${at}`} {...x} /> : null}>
       <ScrollView contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, gap: 18 }}>
