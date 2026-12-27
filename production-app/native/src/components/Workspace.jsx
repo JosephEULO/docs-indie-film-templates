@@ -52,7 +52,7 @@ export default function Workspace({ title, under, back, left, right, beside = 'l
           {back && <Pressable accessibilityRole="button" accessibilityLabel={back.label} onPress={() => router.navigate(back.to)} style={({ hovered }) => [s.tool, hovered && { backgroundColor: c.raised }]}><Icon name="back" size={18} color={c.muted} /></Pressable>}
           {left && tool('left', left.icon ?? 'left', left.label)}{schedule && tool('schedule', 'schedule', 'Schedule')}
         </View>
-        <View style={s.names}><Text numberOfLines={1} style={s.title}>{title}</Text>{under && !small && <Text numberOfLines={1} style={s.under}>{under}</Text>}</View>
+        <View style={[s.names, layout === 'compact' && right?.short && { maxWidth: '34%' }]}><Text numberOfLines={1} style={s.title}>{title}</Text>{under && !small && <Text numberOfLines={1} style={s.under}>{under}</Text>}</View>
         <View style={[s.tools, { justifyContent: 'flex-end' }]}>
           {right && tool('right', right.icon ?? 'right', right.label, right.short)}
           <Pressable accessibilityRole="button" accessibilityLabel={`${me?.name}, your account`} accessibilityState={{ expanded: Boolean(open.account) }} onPress={() => flip('account')} style={s.me}><Avatar name={me?.name} size={28} /></Pressable>
@@ -98,7 +98,7 @@ const s = StyleSheet.create({
   tools: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 },
   tool: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, minWidth: 40, justifyContent: 'center', paddingHorizontal: 9, borderRadius: 5 },
   toolText: { fontFamily: f.mid, fontSize: 13, color: c.muted },
-  names: { paddingHorizontal: 10, flexShrink: 1, maxWidth: '46%', flexDirection: 'row', alignItems: 'baseline', gap: 10, paddingHorizontal: 6 },
+  names: { flexShrink: 1, maxWidth: '46%', flexDirection: 'row', alignItems: 'baseline', gap: 10, paddingHorizontal: 6 },
   title: { fontFamily: f.display, fontSize: 18, color: c.fg, flexShrink: 1 },
   under: { fontFamily: f.body, fontSize: 12.5, color: c.muted, flexShrink: 1 },
   me: { height: 44, width: 44, alignItems: 'center', justifyContent: 'center' },
