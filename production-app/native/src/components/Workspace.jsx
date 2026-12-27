@@ -1,0 +1,105 @@
+// The frame every signed-in screen sits in. On a Mac: a panel each side of the work, the schedule under it, and the pages along the
+// bottom. On anything smaller the panels fold away behind the same toolbar buttons and slide over the work; the pages stay put.
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { docks, startOpen } from '../lib/layout';
+import { useLayout } from '../lib/hooks';
+import { useSession } from '../lib/session';
+import { c, f, gap } from '../theme';
+import { Icon } from './icons';
+import { Avatar, Btn, OnTheWeb, T } from './ui';
+
+export default function Workspace({ title, under, back, left, right, schedule, bar, children }) {
+  const { me } = useSession(); const { layout, height, insets } = useLayout(); const router = useRouter();
+  // What the person opened or closed by hand is remembered for each layout, so unfolding a phone doesn't undo it.
+  const [mine, setMine] = useState({});
+  const open = { ...startOpen(layout, height), ...mine[layout] };
+  const small = layout === 'compact' || layout === 'wide' || layout === 'short';
+  const flip = (k) => setMine((m) => {
+    const next = { ...m[layout], [k]: !open[k] };
+    // Panels that slide over the work open one at a time.
+    if (next[k]) for (const o of ['left', 'right', 'account']) if (o !== k && !(docks(layout, o) && docks(layout, k))) { if (!docks(layout, o)) next[o] = false; }
+    return { ...m, [layout]: next };
+  });
+  const tool = (k, icon, label) => (
+    <Pressable key={k} accessibilityRole="button" accessibilityLabel={`${open[k] ? 'Hide' : 'Show'} ${label}`} accessibilityState={{ expanded: Boolean(open[k]) }} onPress={() => flip(k)} style={({ hovered }) => [s.tool, (open[k] || hovered) && { backgroundColor: c.raised }]}>
+      <Icon name={icon} size={18} color={open[k] ? c.gold : c.muted} />{!small && <Text style={[s.toolText, open[k] && { color: c.fg }]}>{label}</Text>}
+    </Pressable>
+  );
+  const side = (k, p) => open[k] && p && docks(layout, k) && <Panel title={p.label} style={{ width: k === 'left' ? (layout === 'desk' ? 256 : 216) : 312 }}>{p.body}</Panel>;
+  const over = ['left', 'right', 'account'].find((k) => open[k] && !docks(layout, k) && (k === 'account' || (k === 'left' ? left : right)));
+  const sheet = over === 'account' ? { label: 'You', body: <Account /> } : over === 'left' ? left : right;
+  const strip = schedule && open.schedule;
+  const main = (
+    <View style={{ flex: 1, gap }}>
+      <View style={{ flex: 1, flexDirection: 'row', gap }}>
+        {side('left', left)}
+        <View role="main" style={s.center}>{layout === 'short' && strip ? schedule : children}</View>
+        {layout === 'desk' && side('right', right)}
+      </View>
+      {strip && layout !== 'short' && <View style={{ height: 24 + 32 * 4 + 1, backgroundColor: c.panel }}>{schedule}</View>}
+    </View>
+  );
+  return (
+    <View style={{ flex: 1, backgroundColor: c.desk }}>
+      <View style={[s.top, { paddingTop: insets.top, paddingLeft: insets.left + 6, paddingRight: insets.right + 6 }]}>
+        <View style={s.tools}>
+          {back && <Pressable accessibilityRole="button" accessibilityLabel={back.label} onPress={() => router.navigate(back.to)} style={({ hovered }) => [s.tool, hovered && { backgroundColor: c.raised }]}><Icon name="back" size={18} color={c.muted} /></Pressable>}
+          {left && tool('left', 'left', left.label)}{schedule && tool('schedule', 'schedule', 'Schedule')}
+        </View>
+        <View style={s.names}><Text numberOfLines={1} style={s.title}>{title}</Text>{under && !small && <Text numberOfLines={1} style={s.under}>{under}</Text>}</View>
+        <View style={[s.tools, { justifyContent: 'flex-end' }]}>
+          {right && tool('right', 'right', right.label)}
+          <Pressable accessibilityRole="button" accessibilityLabel={`${me?.name}, your account`} accessibilityState={{ expanded: Boolean(open.account) }} onPress={() => flip('account')} style={s.me}><Avatar name={me?.name} size={28} /></Pressable>
+        </View>
+      </View>
+      <View style={{ height: gap }} />
+      {layout === 'short' ? <View style={{ flex: 1, flexDirection: 'row', gap }}>{bar?.({ layout, insets })}{main}</View> : main}
+      {layout !== 'short' && bar && <><View style={{ height: gap }} />{bar({ layout, insets })}</>}
+      {over && (
+        <View style={[StyleSheet.absoluteFill, { top: insets.top + 46, bottom: 0, flexDirection: over === 'left' ? 'row' : 'row-reverse' }]}>
+          <Panel title={sheet.label} onClose={() => flip(over)} style={[s.sheet, over === 'left' ? { paddingLeft: insets.left } : { paddingRight: insets.right }, { paddingBottom: insets.bottom }]}>{sheet.body}</Panel>
+          <Pressable accessibilityLabel={`Close ${sheet.label}`} onPress={() => flip(over)} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,.55)' }} />
+        </View>
+      )}
+    </View>
+  );
+}
+
+function Panel({ title, children, onClose, style }) {
+  return (
+    <View role="complementary" aria-label={title} style={[s.panel, style]}>
+      <View style={s.panelHead}><Text style={s.panelTitle}>{title}</Text>{onClose && <Pressable accessibilityRole="button" accessibilityLabel={`Close ${title}`} hitSlop={12} onPress={onClose}><Icon name="close" size={18} color={c.muted} /></Pressable>}</View>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, paddingBottom: 28 }}>{children}</ScrollView>
+    </View>
+  );
+}
+
+function Account() {
+  const { me, signOut } = useSession();
+  return (
+    <View style={{ gap: 14 }}>
+      <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Avatar name={me.name} size={40} /><View style={{ flex: 1 }}><T kind="strong">{me.name}</T><T kind="small" numberOfLines={1}>{me.email}</T></View></View>
+      <OnTheWeb to="/work" small>My work</OnTheWeb>
+      {me.role === 'super_admin' && <OnTheWeb to="/admin" small>Super Admin</OnTheWeb>}
+      <Btn small onPress={signOut}>Sign out</Btn>
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  top: { backgroundColor: c.head, flexDirection: 'row', alignItems: 'center', minHeight: 46 },
+  tools: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  tool: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 38, minWidth: 40, justifyContent: 'center', paddingHorizontal: 9, borderRadius: 5 },
+  toolText: { fontFamily: f.mid, fontSize: 13, color: c.muted },
+  names: { flexShrink: 1, maxWidth: '46%', flexDirection: 'row', alignItems: 'baseline', gap: 10, paddingHorizontal: 6 },
+  title: { fontFamily: f.display, fontSize: 18, color: c.fg, flexShrink: 1 },
+  under: { fontFamily: f.body, fontSize: 12.5, color: c.muted, flexShrink: 1 },
+  me: { height: 44, width: 44, alignItems: 'center', justifyContent: 'center' },
+  center: { flex: 1, backgroundColor: c.panel, minWidth: 0 },
+  panel: { backgroundColor: c.panel },
+  panelHead: { height: 34, paddingHorizontal: 14, backgroundColor: c.head, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  panelTitle: { fontFamily: f.bold, fontSize: 13, color: c.fg },
+  sheet: { width: '86%', maxWidth: 340 },
+});

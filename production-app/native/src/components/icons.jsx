@@ -1,0 +1,18 @@
+// The page icons are the ones drawn for the web version; the toolbar ones were drawn here to match. None come from another app.
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+
+const SHAPES = {
+  story: [<Path key="a" d="M4 4h16v11l-5 5H4z" />, <Path key="b" d="M20 15h-5v5M8 9h8M8 13h4" />],
+  prep: [<Rect key="a" x="4" y="3.5" width="16" height="17" rx="1.5" />, <Path key="b" d="M4 8h16M4 12.5h16M4 17h16M9 3.5v17" />],
+  shoot: [<Path key="a" d="M3.5 10.5h17v9h-17zM3.8 10.3 3 6.6l16.6-3.4.8 3.6z" />, <Path key="b" d="m8 5.6 2.4 3.2M13 4.6l2.4 3.2" />],
+  post: [<Path key="a" d="M3 8h7v8H3zM14 8h7v8h-7z" />, <Path key="b" d="M12 4v16" strokeDasharray="2.2 2.2" />],
+  delivery: [<Circle key="a" cx="12" cy="12" r="8.5" />, <Circle key="b" cx="12" cy="12" r="1.6" />, <Circle key="c" cx="12" cy="7.2" r="1.5" />, <Circle key="d" cx="16.2" cy="14.4" r="1.5" />, <Circle key="e" cx="7.8" cy="14.4" r="1.5" />],
+  left: [<Rect key="a" x="3.5" y="5" width="17" height="14" rx="1.5" />, <Path key="b" d="M9 5v14M5.6 8.5h1.4M5.6 11.5h1.4" />],
+  right: [<Rect key="a" x="3.5" y="5" width="17" height="14" rx="1.5" />, <Path key="b" d="M15 5v14M17 8.5h1.4M17 11.5h1.4" />],
+  schedule: [<Path key="a" d="M3.5 7h8v3.5h-8zM8 13.5h12.5V17H8z" />, <Path key="b" d="M14.5 4v16" />],
+  back: [<Path key="a" d="M14.5 5.5 8 12l6.5 6.5" />],
+  close: [<Path key="a" d="m6 6 12 12M18 6 6 18" />],
+  home: [<Path key="a" d="M4 11.5 12 4.5l8 7M6.5 10v9.5h11V10" />],
+  switches: [<Rect key="a" x="3.5" y="5" width="17" height="6" rx="3" />, <Rect key="b" x="3.5" y="13.5" width="17" height="6" rx="3" />, <Circle key="c" cx="17.3" cy="8" r="1.2" />, <Circle key="d" cx="6.7" cy="16.5" r="1.2" />],
+};
+export const Icon = ({ name, size = 20, color }) => <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round">{SHAPES[name]}</Svg>;

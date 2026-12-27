@@ -1,0 +1,36 @@
+// The schedule strip: a project's own dates laid out like clips on a timeline. Nothing here is guessed. A track with no dates
+// stays empty, and a project with no shoot dates has no strip at all.
+const DAY = 86400000;
+const at = (d) => { const t = Date.parse(String(d).slice(0, 10) + 'T00:00:00Z'); return Number.isNaN(t) ? null : t; };
+const plus = (t, days) => t + days * DAY;
+
+export function scheduleOf(project, now = Date.now()) {
+  const { shootStart, shootEnd, lock } = project?.dates ?? {};
+  const start = at(shootStart); if (start === null) return null;
+  const end = at(shootEnd) ?? start; const locked = at(lock); const made = at(project.created_at);
+  const clips = [];
+  if (made !== null && made < start) clips.push({ track: 'prep', label: 'Prep', from: made, to: start });
+  clips.push({ track: 'shoot', label: 'Shoot', from: start, to: plus(end, 1) });
+  if (locked !== null && locked > end) clips.push({ track: 'post', label: 'Edit to picture lock', from: plus(end, 1), to: locked });
+  const owed = project.settings?.delivery?.actor;
+  if (locked !== null && owed?.fullTrigger === 'picture_lock' && Number(owed.fullDays) > 0) clips.push({ track: 'delivery', label: 'Copies due to actors', from: locked, to: plus(locked, Number(owed.fullDays)) });
+  const today = at(new Date(now).toISOString());
+  const lo = Math.min(...clips.map((c) => c.from)); const hi = Math.max(...clips.map((c) => c.to));
+  const pad = Math.max(3 * DAY, (hi - lo) * 0.04); const from = lo - pad; const to = hi + pad;
+  const x = (t) => (t - from) / (to - from);
+  return {
+    clips: clips.map((c) => ({ ...c, x: x(c.from), w: x(c.to) - x(c.from), days: Math.round((c.to - c.from) / DAY) })),
+    ticks: months(from, to).map((t) => ({ ...t, x: x(t.at) })),
+    today: today >= from && today <= to ? x(today) : null,
+  };
+}
+
+function months(from, to) {
+  const out = []; const d = new Date(from); d.setUTCDate(1);
+  for (d.setUTCMonth(d.getUTCMonth() + 1); d.getTime() <= to; d.setUTCMonth(d.getUTCMonth() + 1)) out.push({ at: d.getTime(), label: MON[d.getUTCMonth()] + (d.getUTCMonth() === 0 ? ` ${d.getUTCFullYear()}` : '') });
+  return out;
+}
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "Jan 15, 2027", from the date alone, so it never slips a day in another time zone. */
+export function day(d) { const t = at(d); if (t === null) return ''; const x = new Date(t); return `${MON[x.getUTCMonth()]} ${x.getUTCDate()}, ${x.getUTCFullYear()}`; }

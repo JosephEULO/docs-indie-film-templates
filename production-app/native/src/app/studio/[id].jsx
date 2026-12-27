@@ -1,0 +1,87 @@
+// The studio dashboard. On a wide screen a project is chosen here and its details, schedule and pages light up around it; on a phone
+// a tap opens it.
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { get } from '../../lib/api';
+import { useLayout, useLoad } from '../../lib/hooks';
+import { useSession } from '../../lib/session';
+import { c, f } from '../../theme';
+import { Btn, Choice, ErrorNote, Loading, OnTheWeb, T } from '../../components/ui';
+import { NewStudio, RequestAccess } from '../../components/StudioForms';
+import { ProjectFacts, Team } from '../../components/Inspector';
+import ListRow from '../../components/ListRow';
+import PageBar from '../../components/PageBar';
+import Schedule from '../../components/Schedule';
+import Workspace from '../../components/Workspace';
+
+const PHASES = ['Development', 'Pre-production', 'Production', 'Post', 'Delivery'];
+const TINT = { Development: '#6d5a2c', 'Pre-production': c.prep, Production: c.shoot, Post: c.post, Delivery: c.delivery };
+const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+
+export default function Studio() {
+  const { id } = useLocalSearchParams(); const router = useRouter(); const { me } = useSession(); const { layout, width } = useLayout();
+  const list = useLoad(() => get('/api/studios'), []); const st = useLoad(() => get(`/api/studios/${id}`), [id]);
+  const [chosen, choose] = useState(null); const [tab, setTab] = useState('project');
+  const projects = st.data?.projects ?? []; const pick = projects.find((p) => p.id === chosen) ?? projects[0];
+  const chooses = layout === 'desk' || layout === 'two-pane';
+  const p = useLoad(async () => (pick && chooses ? get(`/api/projects/${pick.id}`) : null), [pick?.id, chooses]);
+  if (st.error && !st.data) return <Workspace title="Studio" back={{ to: '/', label: 'Back' }}><View style={{ padding: 24, gap: 12 }}><ErrorNote error={st.error} /><Btn onPress={st.reload}>Try again</Btn></View></Workspace>;
+  if (!st.data) return <Workspace title="Studio"><Loading /></Workspace>;
+
+  const { studio, role, asAdmin, apps } = st.data; const canEdit = asAdmin || ['owner', 'producer', 'editor'].includes(role);
+  const full = p.data?.project?.id === pick?.id ? p.data.project : null; const said = asAdmin ? 'Super Admin' : role;
+  const many = `${NUMBERS[projects.length] ?? projects.length} project${projects.length === 1 ? '' : 's'}`;
+  const cols = width >= 1500 ? 3 : layout === 'compact' && width < 440 ? 1 : 2;
+
+  const left = {
+    label: 'Studios',
+    body: (
+      <View>
+        {(list.data?.studios ?? [{ id, name: studio.name }]).map((x) => <ListRow key={x.id} to={`/studio/${x.id}`} on={x.id === id} replace>{x.name}{x.role === 'admin' ? ` (${x.owner_name})` : ''}</ListRow>)}
+        {(apps?.story_dept || apps?.studio_list) && <View style={s.group}><T kind="strong">In this studio</T>
+          {apps.story_dept && <OnTheWeb to={`/studio/${id}/story`} small>Story Department</OnTheWeb>}
+          {apps.studio_list && <OnTheWeb to={`/studio/${id}/list`} small>What You Got</OnTheWeb>}</View>}
+        <View style={s.group}><T kind="strong">{me.inviteOnly && !me.canCreateStudios ? 'A studio of your own' : 'New studio'}</T>{me.inviteOnly && !me.canCreateStudios ? <RequestAccess /> : <NewStudio onMade={(n) => { list.reload(); router.replace(`/studio/${n}`); }} />}</View>
+      </View>
+    ),
+  };
+  const team = <Team studioId={id} data={st.data} onChanged={() => { st.reload(); list.reload(); }} />;
+  const right = chooses
+    ? { label: 'Inspector', body: <View style={{ gap: 16 }}><Choice label="Show" value={tab} onChange={setTab} options={[['project', 'Project'], ['team', 'Team']]} />{tab === 'team' ? team : <ProjectFacts project={full ?? pick} people={pick?.people} role={said} openable />}</View> }
+    : { label: 'Team', body: team };
+
+  return (
+    <Workspace title={studio.name} under={`Owner: ${studio.ownerName}`} left={left} right={right}
+      schedule={chooses && pick ? <Schedule project={full ?? pick} narrow={layout !== 'desk'} /> : null}
+      bar={chooses && pick ? (x) => <PageBar projectId={pick.id} {...x} /> : null}>
+      <ScrollView contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, gap: 18 }}>
+        {asAdmin && <T kind="small">You're viewing this studio as Super Admin. What you change here is logged.</T>}
+        <View style={s.head}><T kind="title" accessibilityRole="header" style={{ flexShrink: 1 }}>{many}</T>{canEdit && <OnTheWeb to={`/studio/${id}/new`} small main={!chooses}>Set up a new project</OnTheWeb>}</View>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -7 }}>
+          {projects.map((x) => <View key={x.id} style={{ width: `${100 / cols}%`, padding: 7 }}><Card p={x} on={chooses && x.id === pick?.id} press={() => (chooses && x.id !== pick?.id ? (choose(x.id), setTab('project')) : router.push(`/project/${x.id}`))} hint={chooses && x.id !== pick?.id ? 'Shows its details' : 'Opens the project'} /></View>)}
+        </View>
+      </ScrollView>
+    </Workspace>
+  );
+}
+
+/** A title card for the film, tinted by the phase it's in, with how far along it is underneath. */
+function Card({ p, on, press, hint }) {
+  const at = PHASES.indexOf(p.status);
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${p.title}, ${p.type}, ${p.status}`} accessibilityHint={hint} accessibilityState={{ selected: on }} onPress={press} style={({ hovered }) => [s.card, { borderColor: on ? c.gold : hovered ? c.faint : c.line }]}>
+      <View style={[s.plate, { backgroundColor: TINT[p.status] ?? c.raised }]}><Text numberOfLines={2} style={s.film}>{p.title}</Text></View>
+      <View style={{ flexDirection: 'row', gap: 2 }}>{PHASES.map((x, i) => <View key={x} style={{ flex: 1, height: 4, backgroundColor: i <= at ? c.gold : c.line }} />)}</View>
+      <View style={s.foot}><T kind="small" numberOfLines={1} color={c.fg} style={{ flexShrink: 1 }}>{p.type}, {p.status.toLowerCase()}</T><T kind="small" numberOfLines={1}>{p.people} on it</T></View>
+    </Pressable>
+  );
+}
+const s = StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' },
+  group: { marginTop: 22, gap: 8, alignItems: 'flex-start' },
+  card: { borderWidth: 2, borderRadius: 6, overflow: 'hidden', backgroundColor: c.head },
+  plate: { aspectRatio: 2.1, justifyContent: 'flex-end', padding: 14 },
+  film: { fontFamily: f.display, fontSize: 28, lineHeight: 30, color: '#fff' },
+  foot: { flexDirection: 'row', justifyContent: 'space-between', gap: 8, paddingHorizontal: 12, paddingVertical: 10 },
+});

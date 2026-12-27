@@ -1,0 +1,19 @@
+// Which layout a window gets. Only the usable size decides, never the name of the device. The first four rules are the ones
+// in Joey's foldable and device design standard; 'desk' is this app's own, for a Mac window or a large iPad turned wide.
+export function pickLayout({ width, height }) {
+  if (height < 480) return 'short';       // any phone on its side: the pages move to the left edge
+  if (width >= 1200) return 'desk';       // Mac, large iPad turned wide: panels on both sides and the schedule below
+  if (width >= 800) return 'two-pane';    // an open foldable turned wide, iPad: one panel beside the work
+  if (width >= 600) return 'wide';        // an open foldable held tall, iPad mini held tall
+  return 'compact';                       // regular phones, closed foldables, split screen
+}
+
+/** The panels that start open. Everything else is one tap away on the toolbar, at every size. */
+export const startOpen = (layout, height) => ({
+  left: layout === 'desk' || layout === 'two-pane',
+  right: layout === 'desk',
+  schedule: (layout === 'desk' && height >= 640) || (layout === 'two-pane' && height >= 760),
+});
+
+/** On these layouts a panel sits beside the work. On the others it slides over it, one at a time. */
+export const docks = (layout, side) => layout === 'desk' || (layout === 'two-pane' && side === 'left');

@@ -1,0 +1,77 @@
+// What sits in the middle of a project: a page's overview, the switches, or one of its screens.
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Link, useLocalSearchParams } from 'expo-router';
+import { put } from '../../../lib/api';
+import { useAction, useLayout } from '../../../lib/hooks';
+import { useProject } from '../../../lib/project';
+import { ABOUT, labelOf, SCREENS } from '../../../lib/screens';
+import { c } from '../../../theme';
+import { ErrorNote, OnTheWeb, T, Toggle } from '../../../components/ui';
+
+export default function Center() {
+  const { at = '' } = useLocalSearchParams(); const x = useProject(); const { layout } = useLayout();
+  const isScreen = SCREENS.some((s) => s.id === at) || at === 'settings';
+  return (
+    <ScrollView contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 40, gap: 14 }}>
+      {at === 'modules' ? <Modules x={x} /> : isScreen ? <NotHere id={at} x={x} /> : <Overview x={x} />}
+    </ScrollView>
+  );
+}
+
+function Overview({ x }) {
+  const { width, layout } = useLayout(); const inner = width - (layout === 'desk' ? 570 : layout === 'two-pane' ? 216 : 0); const cols = inner >= 560 ? 2 : 1;
+  const { page, rooms, to } = x;
+  return (
+    <>
+      <T kind="title" accessibilityRole="header">{page?.label ?? x.project.title}</T>
+      {rooms.length === 0 && <T>Nothing is switched on here yet.</T>}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -5 }}>
+        {rooms.map((r) => (
+          <View key={r} style={{ width: `${100 / cols}%`, padding: 5 }}>
+            <Link href={to(r)} asChild><Pressable style={s.tile}><T kind="h2">{labelOf(r)}</T><T kind="small">{ABOUT[r]}</T></Pressable></Link>
+          </View>
+        ))}
+      </View>
+      {page && <T kind="small" style={{ maxWidth: 560 }}>{page.next}</T>}
+    </>
+  );
+}
+
+function NotHere({ id, x }) {
+  return (
+    <View style={{ gap: 12, maxWidth: 520 }}>
+      <T kind="title" accessibilityRole="header">{labelOf(id)}</T>
+      {ABOUT[id] && <T>{ABOUT[id]}</T>}
+      <T kind="small">This screen works in the web version today and hasn't moved into this app yet.</T>
+      <OnTheWeb main to={`/project/${x.project.id}/${id}`}>Open on the web</OnTheWeb>
+    </View>
+  );
+}
+
+const GROUPS = [['mvp', 'The core'], ['phase2', 'More for this project'], ['service', 'Services'], ['later', 'Later']];
+function Modules({ x }) {
+  const a = useAction();
+  return (
+    <View style={{ maxWidth: 720, gap: 6 }}>
+      <T kind="title" accessibilityRole="header">Modules</T>
+      <T>Every feature has a switch. One a Super Admin hasn't turned on for the app stays off here.</T>
+      <ErrorNote error={a.error} />
+      {GROUPS.map(([g, l]) => {
+        const list = x.modules.filter((m) => m.phase === g); if (!list.length) return null;
+        return (
+          <View key={g} style={{ marginTop: 16 }}>
+            <T kind="h2" style={{ marginBottom: 4 }}>{l}</T>
+            {list.map((m) => (
+              <View key={m.id} style={s.sw}><View style={{ flex: 1 }}><T kind="strong">{m.label}</T><T kind="small">{m.appOn ? (m.on ? 'On for this project' : 'Off for this project') : 'Off for the whole app'}</T></View>
+                <Toggle label={m.label} on={m.on} disabled={!x.isProducer || !m.appOn || a.busy} onChange={(v) => a.run(async () => { await put(`/api/projects/${x.project.id}/modules`, { module: m.id, enabled: v }); await x.reload(); })} /></View>
+            ))}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+const s = StyleSheet.create({
+  tile: { backgroundColor: c.head, borderWidth: 1, borderColor: c.line, borderRadius: 6, padding: 16, gap: 4, minHeight: 92 },
+  sw: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10, borderTopWidth: 1, borderTopColor: c.soft },
+});

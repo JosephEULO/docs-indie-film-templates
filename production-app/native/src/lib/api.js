@@ -1,0 +1,29 @@
+// The same API the web app uses. On the web the app is served by that server, so addresses are relative; a phone needs the full one.
+import { Platform } from 'react-native';
+import { writeToken } from './store';
+
+export const SITE = process.env.EXPO_PUBLIC_SITE_URL || 'https://studio.theindiefilmcollective.org';
+export const PREVIEW = process.env.EXPO_PUBLIC_PREVIEW === '1';
+const BASE = Platform.OS === 'web' ? '' : SITE;
+let token = null; let onSignedOut = () => {};
+export const useTokenFor = (t, signedOut) => { token = t; if (signedOut) onSignedOut = signedOut; };
+
+export class ApiError extends Error {
+  constructor(status, data) { super(data?.error || data?.message || 'Something went wrong. Please try again.'); this.status = status; this.data = data; }
+}
+async function send(url, method, body, auth) {
+  let res;
+  try {
+    res = await fetch(url, { method, headers: { ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}), ...(auth && token ? { Authorization: `Bearer ${token}` } : {}) }, body: body !== undefined ? JSON.stringify(body) : undefined });
+  } catch { throw new ApiError(0, { error: 'Can\'t reach the app right now. Check your connection and try again.' }); }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { if (auth && res.status === 401 && token) { token = null; await writeToken(null); onSignedOut(); } throw new ApiError(res.status, data); }
+  return data;
+}
+export const get = (p) => send(BASE + p, 'GET', undefined, true);
+export const post = (p, b = {}) => send(BASE + p, 'POST', b, true);
+export const put = (p, b) => send(BASE + p, 'PUT', b, true);
+export const del = (p) => send(BASE + p, 'DELETE', undefined, true);
+/** The community site's own sign-in. The app's token never goes there; the community's token is handed to our server once. */
+export const community = (base, path, body) => send(base.replace(/\/$/, '') + path, 'POST', body, false);
+export const communityToken = (d) => d.token || d.accessToken || d.sessionToken || d.session?.token || null;

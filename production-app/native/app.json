@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "ifc production",
+    "slug": "ifc-production",
+    "version": "0.1.0",
+    "scheme": "ifcproduction",
+    "orientation": "default",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0b0a08",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "org.theindiefilmcollective.production" },
+    "android": { "package": "org.theindiefilmcollective.production" },
+    "web": { "bundler": "metro", "output": "single", "name": "ifc production", "backgroundColor": "#0b0a08", "themeColor": "#0b0a08" },
+    "plugins": ["expo-router", "expo-secure-store", "expo-font", "expo-web-browser"]
+  }
+}
