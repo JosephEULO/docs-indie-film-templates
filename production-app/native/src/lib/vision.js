@@ -27,7 +27,7 @@ export function makeVision(itemId, { get, patch, post, ...timers }) {
           v.act({ refs: [...now.refs, ref], ...(look ? { looks: now.looks.map((l) => (l.id === look ? { ...l, pics: [...l.pics, id] } : l)) } : {}) }, 'adding the picture'); ids.push(id);
         } catch (e) { bad.push(e.message); }
       }
-      v.d.look({ adding: null, trouble: [...new Set(bad), ...(files.length > list.length ? [`The book holds ${LIMITS.refs} references, so ${files.length - list.length} didn't fit.`] : [])].join(' ') }); return ids;
+      v.d.look({ adding: null, troubleAt: look ?? '', trouble: [...new Set(bad), ...(files.length > list.length ? [`The book holds ${LIMITS.refs} references, so ${files.length - list.length} didn't fit.`] : [])].join(' ') }); return ids;
     },
     /** A look made from one picture: its colors, and the picture itself. */
     lookFrom(ref) { const now = v.d.get().now; const r = addLook(now, { colors: ref.colors ?? [], pics: ref.colors ? [ref.id] : [] }); v.act(r.change, 'making the look'); return r.id; },

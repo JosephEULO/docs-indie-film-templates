@@ -20,7 +20,7 @@ export function AddRefs({ p, pick, main, onAdded }) {
       <View style={s.row}><Btn main={main} disabled={full || Boolean(ui.adding)} onPress={pictures}>{ui.adding ? `Adding ${ui.adding.n} of ${ui.adding.of}` : 'Add pictures'}</Btn><Btn disabled={full} onPress={() => setLink(link === null ? '' : null)}>Add a link</Btn><Btn quiet onPress={() => Linking.openURL(SHOTDECK)}>Browse ShotDeck</Btn></View>
       {link !== null && <View style={[s.row, { flexWrap: 'nowrap', maxWidth: 520 }]}><Field bare autoFocus label="Link to a reference" placeholder="Paste the link" autoCapitalize="none" autoCorrect={false} inputMode="url" maxLength={LIMITS.url} value={link} onChangeText={setLink} onSubmitEditing={keep} style={{ marginTop: 0, flex: 1 }} /><Btn disabled={!url} onPress={keep}>Add it</Btn></View>}
       {link !== null && link.trim().length > 6 && !url && <T kind="small">That doesn't look like a web address yet.</T>}
-      {ui.trouble ? <T color={c.bad} accessibilityRole="alert">{ui.trouble}</T> : null}
+      {ui.trouble && !ui.troubleAt ? <T color={c.bad} accessibilityRole="alert">{ui.trouble}</T> : null}
       {full && <T kind="small">The book holds {LIMITS.refs} references. Take one out to make room.</T>}
     </View>
   );

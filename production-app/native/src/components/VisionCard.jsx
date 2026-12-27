@@ -39,7 +39,7 @@ function Look({ p, look, fresh, show }) {
       <Part title="Pictures it comes from">
         <View style={s.thumbs}>{pics.map((r) => thumb(r, true))}{canEdit && others.map((r) => thumb(r, false))}</View>
         {!pics.length && !others.length && <T kind="small">No pictures yet.</T>}
-        {canEdit && !full && <Btn small disabled={Boolean(p.ui.adding)} onPress={bring}>{p.ui.adding ? `Adding ${p.ui.adding.n} of ${p.ui.adding.of}` : 'Add pictures to it'}</Btn>}{p.ui.trouble ? <T color={c.bad}>{p.ui.trouble}</T> : null}
+        {canEdit && !full && <Btn small disabled={Boolean(p.ui.adding)} onPress={bring}>{p.ui.adding ? `Adding ${p.ui.adding.n} of ${p.ui.adding.of}` : 'Add pictures to it'}</Btn>}{p.ui.trouble && p.ui.troubleAt === look.id ? <T color={c.bad}>{p.ui.trouble}</T> : null}
       </Part>
       {all.scenes?.length > 0 && <Part title="Its scenes"><T kind="small">{scenes.length ? `Scene${scenes.length === 1 ? '' : 's'} ${scenes.map((x) => x.number).join(', ')}` : 'None yet.'}</T>{canEdit && <Btn small onPress={() => { p.d.look({ tab: 'scenes', brush: look.id }); show(null); }}>Give it to scenes</Btn>}</Part>}
       {canEdit && (sure ? <View style={{ gap: 8 }}><T>Take this look out?{scenes.length ? ` ${scenes.length === 1 ? 'One scene loses' : `${scenes.length} scenes lose`} it too.` : ''} Its pictures stay on the wall.</T><View style={s.row}><Btn small onPress={() => { p.act(dropLook(now, look.id), 'taking out the look'); show(null); }}>Take it out</Btn><Btn small quiet onPress={() => setSure(false)}>Keep it</Btn></View></View> : <Btn small quiet style={{ marginLeft: -12 }} onPress={() => setSure(true)}>Take this look out</Btn>)}
