@@ -97,7 +97,7 @@ function Person({ id, link: first, list, x }) {
       <View>
         <Section title="What they're owed"><Owed items={p.delivery.items} />{fills && <DeliverySetting {...p1} kept={kept} />}</Section>
         {mine && (kit.length > 0 || mine.available) ? <Section title="From What You Got">{kit.length > 0 && <T>Brings {kitLine(kit, 12)}</T>}{mine.available ? <T kind="small">Free: {mine.available}</T> : null}</Section> : null}
-        <Fold title="Deal memo" lead={kept[memo] ? 'You haven\'t saved your changes yet.' : memoLines(p)[0]?.[1] || (fills ? 'Not filled in yet' : 'Nothing on it yet')} start={fills && (at === 'Profile complete' || Boolean(kept[memo]))}>
+        <Fold title="Deal memo" lead={kept[memo] ? 'You haven\'t saved your changes yet.' : memoLines(p).find(([k]) => k === 'Pay and terms')?.[1] || (fills ? 'Not filled in yet' : 'Nothing on it yet')} start={fills && (at === 'Profile complete' || Boolean(kept[memo]))}>
           {fills ? <DealMemo key={JSON.stringify(p.deal)} p={p} kept={kept} name={memo} touched={() => typed((n) => n + 1)} busy={a.busy} onSave={(deal) => act(() => saveMemo(deal), 'Deal memo saved')} /> : <View>{memoLines(p).map(([k, v]) => <Fact key={k} k={k} v={v} />)}</View>}
         </Fold>
         <Fold title="Agreement" lead={signatures.length ? `${signatures.length} ${signatures.length === 1 ? 'signature' : 'signatures'}` : 'No signatures yet'}><Agreement document={document} signatures={signatures} /></Fold>
@@ -105,7 +105,7 @@ function Person({ id, link: first, list, x }) {
           {canEdit ? <Pick label="On the call sheet, they're called" value={p.callOffset || 0} options={offsets(p.callOffset || 0)} onChange={(callOffset) => act(() => patch(`/api/people/${id}`, { callOffset }), 'Call time saved')} disabled={a.busy} style={{ marginTop: 4 }} /> : <T>{offsetLine(p.callOffset || 0)}</T>}
         </Section>
         {isProducer && !signatures.length && <Section title="Remove">{sure === 'remove'
-          ? <><T>Remove {p.name} from this project? Their invite stops working.</T><View style={s.row}><Btn disabled={a.busy} onPress={() => a.run(async () => { await del(`/api/people/${id}`); changed(); card.show(null); })}>Yes, remove</Btn><Btn quiet onPress={() => setSure('')}>Keep them</Btn></View></>
+          ? <><T>Remove {p.name} from this project? Their invite stops working.</T><View style={[s.row, { marginTop: 10 }]}><Btn disabled={a.busy} onPress={() => a.run(async () => { await del(`/api/people/${id}`); changed(); card.show(null); })}>Yes, remove</Btn><Btn quiet onPress={() => setSure('')}>Keep them</Btn></View></>
           : <Btn small onPress={() => setSure('remove')}>Remove from this project</Btn>}</Section>}
       </View>
     </View>
