@@ -56,7 +56,7 @@ export function Pick({ label, value, options, onChange, disabled, empty = 'Pick 
   );
 }
 
-export function DayField({ label, value, onChange, disabled, style }) {
+export function DayField({ label, value, onChange, disabled, clearable, style }) {
   const [at, setAt] = useState(null); const now = todayIs();
   const open = () => { const [y, m] = (value || now).split('-').map(Number); setAt([y, m - 1]); };
   const move = (by, name, turn) => <Pressable accessibilityRole="button" accessibilityLabel={name} hitSlop={6} onPress={() => setAt(stepMonth(at, by))} style={s.step}><View style={turn && { transform: [{ rotate: '180deg' }] }}><Icon name="back" size={18} color={c.fg} /></View></Pressable>;
@@ -74,7 +74,7 @@ export function DayField({ label, value, onChange, disabled, style }) {
                   <Text style={[s.boxText, { flex: 0 }, d === now && { color: c.gold, fontFamily: f.bold }, d === value && { color: c.goldInk, fontFamily: f.bold }]}>{Number(d.slice(8))}</Text>
                 </Pressable>) : <View key={n} style={s.day} />))}</View>
             ))}
-            {value !== now && <Btn small quiet onPress={() => { onChange(now); setAt(null); }}>Today</Btn>}
+            <View style={{ flexDirection: 'row', gap: 6 }}>{value !== now && <Btn small quiet onPress={() => { onChange(now); setAt(null); }}>Today</Btn>}{clearable && value ? <Btn small quiet onPress={() => { onChange(''); setAt(null); }}>Clear the date</Btn> : null}</View>
           </ScrollView>
         </Pop>
       )}

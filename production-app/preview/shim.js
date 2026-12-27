@@ -33,15 +33,22 @@ const GUIDE = [
   { explain: 'That\'s as far as this sample goes. A connected guide would keep going, toward a logline.' },
 ];
 const guide = { on: true, connected: true, sample: true };
+// A new project starts as a copy of the empty one in the sample studio.
+const newProject = (id, { title, type = 'Other', phases = [0, 1, 2, 3, 4], dates = {}, off = [] }) => {
+  for (const k of Object.keys(rec)) if (k.startsWith(`/api/projects/${other}`)) rec[k.replace(other, id)] = copy(rec[k]);
+  const r = rec[`/api/projects/${id}`]; const status = ['Development', 'Pre-production', 'Production', 'Post', 'Delivery'][Math.min(...(phases.length ? phases : [0]))]; const at = new Date().toISOString();
+  Object.assign(r.project, { id, title, type, status, phases, dates, created_at: at }); for (const m of r.modules) if (off.includes(m.id)) m.on = false;
+  rec[`/api/projects/${id}/activity`] = { activity: [{ id: 1, action: 'project_created', detail: { title }, at, actor_id: rec['/api/me'].user.id, actor_name: rec['/api/me'].user.name }] };
+  rec[`/api/studios/${studio}`].projects.push({ id, title, type, status, phases, people: 0 });
+};
+/** What was done here goes on the project's own activity too. */
+const did = (id, action, detail) => { const a = rec[`/api/projects/${id}/activity`]?.activity; a?.unshift({ id: (a[0]?.id ?? 0) + 1, action, detail, at: new Date().toISOString(), actor_id: rec['/api/me'].user.id, actor_name: rec['/api/me'].user.name }); };
 const story = {
   list() { const all = [...items.values()].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)); const of = (k) => all.filter((i) => i.kind === k && !i.away); return { ...rec[`/api/studios/${studio}/story`], guide, napkins: of('napkin'), scripts: of('script'), away: all.filter((i) => i.away) }; },
   one(id) { return { ...rec[Object.keys(rec).find((k) => k.startsWith('/api/story/'))], guide, planOn: Boolean(plans), visionOn: Boolean(visions), item: items.get(id) }; },
   add(b) { const now = new Date().toISOString(); const id = `new-${items.size + 1}`; const script = b.kind === 'script';
     items.set(id, { id, studioId: studio, kind: script ? 'script' : 'napkin', title: script ? b.filename.replace(/\.[a-z0-9]+$/i, '') : '', body: '', filename: b.filename || '', format: b.format || '', pageCount: b.pageCount || null, sceneCount: b.scenes?.length || 0, scenes: b.scenes || [], warnings: b.warnings || [], version: 1, project: null, createdAt: now, updatedAt: now, updatedByName: 'Sam Rivera', away: false }); return id; },
-  project(i, b) { const id = `made-${i.id}`; const title = b.title?.trim() || i.title || 'Untitled idea';
-    for (const k of Object.keys(rec)) if (k.startsWith(`/api/projects/${other}`)) rec[k.replace(other, id)] = copy(rec[k]);
-    Object.assign(rec[`/api/projects/${id}`].project, { id, title, type: b.type || plans?.type(i.id) || 'Other', status: 'Development', dates: {} });
-    rec[`/api/studios/${studio}`].projects.push({ id, title, type: b.type || 'Other', status: 'Development', phases: [0, 1, 2, 3, 4], people: 0 });
+  project(i, b) { const id = `made-${i.id}`; const title = b.title?.trim() || i.title || 'Untitled idea'; newProject(id, { title, type: b.type || plans?.type(i.id) });
     if (i.kind === 'script') rec[`/api/projects/${id}/script`] = { script: { filename: i.filename, scene_count: i.sceneCount, page_count: i.pageCount, warnings: i.warnings }, scenes: i.scenes.map((s, n) => ({ ...s, id: `${id}-${n}`, items: s.characters.map((label, c) => ({ id: `${n}-${c}`, category: 'cast', label })) })) };
     i.project = { id, title }; return { id, scenes: i.sceneCount }; },
 };
@@ -122,6 +129,9 @@ window.fetch = async (input, opts = {}) => {
     const own = /^\/api\/projects\/([^/]+)\/story$/.exec(path);
     if (own) return ok({ items: [...items.values()].filter((i) => i.project?.id === own[1] && !i.away), canEdit: true, guide });
     if (/^\/api\/projects\/[^/]+\/list$/.test(path)) { const { people, places, gear } = got.list; return ok(copy({ people, places, gear })); }
+    // The recording gave a project's activity no ids; and the switches a studio is offered are the ones its projects have.
+    const act = /^\/api\/projects\/([^/]+)\/activity$/.exec(path); if (act && rec[path]) { const { activity } = rec[path]; const who = Object.fromEntries((rec['/api/admin']?.users ?? []).map((u) => [u.name, u.id])); return ok({ activity: activity.map((r, i) => ({ actor_id: who[r.actor_name] ?? null, ...r, id: r.id ?? activity.length - i })) }); }
+    if (path === `/api/studios/${studio}`) return ok({ ...copy(rec[path]), modules: copy(rec[`/api/projects/${project}`].modules).map((m) => ({ ...m, on: m.appOn })) });
     return rec[path] ? ok(copy(rec[path])) : ok({ error: 'That isn\'t part of the sample production.' }, 404);
   }
   window.dispatchEvent(new CustomEvent('ifc-preview-write'));
@@ -153,8 +163,12 @@ window.fetch = async (input, opts = {}) => {
     return ok({ ok: true, modules: rec[`/api/projects/${sw[1]}`]?.modules });
   }
   if (path === '/api/studios') return ok({ id: studio });
-  if (method === 'PATCH' && rec[path] && /^\/api\/projects\/[^/]+$/.test(path)) { if (body.title) rec[path].project.title = body.title; return ok({ ok: true }); }
-  if (/^\/api\/studios\/[^/]+\/projects$/.test(path)) return ok({ id: project });
+  if (method === 'PATCH' && rec[path] && /^\/api\/projects\/[^/]+$/.test(path)) {
+    const p = rec[path].project; if (body.settings?.delivery) { people?.pin(p.id); for (const k of ['actor', 'crew']) for (const [f, v] of Object.entries(body.settings.delivery[k] ?? {})) p.settings.delivery[k][f] = /Days$/.test(f) ? Number(v) || 0 : v; }
+    for (const [k, v] of Object.entries(body.dates ?? {})) if (v) p.dates[k] = v; else delete p.dates[k];
+    if (body.title) p.title = body.title; if (body.type) p.type = body.type; for (const s of Object.values(rec)) for (const x of s.projects ?? []) if (x.id === p.id) Object.assign(x, { title: p.title, type: p.type });
+    did(p.id, 'project_edited', Object.keys(body)); return ok({ ok: true }); }
+  if (/^\/api\/studios\/[^/]+\/projects$/.test(path)) { if (!window.IFC_NATIVE) return ok({ id: project }); const id = `made-project-${rec[`/api/studios/${studio}`].projects.length}`; newProject(id, { ...body, off: Object.keys(body.modules ?? {}).filter((m) => !body.modules[m]) }); return ok({ id }); }
   if (/^\/api\/projects\/[^/]+\/callsheets$/.test(path)) return ok({ id: day1 });
   if (/^\/api\/projects\/[^/]+\/people$/.test(path)) onList(body);   // the sample answers with Rhea's card; the person still lands on the studio's list
   if (/^\/api\/projects\/[^/]+\/people$/.test(path)) return ok({ id: rhea, inviteLink: 'https://ifc-production.example/#/invite/sample' });

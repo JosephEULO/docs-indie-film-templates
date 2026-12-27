@@ -3,6 +3,7 @@ import { json, readJson, HttpError, newId, cleanText, cleanEmail, EMAIL_RE, pars
 import { requireUser, needStudio, needProject, logStatement, log, ROLE_RANK, moduleOn } from '../access.js';
 import { queueMail, flushOutbox, appLink } from '../mail.js';
 import { studioEntry } from './entry.js';
+import { deliverySetting } from '../delivery.js';
 
 const PROJECT_TYPES = ['Feature', 'Short', 'Series', 'Documentary', 'Music video', 'Other'];
 const PHASES = ['Development', 'Pre-production', 'Production', 'Post', 'Delivery'];
@@ -54,7 +55,7 @@ async function getStudio({ env, actor, params }) {
   ).bind(studio.id).all()).results.map((p) => ({ ...p, phases: parseJson(p.phases, []) }));
   const owner = await env.DB.prepare('select name from users where id = ?1').bind(studio.owner_id).first();
   const apps = { pages: await moduleOn(env, 'pages'), story_dept: await moduleOn(env, 'story_dept'), studio_list: await moduleOn(env, 'studio_list') };
-  return json({ studio: { id: studio.id, name: studio.name, ownerName: owner?.name ?? '' }, role, asAdmin, team, invites, projects, apps });
+  return json({ studio: { id: studio.id, name: studio.name, ownerName: owner?.name ?? '' }, role, asAdmin, team, invites, projects, apps, modules: await moduleList(env, null) });
 }
 
 async function addTeammate({ env, request, actor, params }) {
@@ -167,8 +168,12 @@ async function updateProject({ env, request, actor, params }) {
   }
   const title = b.title ? cleanText(b.title, 120) : project.title;
   const status = PHASES.includes(b.status) ? b.status : project.status;
+  const type = PROJECT_TYPES.includes(b.type) ? b.type : project.type;
+  // Someone whose deal memo has gone out keeps the delivery terms it shows, so what they had is written on their own card first.
+  const pinned = b.settings?.delivery ? (await env.DB.prepare("select id, kind, delivery from people where project_id = ?1 and status not in ('Invited', 'Profile complete')").bind(project.id).all()).results : [];
   await env.DB.batch([
-    env.DB.prepare('update projects set title = ?2, status = ?3, settings = ?4, dates = ?5 where id = ?1').bind(project.id, title, status, JSON.stringify(settings), JSON.stringify(dates)),
+    ...pinned.map((p) => env.DB.prepare('update people set delivery = ?2 where id = ?1').bind(p.id, JSON.stringify(deliverySetting(p, project)))),
+    env.DB.prepare('update projects set title = ?2, status = ?3, settings = ?4, dates = ?5, type = ?6 where id = ?1').bind(project.id, title, status, JSON.stringify(settings), JSON.stringify(dates), type),
     logStatement(env, { actor, studioId: project.studio_id, projectId: project.id, action: asAdmin ? 'admin_edited_project' : 'project_edited', detail: Object.keys(b) }),
   ]);
   return json({ ok: true });
@@ -199,7 +204,7 @@ async function setProjectModule({ env, request, actor, params }) {
 async function projectActivity({ env, actor, params }) {
   const { project } = await needProject(env, actor, params.id, 'producer');
   const rows = (await env.DB.prepare(
-    `select a.action, a.detail, a.at, u.name as actor_name from activity_log a left join users u on u.id = a.actor_id where a.project_id = ?1 order by a.id desc limit 100`,
+    `select a.id, a.actor_id, a.studio_id, a.action, a.detail, a.at, u.name as actor_name from activity_log a left join users u on u.id = a.actor_id where a.project_id = ?1 order by a.id desc limit 100`,
   ).bind(project.id).all()).results;
   return json({ activity: rows.map((r) => ({ ...r, detail: parseJson(r.detail, {}) })) });
 }

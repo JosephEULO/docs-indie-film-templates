@@ -20,11 +20,12 @@ import Pay from '../../../components/Pay';
 import { ProjectPlan } from '../../../components/Plan';
 import ProjectIdea from '../../../components/ProjectIdea';
 import Script from '../../../components/Script';
+import Settings from '../../../components/Settings';
 import Shots from '../../../components/Shots';
 import { ProjectVision } from '../../../components/Vision';
 import { ErrorNote, OnTheWeb, T, Toggle } from '../../../components/ui';
 
-const HERE = { idea: ProjectIdea, business: Business, cast: Cast, calls: Calls, cot: Cot, script: Script, shots: Shots, pay: Pay, expenses: Expenses, budget: Budget, dates: Dates, binder: Binder };
+const HERE = { idea: ProjectIdea, business: Business, cast: Cast, calls: Calls, cot: Cot, script: Script, shots: Shots, pay: Pay, expenses: Expenses, budget: Budget, dates: Dates, binder: Binder, settings: Settings };
 
 export default function Center() {
   const { at = '' } = useLocalSearchParams(); const x = useProject(); const { layout } = useLayout();

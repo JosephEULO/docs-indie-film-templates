@@ -3,11 +3,13 @@ import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { departmentFor, joinRoles, kitLine, matches, splitRoles } from '../../../web/src/lib/studioList.js';
 import { del, get, patch, post } from '../lib/api';
-import { afterWrap, COMP, COPIES, CREW_ROLES, doing, memoLines, offsetLine, offsets, PAYOUTS, ROLE_TYPES, totalLine, TRIGGERS } from '../lib/cast';
+import { afterWrap, COMP, COPIES, CREW_ROLES, doing, memoLines, offsetLine, offsets, PAYOUTS, ROLE_TYPES, totalLine } from '../lib/cast';
 import { useAction, useLoad } from '../lib/hooks';
+import { owedTrouble } from '../lib/setup';
 import { callTo } from '../lib/youGot';
 import { c } from '../theme';
 import { Agreement, Fold, Owed, Section, SendLink, Tag, Track } from './CastParts';
+import Delivery from './Delivery';
 import { Check, DayField, Pick } from './forms';
 import { Avatar, Btn, Choice, ErrorNote, Fact, Field, Loading, T, Toggle } from './ui';
 
@@ -158,15 +160,12 @@ function Next({ p, id, act, busy, sure, setSure, isProducer, canEdit, setLink, d
 function DeliverySetting({ p, id, act, busy, kept }) {
   const name = `due:${id}`; const [d, setD] = useState(kept[name] ?? null); const set = (n) => { if (n) kept[name] = n; else delete kept[name]; setD(n); }; const change = (q) => set({ ...d, ...q });
   if (!d) return <Btn small style={{ marginTop: 8 }} onPress={() => set({ ...p.delivery.setting })}>Change for this person</Btn>;
-  const num = (k, label) => <Field label={label} value={String(d[k] ?? '')} onChangeText={(v) => change({ [k]: v.replace(/\D/g, '') })} keyboardType="number-pad" inputMode="numeric" maxLength={4} style={s.half} />;
+  const wrong = owedTrouble(d);
   return (
     <View style={{ marginTop: 8 }}>
-      <View style={[s.line, { minHeight: 44 }]}><View style={{ flex: 1 }}><T kind="strong">Scenes before the full copy</T><T kind="small">{p.kind === 'actor' ? 'Actors usually get these sooner.' : 'Usually off for crew.'}</T></View><Toggle label="Scenes before the full copy" on={d.scenesOn} onChange={(scenesOn) => change({ scenesOn })} /></View>
-      {d.scenesOn && num('scenesDays', 'Days after their scenes are cut')}
-      <Pick label="Full copy is due after" value={d.fullTrigger} options={TRIGGERS} onChange={(fullTrigger) => change({ fullTrigger })} />
-      <View style={s.two}>{d.fullTrigger === 'fixed_date' ? <DayField label="Date" value={d.fixedDate || ''} onChange={(fixedDate) => change({ fixedDate })} style={s.half} /> : num('fullDays', 'Days after that')}{num('extensionDays', 'One extension, in days')}</View>
-      <DayField label="At the latest by (optional)" value={d.backstop || ''} onChange={(backstop) => change({ backstop })} />
-      <View style={[s.row, { marginTop: 14 }]}><Btn main disabled={busy} onPress={() => act(async () => { await patch(`/api/people/${id}`, { delivery: d }); set(null); }, 'Delivery dates saved')}>Save dates</Btn>{d.backstop ? <Btn quiet onPress={() => change({ backstop: null })}>Clear the last date</Btn> : null}<Btn quiet onPress={() => set(null)}>Cancel</Btn></View>
+      <Delivery kind={p.kind} d={d} change={change} />
+      {wrong ? <T kind="small" style={{ marginTop: 8 }}>{wrong}</T> : null}
+      <View style={[s.row, { marginTop: 14 }]}><Btn main disabled={busy || Boolean(wrong)} onPress={() => act(async () => { await patch(`/api/people/${id}`, { delivery: d }); set(null); }, 'Delivery dates saved')}>Save dates</Btn><Btn quiet onPress={() => set(null)}>Cancel</Btn></View>
     </View>
   );
 }

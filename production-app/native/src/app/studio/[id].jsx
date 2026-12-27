@@ -1,13 +1,13 @@
 // The studio dashboard. On a wide screen a project is chosen here and its details, schedule and pages light up around it; on a phone
 // a tap opens it.
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { get } from '../../lib/api';
 import { useLayout, useLoad } from '../../lib/hooks';
 import { useSession } from '../../lib/session';
 import { c, f } from '../../theme';
-import { Btn, Choice, ErrorNote, Loading, OnTheWeb, T } from '../../components/ui';
+import { Btn, Choice, ErrorNote, Loading, T } from '../../components/ui';
 import { NewStudio, RequestAccess } from '../../components/StudioForms';
 import { ProjectFacts, Team } from '../../components/Inspector';
 import { Icon } from '../../components/icons';
@@ -23,6 +23,7 @@ const NUMBERS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'E
 export default function Studio() {
   const { id } = useLocalSearchParams(); const router = useRouter(); const { me } = useSession(); const { layout, width } = useLayout();
   const list = useLoad(() => get('/api/studios'), []); const st = useLoad(() => get(`/api/studios/${id}`), [id]);
+  const first = useRef(true); const { reload } = st; useFocusEffect(useCallback(() => { if (first.current) first.current = false; else reload(); }, [reload]));   // back from setting up a project
   const [chosen, choose] = useState(null); const [tab, setTab] = useState('project');
   const projects = st.data?.projects ?? []; const pick = projects.find((p) => p.id === chosen) ?? projects[0];
   const chooses = layout === 'desk' || layout === 'two-pane';
@@ -63,7 +64,7 @@ export default function Studio() {
       bar={chooses && pick ? (x) => <PageBar to={(at) => `/project/${pick.id}/${at}`} {...x} /> : null}>
       <ScrollView contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, gap: 18 }}>
         {asAdmin && <T kind="small">You're viewing this studio as Super Admin. What you change here is logged.</T>}
-        <View style={s.head}><T kind="title" accessibilityRole="header" style={{ flexShrink: 1 }}>{many}</T>{canEdit && <OnTheWeb to={`/studio/${id}/new`} small main={!chooses}>Set up a new project</OnTheWeb>}</View>
+        <View style={s.head}><T kind="title" accessibilityRole="header" style={{ flexShrink: 1 }}>{many}</T>{canEdit && <Btn small main={!chooses} accessibilityRole="link" onPress={() => router.push(`/studio/${id}/new`)}>Set up a new project</Btn>}</View>
         {doors.length > 0 && <View style={width >= 600 ? s.doors : { gap: 12 }}>{doors.map((d) => <Door key={d.to} {...d} grow={width >= 600} />)}</View>}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -7 }}>
           {projects.map((x) => <View key={x.id} style={{ width: `${100 / cols}%`, padding: 7 }}><Card p={x} narrow={cols === 2 && width < 700} on={chooses && x.id === pick?.id} press={() => (chooses && x.id !== pick?.id ? (choose(x.id), setTab('project')) : router.push(`/project/${x.id}`))} hint={chooses && x.id !== pick?.id ? 'Shows its details' : 'Opens the project'} /></View>)}

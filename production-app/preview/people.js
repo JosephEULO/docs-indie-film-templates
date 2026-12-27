@@ -1,7 +1,7 @@
 // Cast & Crew in the React Native preview: the sample production's people, kept for as long as the page is open, so someone can be
 // added, sent a memo, signed, wrapped and sent their copy. Due dates and statuses come from the server's own rules.
 // Sam Rivera, who the preview is signed in as, is also invited to direct Paper Boats, so both sides of an invite can be tried.
-import { deliveryPlan, personState } from '../worker/src/delivery.js';
+import { deliveryPlan, deliverySetting, personState } from '../worker/src/delivery.js';
 
 const now = () => new Date().toISOString(); const today = () => now().slice(0, 10);
 const LINK = 'https://ifc-production.example/#/invite/sample';
@@ -75,6 +75,8 @@ export function makePeople({ rec, project, other, ok, copy, addToList }) {
     return ok({ ok: true });
   };
   answer.on = (projectId) => [...rows.values()].filter((r) => r.project_id === projectId).sort(byKind);   // for the call sheets and Chain of Title
+  // Before a project's delivery defaults change: whoever's memo has gone out keeps what it says, as on the server.
+  answer.pin = (projectId) => { for (const r of rows.values()) if (r.project_id === projectId && !['Invited', 'Profile complete'].includes(r.status)) r.delivery = JSON.stringify(deliverySetting(r, { settings: JSON.stringify(film(projectId).settings ?? {}) })); };
   answer.events = (projectId) => events.get(projectId) ?? [];
   answer.signatures = (id) => copy(signed.get(id) ?? []);
   return answer;
