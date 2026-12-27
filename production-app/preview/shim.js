@@ -4,6 +4,8 @@ import sample from './sample-data.json';
 
 const { rec, studio, project, other, day1, rhea } = sample;
 window.IFC_PREVIEW = true;
+// A preview page can't use the microphone, so Talk says so at once and typing still works.
+window.SpeechRecognition = class { start() { throw new Error('no microphone in the preview'); } stop() {} abort() {} };
 try { localStorage.setItem('ifc_prod_token', 'preview-session-token-000000'); } catch { /* storage blocked */ }
 if (!window.location.hash || window.location.hash === '#') window.location.hash = `/project/${project}/story`;
 
