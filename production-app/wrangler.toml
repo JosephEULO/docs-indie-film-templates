@@ -25,7 +25,7 @@ crons = ["0 14 * * *"]
 
 [vars]
 APP_URL = "https://studio.theindiefilmcollective.org"
-COMMUNITY_API_URL = "https://api-staging.theindiefilmcollective.org"
+COMMUNITY_API_URL = "https://api.theindiefilmcollective.org"
 COMMUNITY_SITE_URL = "https://community.theindiefilmcollective.org"
 MAIL_FROM = "support@theindiefilmcollective.org"
 MAIL_FROM_NAME = "IFC Production Workflow"
