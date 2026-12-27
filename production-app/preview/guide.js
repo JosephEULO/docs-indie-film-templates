@@ -31,7 +31,7 @@ export function makeGuide({ rec, ok }) {
     /** Each idea has its own conversation, and it moves on one answer at a time whatever is said. */
     answer(item, body) {
       const said = (body.talk ?? []).filter((m) => m.me).map((m) => m.text); const n = body.talk ? said.length - 1 : body.turn || 0; const list = item.kind === 'script' && /long table/i.test(item.title) ? TABLE : /ferry/i.test(item.body) ? FERRY : OTHER;
-      const jumps = list === TABLE ? [[/working|needs work/i, 1], [/hard to get/i, 2], [/logline/i, 0]] : list === FERRY ? [[/which ways/i, 1], [/missing/i, 2], [/logline/i, 3]] : [];
+      const jumps = list === TABLE ? [[/working|needs work/i, 1], [/hard to get/i, 2], [/logline/i, 0]] : list === FERRY ? [[/which ways/i, 1], [/missing|beats/i, 2], [/logline/i, 3]] : [];
       const at = (body.talk ? said : Array(n + 1).fill('')).reduce((was, t) => jumps.find(([asked]) => asked.test(t))?.[1] ?? was + 1, -1);
       return ok({ reply: { ...list[Math.min(at, list.length - 1)], ...(remindAt(n) && list !== OTHER ? { reminder: YOURS } : {}) } });
     },
