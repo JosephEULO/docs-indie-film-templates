@@ -31,7 +31,7 @@ export default function Guide({ item, guide, g, style }) {
   useFocusEffect(useCallback(() => { let on = true; get('/api/me/ai').then((r) => on && setService(r.keys.find((k) => k.inUse)?.service ?? null), () => {}); return () => { on = false; }; }, []));
   const toKeys = () => router.push('/account/ai'); const code = g.error?.data?.code; const fresh = !g.talk.length;
   // An answer is read from its start, so what they just said goes to the top. Keeping a suggestion doesn't move anything.
-  const said = useRef(0); const seen = useRef(g.talk.length); const mine = g.talk.reduce((at, m, n) => (m.me ? n : at), -1);
+  const said = useRef(0); const seen = useRef(0); const mine = g.talk.reduce((at, m, n) => (m.me ? n : at), -1);
   const follow = () => { if (seen.current === g.talk.length) return; seen.current = g.talk.length; box.current?.scrollTo({ y: Math.max(0, said.current - 9), animated: true }); };
   return (
     <View style={[{ flex: 1 }, style]}>
