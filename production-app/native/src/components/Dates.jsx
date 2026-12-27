@@ -35,8 +35,8 @@ export default function Dates({ x }) {
         {d.canEdit && <Btn main onPress={() => card.show({ id: 'new', page: look.page })}>Add a date</Btn>}
       </View>
       {(d.canEdit || d.canSetDays) && <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: -6, marginLeft: -12 }}>
-        {d.canEdit && post && <Btn small quiet onPress={() => card.show({ id: 'post' })}>{steps ? 'Change the post-production plan' : 'Plan post-production'}</Btn>}
-        {d.canSetDays && <Btn small quiet onPress={() => card.show({ id: 'days' })}>{d.days.shootStart ? 'Change the film\'s days' : 'Set the film\'s days'}</Btn>}
+        {d.canEdit && post && <Btn small quiet onPress={() => card.show({ id: 'post' })}>{!steps ? 'Plan post-production' : room >= 480 ? 'Change the post-production plan' : 'Post-production'}</Btn>}
+        {d.canSetDays && <Btn small quiet onPress={() => card.show({ id: 'days' })}>{!d.days.shootStart ? 'Set the film\'s days' : room >= 480 ? 'Change the film\'s days' : 'The film\'s days'}</Btn>}
       </View>}
       <ErrorNote error={a.error ?? work.error} />
       {look.view === 'timeline' ? <Timeline b={b} cards={cards} post={post} narrow={layout === 'compact'} /> : room ? <Board key={look.view} b={b} by={look.view} lanes={lanesOf(cards, look.view, today)} /> : null}
