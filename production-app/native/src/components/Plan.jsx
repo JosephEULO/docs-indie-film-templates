@@ -121,7 +121,7 @@ export default function Plan({ p, quote, onIdea, onBoard, end }) {
         {beats.length > 0 && canEdit && !full && <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}><Btn onPress={() => add()}>Add a beat</Btn><Talk color={c.fg} line={c.line} onText={(t) => add(null, t)} /></View>}
         {open.length > 0 && <T kind="small" style={{ maxWidth: 620 }}>{open.length > 1 ? `Beats ${andList(open)} don't` : `Beat ${open[0]} doesn't`} say yet whether {open.length > 1 ? 'they move' : 'it moves'} the story or {open.length > 1 ? 'show' : 'shows'} us who someone is. If a beat does neither, ask whether it belongs.</T>}
         {aside > 0 && <T kind="small">{aside === 1 ? 'One more beat is' : `${aside} more beats are`} on the story board, parked or in an episode.</T>}
-        {onBoard && beats.length > 0 && <View style={{ flexDirection: 'row' }}><Btn onPress={onBoard}>See them on the story board</Btn></View>}
+        {onBoard && <View style={{ flexDirection: 'row' }}><Btn onPress={onBoard}>{beats.length ? 'See them on the story board' : 'Open the story board'}</Btn></View>}
         {end && <View style={{ gap: 8, marginTop: 18, alignItems: 'flex-start' }}>{end}</View>}
       </View>
     </ScrollView>
