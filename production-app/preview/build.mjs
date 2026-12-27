@@ -8,7 +8,7 @@ await build({
   entryPoints: ['preview/preview-entry.jsx'], bundle: true, format: 'iife', minify: true, outdir: 'test/.build/preview',
   jsx: 'automatic', loader: { '.js': 'jsx', '.css': 'css' }, define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'warning',
 });
-const js = readFileSync('test/.build/preview/preview-entry.js', 'utf8').replace(/<\/script/gi, '<\\/script');
+const js = readFileSync('test/.build/preview/preview-entry.js', 'utf8').replace(/<\/script/gi, '<\\/script').replace(/<script/gi, '\\x3Cscript');
 const css = readFileSync('test/.build/preview/preview-entry.css', 'utf8');
 const bar = '.preview-bar{background:var(--gold);color:var(--gold-ink);font-size:12.5px;font-weight:600}.preview-bar .wrap{padding-block:7px;display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center}@media print{.preview-bar{display:none}}';
 writeFileSync('preview/ifc-production-preview.html', `<title>IFC Production Preview</title>
