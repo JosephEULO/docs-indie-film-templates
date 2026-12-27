@@ -2,9 +2,9 @@
 // with it when the idea becomes a project. Nothing is required, and all of it can change at any time. It needs the Story Department.
 // The story board (module 'story_board') is the same plan seen another way: the same beats, plus the stories, the characters and the
 // links between beats. Its parts are only written while its own switch is on.
-import { json, readJson, HttpError, newId, nowIso, parseJson } from '../lib.js';
+import { json, readJson, HttpError, nowIso, parseJson } from '../lib.js';
 import { needProject, needModule, moduleOn, logStatement, ROLE_RANK } from '../access.js';
-import { itemCtx, canEdit } from './story.js';
+import { itemCtx, canEdit, startStory, storyOf } from './story.js';
 import { BOARD, cleanPlan, tooLong, EMPTY, FIELDS, LISTS, NAMES } from '../../../web/src/lib/storyPlan.js';
 
 const act = (asAdmin, action) => (asAdmin ? `admin_${action}` : action);
@@ -78,18 +78,14 @@ async function savePlan({ env, request, actor, params }) {
 /** A project's plan is its idea's. A project that didn't start from an idea says so, and `item` is null. */
 async function projectPlan({ env, actor, params }) {
   const ctx = await needProject(env, actor, params.id); await needPlan(env, ctx.project.id);
-  const first = await env.DB.prepare('select id from story_items where project_id = ?1 and archived_at is null order by created_at limit 1').bind(ctx.project.id).first();
+  const first = await storyOf(env, ctx.project.id);
   if (!first) return json({ item: null, canEdit: canEdit(ctx) });
   return answer(env, await ctxFor(env, actor, first.id, 'viewer'));
 }
 
-/** Starts one for a project made without an idea: its story gets a card in the Story Department like any other. */
+/** Starts one for a project made without an idea. */
 async function startPlan({ env, actor, params }) {
-  const ctx = await needProject(env, actor, params.id, 'editor'); await needPlan(env, ctx.project.id); const { project, asAdmin } = ctx; const id = newId();
-  await env.DB.batch([
-    env.DB.prepare(`insert into story_items (id, studio_id, kind, title, project_id, created_by, updated_by) select ?1, ?2, 'napkin', ?3, ?4, ?5, ?5 where not exists (select 1 from story_items where project_id = ?4 and archived_at is null)`).bind(id, project.studio_id, project.title, project.id, actor.id),
-    logStatement(env, { actor, studioId: project.studio_id, projectId: project.id, action: act(asAdmin, 'story_idea_added'), detail: { title: project.title } }),
-  ]);
+  const ctx = await needProject(env, actor, params.id, 'editor'); await needPlan(env, ctx.project.id); await startStory(env, { ...ctx, actor });
   return projectPlan({ env, actor, params });
 }
 

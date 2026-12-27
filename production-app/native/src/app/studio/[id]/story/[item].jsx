@@ -19,7 +19,7 @@ export default function IdeaScreen() {
 }
 
 function Open({ id, data, all }) {
-  const { item, studio, canEdit, guide, pagesOn, planOn } = data; const router = useRouter(); const { layout } = useLayout(); const a = useAction();
+  const { item, studio, canEdit, guide, pagesOn, planOn, visionOn } = data; const router = useRouter(); const { layout } = useLayout(); const a = useAction();
   const idea = useIdea(item); const g = useGuide(item.id, idea.keep); const script = item.kind === 'script'; const folder = script ? 'scripts' : 'napkins';
   const home = `/studio/${id}/story?folder=${folder}`; const others = (all?.[folder] ?? []).filter((i) => i.id === item.id || i !== blankOf(all[folder]));
   const putAway = () => a.run(async () => { await idea.flush(); await patch(`/api/story/${item.id}`, { away: true }); router.replace(home); });
@@ -32,6 +32,7 @@ function Open({ id, data, all }) {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: layout === 'compact' ? 14 : 24, paddingBottom: 40, gap: 16, width: '100%', maxWidth: 860, alignSelf: 'center' }}>
         <Napkin item={item} idea={idea} canEdit={canEdit} />
         {planOn && <View style={{ gap: 8 }}><T>{script ? 'Give this script a logline, a premise and its beats, so there is something to check it against.' : 'When you\'re ready, find the logline, the premise and the beats.'}</T><Btn onPress={() => a.run(async () => { await idea.flush(); router.push(`/studio/${id}/plan/${item.id}`); })}>Logline, premise and beats</Btn></View>}
+        {visionOn && <View style={{ gap: 8 }}><T>Already see it? Start the vision book: how it should feel, its colors, and pictures that look like it.</T><Btn onPress={() => a.run(async () => { await idea.flush(); router.push(`/studio/${id}/vision/${item.id}`); })}>Director's vision book</Btn></View>}
         {item.project ? <View style={{ gap: 8 }}><T>This is a project now.</T><Btn onPress={() => router.push(`/project/${item.project.id}/idea`)}>Open {item.project.title || 'the project'}</Btn></View> : null}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{canEdit && !item.project && <ToProject item={item} idea={idea} />}{canEdit && !item.away && <Btn quiet disabled={a.busy} onPress={putAway}>Put away</Btn>}</View>
         <ErrorNote error={a.error} />

@@ -19,26 +19,27 @@ import { Btn, Choice, ErrorNote, Field, Loading, T } from './ui';
 export const planFor = (itemId, kept = {}) => (kept[`plan:${itemId}`] ??= makePlan({ load: () => get(`/api/story/${itemId}/plan`), send: (b) => patch(`/api/story/${itemId}/plan`, b) }));
 /** The same draft read from the panel beside the screen that opened it, which does the loading and the last save. */
 export function usePlanBeside(itemId, kept) { const p = planFor(itemId, kept); const s = useDraft(p.d); return { ...s, ...p }; }
-export function usePlan(itemId, kept) {
-  const hold = useRef(null); hold.current ??= planFor(itemId, kept);
-  const p = hold.current; const s = useDraft(p.d);
+export function usePlan(itemId, kept) { const hold = useRef(null); hold.current ??= planFor(itemId, kept); return useOpen(hold.current); }
+/** Loads a shared draft when its screen opens, and saves it on the way out. */
+export function useOpen(p) {
+  const s = useDraft(p.d);
   useEffect(() => {
     p.d.reload(); const go = () => { p.d.save(); };
     const sub = AppState.addEventListener('change', (now) => { if (now !== 'active') go(); }); if (Platform.OS === 'web') window.addEventListener('pagehide', go);
     return () => { sub.remove(); if (Platform.OS === 'web') window.removeEventListener('pagehide', go); go(); };
   }, [p]);
-  return { ...s, d: p.d, settle: p.settle, act: p.act, undo: p.undo };
+  return { ...s, ...p };
 }
 
 /** A project's story, wherever it's opened. A project made without an idea can start its story here. */
-export function WithStory({ x, title, children }) {
-  const r = useLoad(() => get(`/api/projects/${x.project.id}/plan`), [x.project.id]); const a = useAction(); const [id, setId] = useState(null); const at = id ?? r.data?.item?.id;
+export function WithStory({ x, title, part = 'plan', children }) {
+  const at0 = `/api/projects/${x.project.id}/${part}`; const r = useLoad(() => get(at0), [at0]); const a = useAction(); const [id, setId] = useState(null); const at = id ?? r.data?.item?.id;
   if (at) return children(at);
   return (
     <View style={{ padding: 24, gap: 12, maxWidth: 560 }}>
       {!r.data ? (r.error ? <><ErrorNote error={r.error} /><Btn onPress={r.reload}>Try again</Btn></> : <Loading />) : (
         <><T kind="title" accessibilityRole="header">{title}</T><T>This project didn't start from an idea here, so there's nothing to build on yet. Start its story and it gets a card in your studio's Story Department too.</T>
-          {r.data.canEdit && <Btn main disabled={a.busy} onPress={() => a.run(async () => setId((await post(`/api/projects/${x.project.id}/plan`)).item.id))}>Start this story</Btn>}<ErrorNote error={a.error} /></>
+          {r.data.canEdit && <Btn main disabled={a.busy} onPress={() => a.run(async () => setId((await post(at0)).item.id))}>Start this story</Btn>}<ErrorNote error={a.error} /></>
       )}
     </View>
   );
@@ -129,7 +130,7 @@ export default function Plan({ p, quote, onIdea, onBoard, end }) {
 }
 
 const Gone = ({ n, back }) => <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><T kind="small" accessibilityLiveRegion="polite">Beat {n + 1} is out.</T><Btn small onPress={back}>Put it back</Btn></View>;
-const Head = ({ title, say }) => <View style={{ gap: 2 }}><T kind="h2" accessibilityRole="header">{title}</T><T kind="small" style={{ maxWidth: 620 }}>{say}</T></View>;
+export const Head = ({ title, say }) => <View style={{ gap: 2 }}><T kind="h2" accessibilityRole="header">{title}</T><T kind="small" style={{ maxWidth: 620 }}>{say}</T></View>;
 /** What they wrote first, close at hand while they work it out. */
 function Quote({ item, onIdea }) {
   const [open, setOpen] = useState(false); const script = item.kind === 'script'; const said = item.body.trim();
@@ -143,7 +144,7 @@ function Quote({ item, onIdea }) {
   );
 }
 
-function Words({ label, value, max, canEdit, onChange, hint, min, style }) {
+export function Words({ label, value, max, canEdit, onChange, hint, min, style }) {
   if (!canEdit) return <T color={value ? c.fg : c.muted}>{value || 'Nothing here yet.'}</T>;
   return (
     <View style={{ gap: 8 }}>
@@ -230,14 +231,14 @@ function Beat({ b, n, last, canEdit, narrow, focus, full, set, move, add, drop }
   );
 }
 
-export function Clash({ clash, settle }) {
+export function Clash({ clash, settle, names = NAMES, own = ['angle', 'logline', 'premise'] }) {
   const [busy, setBusy] = useState(false); const pick = async (mine) => { setBusy(true); await settle(mine); setBusy(false); };
-  const show = clash.fields.filter((k) => ['angle', 'logline', 'premise'].includes(k));
+  const show = clash.fields.filter((k) => own.includes(k));
   return (
     <View accessibilityRole="alert" style={s.clash}>
-      <T kind="h2">{clash.by || 'Someone'} changed the {andList(clash.fields.map((k) => NAMES[k]))} while you were writing</T>
-      {show.map((k) => <View key={k}><T kind="small">Their {NAMES[k]}</T><T>{clash.theirs[k] || 'They left it empty.'}</T></View>)}
-      {!show.length && <T>Everything else you both wrote is already together. Pick whose {andList(clash.fields.map((k) => NAMES[k]))} to keep.</T>}
+      <T kind="h2">{clash.by || 'Someone'} changed the {andList(clash.fields.map((k) => names[k]))} while you were writing</T>
+      {show.map((k) => <View key={k}><T kind="small">Their {names[k]}</T><T>{clash.theirs[k] || 'They left it empty.'}</T></View>)}
+      {!show.length && <T>Everything else you both wrote is already together. Pick whose {andList(clash.fields.map((k) => names[k]))} to keep.</T>}
       <View style={{ flexDirection: 'row', gap: 8 }}><Btn main disabled={busy} onPress={() => pick(true)}>Keep mine</Btn><Btn disabled={busy} onPress={() => pick(false)}>Use theirs</Btn></View>
     </View>
   );

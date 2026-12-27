@@ -12,10 +12,11 @@ import { editorRoutes } from './modules/editor.js';
 import { entryRoutes } from './modules/entry.js';
 import { storyRoutes } from './modules/story.js';
 import { storyPlanRoutes } from './modules/storyplan.js';
+import { visionRoutes } from './modules/vision.js';
 import { bizSetupRoutes } from './modules/bizsetup.js';
 import { studioListRoutes } from './modules/studiolist.js';
 
-const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...storyPlanRoutes, ...bizSetupRoutes, ...studioListRoutes].map((r) => {
+const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...storyPlanRoutes, ...visionRoutes, ...bizSetupRoutes, ...studioListRoutes].map((r) => {
   const keys = [];
   const re = new RegExp('^' + r.path.replace(/:([a-zA-Z]+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
   return { ...r, re, keys };

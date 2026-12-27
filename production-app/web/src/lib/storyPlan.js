@@ -19,8 +19,8 @@ export const SHAPES = {
   three: { label: 'Three acts, nine beats', hints: ['Where we find them', 'What upsets it', 'Why they can\'t walk away', 'What they try first', 'The middle, where it all turns', 'It gets worse', 'The lowest point', 'The last try', 'Who they are now'] },
 };
 
-const text = (v, max) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, max);
-const line = (v, max) => text(v, max * 2).replace(/\s+/g, ' ').trim().slice(0, max);
+export const text = (v, max) => String(v ?? '').replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').slice(0, max);
+export const line = (v, max) => text(v, max * 2).replace(/\s+/g, ' ').trim().slice(0, max);
 const count = (v, max) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n > 0 ? Math.min(max, n) : null; };
 const once = (list) => list.filter((x, i) => x && list.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i);
 
@@ -33,8 +33,8 @@ export function cleanBeats(raw) {
   }
   return out;
 }
-const ids = (v, max) => [...new Set((Array.isArray(v) ? v : []).map((x) => String(x ?? '').replace(/[^\w-]/g, '').slice(0, 40)).filter(Boolean))].slice(0, max);
-const idOf = (v) => ids([v], 1)[0] ?? '';
+export const ids = (v, max) => [...new Set((Array.isArray(v) ? v : []).map((x) => String(x ?? '').replace(/[^\w-]/g, '').slice(0, 40)).filter(Boolean))].slice(0, max);
+export const idOf = (v) => ids([v], 1)[0] ?? '';
 /** What the story board adds to a beat. Only what's been set is kept, so a beat written before the board stays as it was. */
 function onBoard(b) {
   const o = {}; const mins = Math.round(Number(b.mins) * 2) / 2;
@@ -48,7 +48,7 @@ function onBoard(b) {
   if (b.parked === true) o.parked = true;                                                 // out of the story, kept to one side
   return o;
 }
-const listOf = (raw, max, make) => { const seen = new Set(); const out = []; for (const x of (Array.isArray(raw) ? raw : []).slice(0, max)) { const id = idOf(x?.id); if (!id || seen.has(id)) continue; const y = make(x, id); if (y) { seen.add(id); out.push(y); } } return out; };
+export const listOf = (raw, max, make) => { const seen = new Set(); const out = []; for (const x of (Array.isArray(raw) ? raw : []).slice(0, max)) { const id = idOf(x?.id); if (!id || seen.has(id)) continue; const y = make(x, id); if (y) { seen.add(id); out.push(y); } } return out; };
 const tint = (v) => Math.max(0, Math.min(11, Math.trunc(Number(v)) || 0));
 const cleanPerson = (p, id) => ({ id, name: line(p.name, LIMITS.name), tint: tint(p.tint), traits: listOf(p.traits, LIMITS.traits, (t, tid) => ({ id: tid, text: line(t.text, LIMITS.trait) })), ...Object.fromEntries(PAGE.map((k) => [k, text(p[k], LIMITS.page)])) });
 /** Takes only the fields that were sent. Words that are too long are refused by `tooLong` before this, never cut short without saying so. */
@@ -117,18 +117,21 @@ export function mergeList(from, mine, theirs) {
   spots.forEach((i, n) => { out[i] = sorted[n]; }); return out;
 }
 export const mergeBeats = mergeList;
-/** Two people's plans put together. `clashes` names the parts they both changed to something different; mine stands there until someone picks. */
-export function mergePlans(from, mine, theirs) {
+/**
+ * Two people's versions of one thing put together, field by field. `byId` are lists of things with ids, `orders` are only an order, so
+ * the later one stands. `clashes` names the parts they both changed to something different; mine stands there until someone picks.
+ */
+export function mergeFields({ fields, byId, orders = [] }, from, mine, theirs) {
   const now = { ...theirs }; const clashes = [];
-  for (const k of FIELDS) {
+  for (const k of fields) {
     if (same(from[k], mine[k]) || same(mine[k], theirs[k])) continue;
-    if (same(from[k], theirs[k])) { now[k] = mine[k]; continue; }
-    if (k === 'happens') { now[k] = mine[k]; continue; }   // only an order, so the later one stands
-    const both = k === 'beats' || BOARD.includes(k) ? mergeList(asList(from[k]), asList(mine[k]), asList(theirs[k])) : null;
+    if (same(from[k], theirs[k]) || orders.includes(k)) { now[k] = mine[k]; continue; }
+    const both = byId.includes(k) ? mergeList(asList(from[k]), asList(mine[k]), asList(theirs[k])) : null;
     now[k] = both ?? mine[k]; if (!both) clashes.push(k);
   }
   return { now, clashes };
 }
+export const mergePlans = (from, mine, theirs) => mergeFields({ fields: FIELDS, byId: ['beats', ...BOARD], orders: ['happens'] }, from, mine, theirs);
 
 export const words = (t) => (String(t).trim().match(/\S+/g) ?? []).length;
 /** Written, but not yet said to move the story or show who someone is. */

@@ -48,6 +48,16 @@ export async function itemCtx(env, actor, itemId, need = 'viewer') {
   return { item, ...ctx };
 }
 
+/** The story a project grew from: the first one filed under it, or null. */
+export const storyOf = (env, projectId) => env.DB.prepare('select id from story_items where project_id = ?1 and archived_at is null order by created_at limit 1').bind(projectId).first();
+/** A project made without an idea gets a card in the Story Department like any other, the first time something needs its story. */
+export async function startStory(env, { actor, project, asAdmin }) {
+  await env.DB.batch([
+    env.DB.prepare(`insert into story_items (id, studio_id, kind, title, project_id, created_by, updated_by) select ?1, ?2, 'napkin', ?3, ?4, ?5, ?5 where not exists (select 1 from story_items where project_id = ?4 and archived_at is null)`).bind(newId(), project.studio_id, project.title, project.id, actor.id),
+    logStatement(env, { actor, studioId: project.studio_id, projectId: project.id, action: act(asAdmin, 'story_idea_added'), detail: { title: project.title } }),
+  ]);
+}
+
 async function listStory({ env, actor, params }) {
   await needModule(env, 'story_dept');
   const ctx = await needStudio(env, actor, params.id);
@@ -85,7 +95,7 @@ async function getItem({ env, actor, params }) {
   const ctx = await itemCtx(env, actor, params.itemId);
   return json({
     item: { ...view(ctx.item), warnings: parseJson(ctx.item.warnings, []), scenes: parseJson(ctx.item.scenes, []) }, studio: { id: ctx.studio.id, name: ctx.studio.name },
-    canEdit: canEdit(ctx), pagesOn: await moduleOn(env, 'pages'), listOn: await moduleOn(env, 'studio_list'), planOn: await moduleOn(env, 'story_plan', ctx.item.project_id), guide: await guideState(env),
+    canEdit: canEdit(ctx), pagesOn: await moduleOn(env, 'pages'), listOn: await moduleOn(env, 'studio_list'), planOn: await moduleOn(env, 'story_plan', ctx.item.project_id), visionOn: await moduleOn(env, 'vision_book', ctx.item.project_id), guide: await guideState(env),
   });
 }
 

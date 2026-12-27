@@ -8,6 +8,7 @@ import { CATS, needsOf, pageOf, pagesOf } from '../lib/scenes';
 import { c } from '../theme';
 import { Pick } from './forms';
 import { Icon } from './icons';
+import { SceneLook } from './VisionParts';
 import { Btn, ErrorNote, Field, Loading, T } from './ui';
 
 const mono = Platform.select({ ios: 'Courier', android: 'monospace', default: '"Courier Prime", "Courier New", Courier, monospace' });
@@ -21,6 +22,7 @@ export default function SceneCard({ x, open }) {
   return (
     <View style={{ gap: 16 }}>
       <View><T kind="h2">{z.heading}</T><T kind="small">{pagesOf(z.eighths)} {z.eighths > 8 ? 'pages' : 'page'}</T></View>
+      <SceneLook looks={work.data.looks} number={z.number} />
       <View style={{ gap: 12 }}>
         <T kind="strong" accessibilityRole="header">What it needs</T>
         {needs.map((g) => (

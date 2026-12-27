@@ -3,6 +3,7 @@ import { json, readJson, HttpError, newId, nowIso, randomToken, sha256Hex, clean
 import { needProject, needModule, logStatement, moduleOn } from '../access.js';
 import { queueMail, flushOutbox, appLink, emailReady } from '../mail.js';
 import { SIGNED_STATUSES } from '../delivery.js';
+import { looksOf } from '../looks.js';
 import { afterPublish, extraLinkRecipient } from './csaddons.js';
 
 const CATEGORIES = ['cast', 'extras', 'props', 'wardrobe', 'vehicle', 'sfx', 'sound', 'makeup', 'stunts', 'set'];
@@ -19,7 +20,7 @@ async function getScript({ env, actor, params }) {
   for (const i of items) { if (!byScene.has(i.scene_id)) byScene.set(i.scene_id, []); byScene.get(i.scene_id).push(i); }
   return json({
     script: script ? { ...script, warnings: parseJson(script.warnings, []) } : null,
-    scenes: scenes.map((s) => ({ ...s, characters: parseJson(s.characters, []), items: byScene.get(s.id) ?? [] })),
+    scenes: scenes.map((s) => ({ ...s, characters: parseJson(s.characters, []), items: byScene.get(s.id) ?? [] })), looks: await looksOf(env, project.id),
   });
 }
 
@@ -104,7 +105,7 @@ async function listShots({ env, actor, params, url }) {
   const day = url.searchParams.get('day');
   const setups = (await env.DB.prepare(`select * from setups where project_id = ?1 and (?2 is null or day_id = ?2) order by day_id, letter, position`).bind(project.id, day || null).all()).results;
   const shots = (await env.DB.prepare('select s.* from shots s join setups x on x.id = s.setup_id where x.project_id = ?1 order by s.position').bind(project.id).all()).results;
-  return json({ setups: setups.map((s) => ({ ...s, shots: shots.filter((h) => h.setup_id === s.id).map((h) => ({ ...h, cameras: parseJson(h.cameras, ['A']), done: h.done === 1 })) })) });
+  return json({ setups: setups.map((s) => ({ ...s, shots: shots.filter((h) => h.setup_id === s.id).map((h) => ({ ...h, cameras: parseJson(h.cameras, ['A']), done: h.done === 1 })) })), looks: await looksOf(env, project.id) });
 }
 
 async function addSetup({ env, request, actor, params }) {

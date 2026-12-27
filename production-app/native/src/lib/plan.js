@@ -4,23 +4,26 @@
 import { changesIn, cleanPlan, listed, mergePlans, same } from '../../../web/src/lib/storyPlan.js';
 import { makeDraft } from './draft.js';
 
-export function makePlan({ load, send, ...timers }) {
+const PLAN = { part: 'plan', clean: cleanPlan, changes: changesIn, merge: mergePlans };
+export const makePlan = (o) => makeShared(PLAN, o);
+/** Anything two people can write at once: `part` is what the server calls it, and the rest are its rules (see storyPlan.js, visionBook.js). */
+export function makeShared({ part, clean, changes, merge }, { load, send, ...timers }) {
   let base = null; let d = null;
   const save = async (now, all) => {
     let mine = now;
     for (let go = 0; go < 4; go += 1) {
-      const f = cleanPlan(changesIn(base, mine)); if (!Object.keys(f).length) return all;
-      try { const r = await send({ ...f, baseVersion: base.version }); base = r.plan; return { ...all, plan: r.plan }; } catch (e) {
+      const f = clean(changes(base, mine)); if (!Object.keys(f).length) return all;
+      try { const r = await send({ ...f, baseVersion: base.version }); base = r[part]; return { ...all, [part]: r[part] }; } catch (e) {
         if (e.data?.code !== 'conflict') throw e;
-        const theirs = e.data.plan; const { now: both, clashes } = mergePlans(base, mine, theirs);
-        const typed = (cur) => mergePlans(mine, cur, both).now; d.take(typed);   // whatever was typed while this was on its way stays
+        const theirs = e.data[part]; const { now: both, clashes } = merge(base, mine, theirs);
+        const typed = (cur) => merge(mine, cur, both).now; d.take(typed);   // whatever was typed while this was on its way stays
         if (clashes.length) { d.look({ clash: { fields: clashes, by: theirs.updatedByName, theirs } }); throw Object.assign(new Error('Pick whose words stay, and it will save.'), { clash: true }); }
         base = theirs; mine = both;
       }
     }
     throw new Error('Someone else is changing this right now. It will try again when you write something.');
   };
-  d = makeDraft({ load: async () => { const all = await load(); const { dirty, saving } = d.get(); if (all.plan && !dirty && !saving) base = all.plan; return all; }, pick: (all) => all.plan ?? null, save, ...timers });
+  d = makeDraft({ load: async () => { const all = await load(); const { dirty, saving } = d.get(); if (all[part] && !dirty && !saving) base = all[part]; return all; }, pick: (all) => all[part] ?? null, save, ...timers });
   // The beats changed places here, so a script open beside them can move its pages without asking.
   const shifted = (was, c) => { if (!c.beats) return; const had = new Set(was.beats.map((b) => b.id)); const now = c.beats.filter((b) => had.has(b.id)); const old = was.beats.filter((b) => c.beats.some((x) => x.id === b.id)); if (now.some((b, i) => b.id !== old[i].id)) d.look({ moved: true }); };
   const steps = []; const told = () => d.look({ undo: steps.at(-1)?.say ?? '' });
@@ -34,7 +37,7 @@ export function makePlan({ load, send, ...timers }) {
     /** Takes back the last step and nothing else: words written since, and what someone else changed, stay. */
     undo() {
       for (let s = steps.pop(); s; s = steps.pop()) {
-        const now = d.get().now; const { now: back, clashes } = mergePlans({ ...now, ...s.after }, { ...now, ...s.before }, now);
+        const now = d.get().now; const { now: back, clashes } = merge({ ...now, ...s.after }, { ...now, ...s.before }, now);
         const out = Object.fromEntries(Object.keys(s.before).filter((k) => !clashes.includes(k) && !same(back[k], now[k])).map((k) => [k, back[k]])); if (Object.keys(out).length) { d.change(out); told(); shifted(now, out); return s.say; }
       }
       told(); return '';

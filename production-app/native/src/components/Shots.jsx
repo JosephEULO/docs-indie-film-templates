@@ -9,6 +9,7 @@ import { grouped, LETTERS, setupLine, setupName, withCamera } from '../lib/scene
 import { c, f } from '../theme';
 import { Pick } from './forms';
 import { Icon } from './icons';
+import { SceneLook } from './VisionParts';
 import { Btn, ErrorNote, Loading, T } from './ui';
 
 export default function Shots({ x }) {
@@ -53,7 +54,7 @@ export default function Shots({ x }) {
         return (
           <View key={z.id} style={s.setup}>
             <Pressable accessibilityRole="button" accessibilityLabel={`Setup ${z.letter}, ${setupName(z)}`} accessibilityState={{ selected: on }} onPress={() => card.show({ setup: z.id, letter: z.letter })} style={({ hovered }) => [s.top, (on || hovered) && { backgroundColor: on ? c.goldWash : c.raised }]}>
-              <Text style={[s.letter, on && { color: c.gold }]}>{z.letter}</Text><View style={{ flex: 1 }}><T kind="strong">{setupName(z)}</T><T kind="small">{setupLine(z)}</T></View>
+              <Text style={[s.letter, on && { color: c.gold }]}>{z.letter}</Text><View style={{ flex: 1 }}><T kind="strong">{setupName(z)}</T><T kind="small">{setupLine(z)}</T></View><SceneLook small looks={work.data.looks} number={z.scene_number} />
             </Pressable>
             {grouped(z.shots).map((g) => <View key={g.id}><T kind="small" style={s.group}>{g.label}</T>{g.shots.map((h) => shot(h, z))}</View>)}
             {canEdit && <Btn small quiet style={{ margin: 6 }} onPress={() => card.show({ setup: z.id, letter: z.letter, id: 'new' })}>Add a shot</Btn>}

@@ -18,6 +18,7 @@ import ExpenseCard, { expenseTitle } from '../../../components/ExpenseCard';
 import PayCard from '../../../components/PayCard';
 import SceneCard from '../../../components/SceneCard';
 import ShotCard, { shotTitle } from '../../../components/ShotCard';
+import VisionCard, { visionTitle } from '../../../components/VisionCard';
 import { ProjectFacts } from '../../../components/Inspector';
 import ListRow, { Strip } from '../../../components/ListRow';
 import PageBar from '../../../components/PageBar';
@@ -36,6 +37,7 @@ const PANELS = {
   pay: { Card: PayCard, title: (o) => (o.kind === 'rate' ? 'Rate' : 'Timecard') },
   script: { Card: SceneCard, title: (o) => `Scene ${o.number}` },
   shots: { Card: ShotCard, title: shotTitle },
+  vision: { Card: VisionCard, title: visionTitle },
 };
 // Here the screen and its panel read the same answer. Pay is three answers in one, and a part someone may not see comes back empty.
 const may = (path) => get(path).catch((e) => { if (e.status === 403) return null; throw e; });

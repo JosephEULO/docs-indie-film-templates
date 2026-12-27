@@ -19,6 +19,7 @@ import { ProjectPlan } from '../../../components/Plan';
 import ProjectIdea from '../../../components/ProjectIdea';
 import Script from '../../../components/Script';
 import Shots from '../../../components/Shots';
+import { ProjectVision } from '../../../components/Vision';
 import { ErrorNote, OnTheWeb, T, Toggle } from '../../../components/ui';
 
 const HERE = { idea: ProjectIdea, business: Business, cast: Cast, calls: Calls, cot: Cot, script: Script, shots: Shots, pay: Pay, expenses: Expenses, budget: Budget };
@@ -28,6 +29,7 @@ export default function Center() {
   const isScreen = SCREENS.some((s) => s.id === at) || at === 'settings'; const Here = HERE[at];
   if (at === 'editor') return <Editor key={x.project.id} x={x} />;   // it scrolls by itself, a line at a time
   if (at === 'board') return <ProjectBoard key={x.project.id} x={x} />;   // the board and the timeline scroll by themselves
+  if (at === 'vision') return <ProjectVision key={x.project.id} x={x} />;
   if (at === 'plan') return <ProjectPlan key={x.project.id} x={x} />;
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 40, gap: 14 }}>
