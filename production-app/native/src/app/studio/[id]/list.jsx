@@ -1,7 +1,7 @@
 // What You Got: the studio's people, places and gear, entered once and used on every project. The list is in the middle, and whatever
 // is tapped opens its card in the panel beside it.
 import { useCallback, useRef, useState } from 'react';
-import { FlatList, Linking, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { byOwner, KINDS, kitLine, matches } from '../../../../../web/src/lib/studioList.js';
 import { del, get, patch, post } from '../../../lib/api';
@@ -10,7 +10,7 @@ import { ADD, callTo, foldersOf, mapOf, sourceLine, studioBar } from '../../../l
 import { c, f } from '../../../theme';
 import Card, { count } from '../../../components/Card';
 import { Avatar, Btn, ErrorNote, Loading, T } from '../../../components/ui';
-import ListRow from '../../../components/ListRow';
+import ListRow, { Strip } from '../../../components/ListRow';
 import PageBar from '../../../components/PageBar';
 import Workspace from '../../../components/Workspace';
 
@@ -100,7 +100,7 @@ export default function WhatYouGot() {
   return (
     <Workspace title="What You Got" under={studio.name} back={{ ...back, label: `Back to ${studio.name}` }} beside={showing ? 'right' : 'left'} left={folded ? null : { label: 'Folders', body: <View>{tabs}<View style={{ marginTop: 22, alignItems: 'flex-start' }}><Btn small accessibilityRole="link" onPress={() => router.push('/profile')}>Your profile</Btn></View></View> }}
       right={desk || showing ? panel : null} bar={pagesOn ? (p) => <PageBar current="prep" to={studioBar(id, { story: storyOn, list: true })} {...p} /> : null}>
-      {folded && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 16, paddingTop: 6 }}>{tabs}</ScrollView>}
+      {folded && <Strip>{tabs}</Strip>}
       <FlatList key={shown} data={rows} keyExtractor={(i) => i.id ?? `kit-${i.owner}`} renderItem={({ item }) => draw(item)} ListHeaderComponent={top} ListFooterComponent={foot} keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 40, width: '100%', maxWidth: 900 }} />
     </Workspace>
   );

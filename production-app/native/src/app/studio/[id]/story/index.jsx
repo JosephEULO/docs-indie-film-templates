@@ -1,6 +1,6 @@
 // The Story Department: one per studio. Napkin ideas ask for nothing, imported scripts are kept apart, and either can become a project.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { get, patch, post, PREVIEW } from '../../../../lib/api';
 import { useAction, useLayout, useLoad } from '../../../../lib/hooks';
@@ -10,7 +10,7 @@ import { studioBar } from '../../../../lib/youGot';
 import { c, f } from '../../../../theme';
 import { paper, useHand } from '../../../../components/Idea';
 import { Btn, ErrorNote, Loading, T } from '../../../../components/ui';
-import ListRow from '../../../../components/ListRow';
+import ListRow, { Strip } from '../../../../components/ListRow';
 import PageBar from '../../../../components/PageBar';
 import Workspace from '../../../../components/Workspace';
 
@@ -68,7 +68,7 @@ export default function Shelf() {
   return (
     <Workspace title="Story Department" under={studio.name} back={{ ...back, label: `Back to ${studio.name}` }} left={beside ? { label: 'Folders', body: <View>{rows}</View> } : null}
       bar={pagesOn ? (x) => <PageBar current="story" to={studioBar(id, { story: true, list: s.data.listOn })} {...x} /> : null}>
-      {!beside && <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 16, paddingTop: 6 }}>{rows}</ScrollView>}
+      {!beside && <Strip>{rows}</Strip>}
       <View style={{ flex: 1 }} onLayout={(e) => setRoom(e.nativeEvent.layout.width)}>
         {cols > 0 && <FlatList key={`${shown}-${cols}`} data={cards} numColumns={cols} keyExtractor={(i) => i.id} renderItem={card} ListHeaderComponent={top} columnWrapperStyle={cols > 1 ? { gap: 14 } : undefined} contentContainerStyle={{ padding: pad, paddingBottom: 40, gap: 14 }} />}
       </View>

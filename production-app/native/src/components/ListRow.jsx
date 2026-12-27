@@ -1,12 +1,23 @@
+import { createContext, useContext, useEffect, useRef } from 'react';
 import { Link } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { c, f } from '../theme';
+
+const InStrip = createContext(null);
+/** The same lines as a side panel, laid along the top where there's no room for one. It slides so the one you're on is always in view. */
+export function Strip({ children }) {
+  const bar = useRef(null); const width = useRef(0);
+  const reveal = useRef(({ x, width: w }) => { bar.current?.scrollTo({ x: Math.max(0, x + w / 2 - width.current / 2), animated: false }); }).current;
+  return <InStrip.Provider value={reveal}><ScrollView ref={bar} horizontal showsHorizontalScrollIndicator={false} onLayout={(e) => { width.current = e.nativeEvent.layout.width; }} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 16, paddingTop: 6 }}>{children}</ScrollView></InStrip.Provider>;
+}
 
 /** One line in a side panel. The one you're on is lit. */
 export default function ListRow({ to, on, children, replace, count }) {
+  const reveal = useContext(InStrip); const at = useRef(null);
+  useEffect(() => { if (on && reveal && at.current) reveal(at.current); }, [on, reveal]);
   return (
     <Link href={to} replace={replace} asChild>
-      <Pressable aria-current={on ? 'page' : undefined} accessibilityState={{ selected: Boolean(on) }} style={StyleSheet.flatten([s.row, on && { backgroundColor: c.goldWash }])}>
+      <Pressable onLayout={(e) => { at.current = e.nativeEvent.layout; if (on && reveal) reveal(at.current); }} aria-current={on ? 'page' : undefined} accessibilityState={{ selected: Boolean(on) }} style={StyleSheet.flatten([s.row, on && { backgroundColor: c.goldWash }])}>
         <View style={s.line}><Text numberOfLines={1} style={[s.text, on && { color: c.gold, fontFamily: f.bold }]}>{children}</Text>{count !== undefined && <Text style={s.count}>{count}</Text>}</View>
       </Pressable>
     </Link>

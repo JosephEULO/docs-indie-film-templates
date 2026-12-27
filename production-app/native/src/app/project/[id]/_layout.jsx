@@ -1,6 +1,6 @@
 // A project: the frame, its data and the pages stay put while the work in the middle changes.
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 import { Slot, useGlobalSearchParams, useLocalSearchParams } from 'expo-router';
 import { OFF_PAGE, PAGES, placeFor, roomsOf } from '../../../../../web/src/lib/pages.js';
 import { get } from '../../../lib/api';
@@ -10,7 +10,7 @@ import { labelOf, openScreens } from '../../../lib/screens';
 import { Btn, ErrorNote, Loading, T } from '../../../components/ui';
 import CastCard from '../../../components/CastCard';
 import { ProjectFacts } from '../../../components/Inspector';
-import ListRow from '../../../components/ListRow';
+import ListRow, { Strip } from '../../../components/ListRow';
 import PageBar from '../../../components/PageBar';
 import Schedule from '../../../components/Schedule';
 import Workspace from '../../../components/Workspace';
@@ -50,10 +50,10 @@ export default function ProjectFrame() {
         schedule={<Schedule project={project} narrow={layout !== 'desk'} />}
         bar={paged ? (x) => <PageBar to={to} current={place.page} extra={[{ to: `/studio/${studio.id}`, icon: 'home', label: studio.name }, { to: to('modules'), icon: 'switches', label: 'Modules', on: at === 'modules' }]} {...x} /> : null}>
         {!beside && (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 14, paddingHorizontal: 16, paddingTop: 6 }}>
+          <Strip>
             {paged && page && <ListRow to={to(page.id)} on={onPage}>{page.label}</ListRow>}
             {[...rooms, ...off].map((r) => <ListRow key={r} to={to(r)} on={r === at}>{labelOf(r)}</ListRow>)}
-          </ScrollView>
+          </Strip>
         )}
         <View style={{ flex: 1 }}><Slot /></View>
       </Workspace>

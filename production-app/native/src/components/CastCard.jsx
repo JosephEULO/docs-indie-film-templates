@@ -78,7 +78,7 @@ function Picked({ p, list, d, onRoles, onClear }) {
 }
 
 function Person({ id, link: first, list, x }) {
-  const { isProducer, canEdit, kept, card, changed } = x; const r = useLoad(() => get(`/api/people/${id}`), [id]); const a = useAction(); const [link, setLink] = useState(first ?? null); const [said, say] = useState(''); const [sure, setSure] = useState('');
+  const { isProducer, canEdit, kept, card, changed } = x; const r = useLoad(() => get(`/api/people/${id}`), [id]); const a = useAction(); const [link, setLink] = useState(first ?? null); const [said, say] = useState(''); const [sure, setSure] = useState(''); const [, typed] = useState(0); // typing in the deal memo changes the button above it
   if (!r.data) return r.error ? <View style={{ gap: 10 }}><ErrorNote error={r.error} /><Btn onPress={r.reload}>Try again</Btn></View> : <Loading />;
   const { person: p, signatures, document } = r.data; const at = p.storedStatus; const locked = !['Invited', 'Profile complete', 'Memo sent'].includes(at);
   const act = (fn, word = '') => a.run(async () => { say(''); await fn(); say(word); setSure(''); await r.reload(); changed(); });
@@ -98,7 +98,7 @@ function Person({ id, link: first, list, x }) {
         <Section title="What they're owed"><Owed items={p.delivery.items} />{fills && <DeliverySetting {...p1} kept={kept} />}</Section>
         {mine && (kit.length > 0 || mine.available) ? <Section title="From What You Got">{kit.length > 0 && <T>Brings {kitLine(kit, 12)}</T>}{mine.available ? <T kind="small">Free: {mine.available}</T> : null}</Section> : null}
         <Fold title="Deal memo" lead={kept[memo] ? 'You haven\'t saved your changes yet.' : memoLines(p)[0]?.[1] || (fills ? 'Not filled in yet' : 'Nothing on it yet')} start={fills && (at === 'Profile complete' || Boolean(kept[memo]))}>
-          {fills ? <DealMemo key={JSON.stringify(p.deal)} p={p} kept={kept} name={memo} busy={a.busy} onSave={(deal) => act(() => saveMemo(deal), 'Deal memo saved')} /> : <View>{memoLines(p).map(([k, v]) => <Fact key={k} k={k} v={v} />)}</View>}
+          {fills ? <DealMemo key={JSON.stringify(p.deal)} p={p} kept={kept} name={memo} touched={() => typed((n) => n + 1)} busy={a.busy} onSave={(deal) => act(() => saveMemo(deal), 'Deal memo saved')} /> : <View>{memoLines(p).map(([k, v]) => <Fact key={k} k={k} v={v} />)}</View>}
         </Fold>
         <Fold title="Agreement" lead={signatures.length ? `${signatures.length} ${signatures.length === 1 ? 'signature' : 'signatures'}` : 'No signatures yet'}><Agreement document={document} signatures={signatures} /></Fold>
         <Section title="Call time">
@@ -172,8 +172,8 @@ function DeliverySetting({ p, id, act, busy, kept }) {
 }
 
 /** The blanks on the deal memo. The agreement's own words are never typed here. */
-function DealMemo({ p, kept, name, busy, onSave }) {
-  const [d, setD] = useState(kept[name] ?? p.deal ?? {}); const change = (q) => { const n = { ...d, ...q }; kept[name] = n; setD(n); }; const crew = p.kind === 'crew'; const comp = d.compensation || []; const has = (k) => comp.includes(k);
+function DealMemo({ p, kept, name, touched, busy, onSave }) {
+  const [d, setD] = useState(kept[name] ?? p.deal ?? {}); const change = (q) => { const n = { ...d, ...q }; kept[name] = n; setD(n); touched(); }; const crew = p.kind === 'crew'; const comp = d.compensation || []; const has = (k) => comp.includes(k);
   const box = (k, label, q) => <Field key={k} label={label} value={d[k] == null ? '' : String(d[k])} onChangeText={(v) => change({ [k]: v })} autoCorrect={false} {...q} />;
   const num = (k, label) => box(k, label, { keyboardType: 'decimal-pad', inputMode: 'decimal', style: s.half });
   return (
@@ -191,7 +191,7 @@ function DealMemo({ p, kept, name, busy, onSave }) {
       {!crew && box('workCopyTimeframe', 'Work copy timeframe, as printed on the memo')}
       {box('productionCompany', 'Production company', { autoCapitalize: 'words' })}{box('producerName', 'Producer name', { autoCapitalize: 'words' })}{box('locations', 'Locations', { autoCapitalize: 'words' })}
       <View style={s.two}>{box('jurisdictionState', 'Governing state', { autoCapitalize: 'words', style: s.half })}{box('jurisdictionCounty', 'County', { autoCapitalize: 'words', style: s.half })}</View>{box('ipOwner', 'IP owner', { autoCapitalize: 'words' })}
-      <View style={[s.row, { marginTop: 16 }]}><Btn disabled={busy} onPress={() => onSave(d)}>Save deal memo</Btn>{kept[name] && <Btn quiet onPress={() => { delete kept[name]; setD(p.deal ?? {}); }}>Undo changes</Btn>}</View>
+      <View style={[s.row, { marginTop: 16 }]}><Btn disabled={busy} onPress={() => onSave(d)}>Save deal memo</Btn>{kept[name] && <Btn quiet onPress={() => { delete kept[name]; setD(p.deal ?? {}); touched(); }}>Undo changes</Btn>}</View>
     </View>
   );
 }
