@@ -34,3 +34,11 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 
 /** "Jan 15, 2027", from the date alone, so it never slips a day in another time zone. */
 export function day(d) { const t = at(d); if (t === null) return ''; const x = new Date(t); return `${MON[x.getUTCMonth()]} ${x.getUTCDate()}, ${x.getUTCFullYear()}`; }
+
+/** A first and last day said once: "Jan 15 to 17, 2027". */
+export function span(a, b) {
+  if (!b || day(a) === day(b)) return day(a);
+  const x = new Date(at(a)); const y = new Date(at(b));
+  if (x.getUTCFullYear() !== y.getUTCFullYear()) return `${day(a)} to ${day(b)}`;
+  return `${MON[x.getUTCMonth()]} ${x.getUTCDate()} to ${x.getUTCMonth() === y.getUTCMonth() ? '' : `${MON[y.getUTCMonth()]} `}${y.getUTCDate()}, ${y.getUTCFullYear()}`;
+}

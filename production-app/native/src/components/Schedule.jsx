@@ -20,10 +20,11 @@ export default function Schedule({ project, narrow }) {
         <View style={s.ruler}>{plan.ticks.map((t) => <Text key={t.at} numberOfLines={1} style={[s.tick, { left: t.x * w + 5 }]}>{t.label}</Text>)}</View>
         {TRACKS.map(([t, l]) => (
           <View key={t} style={[s.track, { backgroundColor: c.panel }]}>
+            {plan.ticks.map((m) => <View key={m.at} style={[s.rule, { left: m.x * w }]} />)}
             {plan.clips.filter((x) => x.track === t).map((x) => {
               const wide = Math.max(6, x.w * w); const text = `${x.label}, ${x.days} day${x.days === 1 ? '' : 's'}`; const fits = wide > text.length * 6.6 + 14;
               return (
-                <View key={x.label} style={[s.lane, { left: x.x * w }]} accessibilityLabel={`${l}: ${text}`}>
+                <View key={x.label} style={[s.lane, { left: x.x * w }]} accessibilityLabel={text}>
                   <View style={[s.clip, { width: wide, backgroundColor: c[t] }]}>{fits && <Text numberOfLines={1} style={s.clipText}>{text}</Text>}</View>
                   {!fits && x.x * w + wide + text.length * 7 < w && <Text numberOfLines={1} style={[s.clipText, { color: c.muted, marginLeft: 6 }]}>{text}</Text>}
                 </View>
@@ -31,7 +32,6 @@ export default function Schedule({ project, narrow }) {
             })}
           </View>
         ))}
-        {plan.ticks.map((t) => <View key={t.at} pointerEvents="none" style={[s.rule, { left: t.x * w }]} />)}
         {plan.today !== null && <View pointerEvents="none" style={[s.head, { left: plan.today * w }]}><View style={s.flag} /></View>}
       </View>
     </View>

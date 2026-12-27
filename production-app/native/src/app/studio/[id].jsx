@@ -73,7 +73,7 @@ function Card({ p, on, press, hint }) {
     <Pressable accessibilityRole="button" accessibilityLabel={`${p.title}, ${p.type}, ${p.status}`} accessibilityHint={hint} accessibilityState={{ selected: on }} onPress={press} style={({ hovered }) => [s.card, { borderColor: on ? c.gold : hovered ? c.faint : c.line }]}>
       <View style={[s.plate, { backgroundColor: TINT[p.status] ?? c.raised }]}><Text numberOfLines={2} style={s.film}>{p.title}</Text></View>
       <View style={{ flexDirection: 'row', gap: 2 }}>{PHASES.map((x, i) => <View key={x} style={{ flex: 1, height: 4, backgroundColor: i <= at ? c.gold : c.line }} />)}</View>
-      <View style={s.foot}><T kind="small" numberOfLines={1} color={c.fg} style={{ flexShrink: 1 }}>{p.type}, {p.status.toLowerCase()}</T><T kind="small" numberOfLines={1}>{p.people} on it</T></View>
+      <View style={s.foot}><T kind="small" numberOfLines={1} color={c.fg} style={{ flexShrink: 1 }}>{p.type}, {p.status.toLowerCase()}</T><T kind="small" numberOfLines={1}>{p.people ? `${p.people} ${p.people === 1 ? 'person' : 'people'}` : 'No one yet'}</T></View>
     </Pressable>
   );
 }

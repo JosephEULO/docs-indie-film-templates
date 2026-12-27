@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { c, f } from '../theme';
 import { PREVIEW, SITE } from '../lib/api';
@@ -50,10 +51,15 @@ export function Avatar({ name = '?', size = 32 }) {
   const letters = name.split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
   return <View style={{ width: size, height: size, borderRadius: size * 0.24, backgroundColor: TINTS[n % TINTS.length], alignItems: 'center', justifyContent: 'center' }}><Text style={{ color: '#fff', fontFamily: f.bold, fontSize: size * 0.38 }}>{letters}</Text></View>;
 }
-/** Something that still lives in the web version. In the preview there is no real project to open, so it says what would happen. */
+/** Something that still lives in the web version. In the preview there is no real project to open, so a press says what would happen. */
 export function OnTheWeb({ to, children, main, small }) {
-  if (PREVIEW) return <T kind="small">In the real app, this opens the web version.</T>;
-  return <Btn main={main} small={small} accessibilityRole="link" onPress={() => Linking.openURL(`${SITE}/#${to}`)}>{children}</Btn>;
+  const [said, say] = useState(false);
+  return (
+    <View style={{ gap: 4, flexShrink: 1 }}>
+      <Btn main={main} small={small} accessibilityRole="link" onPress={() => (PREVIEW ? say(true) : Linking.openURL(`${SITE}/#${to}`))}>{children}</Btn>
+      {said && <T kind="small" accessibilityLiveRegion="polite">In the real app, this opens the web version.</T>}
+    </View>
+  );
 }
 export const Fact = ({ k, v }) => (v ? <View style={s.fact}><Text style={[s.small, { width: 96 }]}>{k}</Text><Text style={[s.body, { flex: 1 }]}>{v}</Text></View> : null);
 
@@ -64,7 +70,7 @@ const s = StyleSheet.create({
   title: { fontFamily: f.display, fontSize: 30, lineHeight: 34, color: c.fg },
   h2: { fontFamily: f.display, fontSize: 20, lineHeight: 25, color: c.fg },
   label: { fontFamily: f.mid, fontSize: 12.5, color: c.muted, marginBottom: 5 },
-  input: { height: 44, borderRadius: 5, borderWidth: 1, borderColor: c.line, backgroundColor: c.desk, color: c.fg, paddingHorizontal: 12, fontFamily: f.body, fontSize: 16 },
+  input: { height: 44, width: '100%', minWidth: 0, borderRadius: 5, borderWidth: 1, borderColor: c.line, backgroundColor: c.desk, color: c.fg, paddingHorizontal: 12, fontFamily: f.body, fontSize: 16 },
   btn: { minHeight: 44, borderRadius: 5, borderWidth: 1, borderColor: 'transparent', paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center', alignSelf: 'flex-start' },
   btnSmall: { minHeight: 34, paddingHorizontal: 12 },
   btnText: { fontFamily: f.bold, fontSize: 14, color: c.fg },

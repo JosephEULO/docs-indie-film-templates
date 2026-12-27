@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { pickLayout, startOpen, docks } from '../native/src/lib/layout.js';
-import { scheduleOf, day } from '../native/src/lib/schedule.js';
+import { scheduleOf, day, span } from '../native/src/lib/schedule.js';
 import { openScreens, SCREENS, ABOUT } from '../native/src/lib/screens.js';
 import { PAGES } from '../web/src/lib/pages.js';
 
@@ -25,6 +25,7 @@ test('the schedule is made only from the project\'s own dates', () => {
   assert.equal(scheduleOf({ dates: {} }), null); assert.equal(scheduleOf(null), null);
   assert.deepEqual(scheduleOf({ dates: { shootStart: '2027-01-15' } }).clips.map((c) => [c.track, c.days]), [['shoot', 1]]);
   assert.equal(scheduleOf(film, Date.parse('2029-01-02')).today, null); assert.equal(day('2027-01-15'), 'Jan 15, 2027'); assert.equal(day(''), '');
+  assert.equal(span('2027-01-15', '2027-01-17'), 'Jan 15 to 17, 2027'); assert.equal(span('2027-01-30', '2027-02-02'), 'Jan 30 to Feb 2, 2027'); assert.equal(span('2026-12-30', '2027-01-02'), 'Dec 30, 2026 to Jan 2, 2027'); assert.equal(span('2027-01-15', null), 'Jan 15, 2027');
 });
 test('a project opens the screens whose module is on, and Settings only for producers', () => {
   const mods = [{ id: 'cast', on: true }, { id: 'timecards', on: true }, { id: 'script', on: false }];

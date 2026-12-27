@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { del, post } from '../lib/api';
 import { useAction } from '../lib/hooks';
-import { day } from '../lib/schedule';
+import { day, span } from '../lib/schedule';
 import { useSession } from '../lib/session';
 import { c } from '../theme';
 import { Icon } from './icons';
@@ -19,11 +19,11 @@ export function ProjectFacts({ project, people, role, openable }) {
       <T kind="h2">{project.title}</T>
       <View style={{ marginTop: 8 }}>
         <Fact k="Type" v={project.type} /><Fact k="Phase" v={project.status} />
-        <Fact k="Shoot" v={d.shootStart ? `${day(d.shootStart)}${d.shootEnd && d.shootEnd !== d.shootStart ? ` to ${day(d.shootEnd)}` : ''}` : 'No dates yet'} />
+        <Fact k="Shoot" v={d.shootStart ? span(d.shootStart, d.shootEnd) : 'No dates yet'} />
         <Fact k="Picture lock" v={day(d.lock)} />
         {people !== undefined && <Fact k="Cast and crew" v={String(people)} />}
         {project.settings && <Fact k="Signing" v={project.settings.signing === 'docusign' ? 'DocuSign' : 'In the app'} />}
-        <Fact k="Your role" v={role} />
+        <Fact k="Your role" v={role && role[0].toUpperCase() + role.slice(1)} />
       </View>
       {openable && <Btn main style={{ marginTop: 14 }} onPress={() => router.push(`/project/${project.id}`)}>Open project</Btn>}
     </View>
