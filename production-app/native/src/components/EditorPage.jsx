@@ -47,7 +47,7 @@ const Line = memo(function Line({ ed, el, top, sheet, pad, col, label, page, not
       {page ? <View style={[s.turn, { marginHorizontal: -pad, paddingRight: 12 }]}><Text style={s.pageNo}>{page}.</Text></View> : null}
       <View>
         {lit && !still && <View style={[s.lit, { left: -pad }]} />}
-        {label ? <><Text accessible={false} style={[s.no, { left: -pad + 5, width: pad - 8, textAlign: 'right' }]}>{label}</Text>{pad >= 40 && <Text accessible={false} style={[s.no, { right: -pad + 5, width: pad - 10 }]}>{label}</Text>}</> : null}
+        {label ? <><Text accessible={false} style={[s.no, { left: -pad + 5, width: pad - (pad >= 40 ? 17 : 10), textAlign: 'right' }]}>{label}</Text>{pad >= 40 && <Text accessible={false} style={[s.no, { right: -pad + 5, width: pad - 10 }]}>{label}</Text>}</> : null}
         <View style={{ marginLeft: box.left, marginRight: box.right }}>
           {still ? <Text ref={ref} onPress={ed.canEdit ? () => ed.focus(el.id) : undefined} maxFontSizeMultiplier={1.3} style={[text, el.omitted && { color: paper.soft }]}>{SP.displayText(el) || ' '}</Text> : (
             <>

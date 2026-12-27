@@ -96,7 +96,7 @@ function Writing({ x, ed }) {
         <View style={{ flex: 1, minWidth: 0 }}><Text numberOfLines={1} style={s.name}>{meta.title}</Text>
           <Text numberOfLines={1} accessibilityLiveRegion="polite" style={[s.state, ['conflict', 'error', 'offline'].includes(w.status) && { color: c.bad }]}>{w.said || (w.presence.length > 0 && w.status === 'saved' ? hereLine(w.presence) : STATUS[w.status])}</Text></View>
         {!narrow && rev && <Rev name={rev}>{rev} revisions</Rev>}{!narrow && meta.scenesLocked && <Tag tone="info">Scenes locked</Tag>}
-        {ed.canEdit && <>{tap('Undo', 'undo', can.undo, ed.undo)}{tap('Redo', 'redo', can.redo, ed.redo)}</>}
+        {ed.canEdit && !w.looking && <>{tap('Undo', 'undo', can.undo, ed.undo)}{tap('Redo', 'redo', can.redo, ed.redo)}</>}
         {!desk && <Btn small onPress={() => open()}>Tools</Btn>}
       </View>
       {conflict && (

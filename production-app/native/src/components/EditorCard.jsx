@@ -89,7 +89,7 @@ function History({ x, ed, w, away }) {
   const r = useLoad(() => get(`/api/editor/${ed.id}/versions`), [ed.id, w.meta.version]); const a = useAction(); const [label, setLabel] = useState(''); const [ask, setAsk] = useState(null); const act = (fn) => a.run(async () => { await fn(); setAsk(null); r.reload(); });
   return (
     <View style={{ gap: 10 }}>
-      {ed.canEdit && <View style={[s.line, { alignItems: 'flex-end' }]}><Field label="Save a version with a name" value={label} onChangeText={setLabel} maxLength={120} placeholder="Table read draft" style={{ flex: 1, minWidth: 150, marginTop: 0 }} /><Btn main disabled={a.busy || !label.trim()} onPress={() => act(async () => { await ed.keep(label.trim()); setLabel(''); })}>Save</Btn></View>}
+      {ed.canEdit && <View style={[s.line, { alignItems: 'flex-end' }]}><Field label="Save a version with a name" value={label} onChangeText={setLabel} maxLength={120} placeholder="Table read draft" style={{ flex: 1, minWidth: 150, marginTop: 0 }} /><Btn main style={{ alignSelf: 'flex-end' }} disabled={a.busy || !label.trim()} onPress={() => act(async () => { await ed.keep(label.trim()); setLabel(''); })}>Save</Btn></View>}
       <T kind="small">The app also keeps a copy every few saves, and before anything big changes. {x.isProducer ? 'Bringing one back keeps the script as it is now, too.' : 'A producer can bring one back.'}</T>
       {r.loading && !r.data && <Loading />}<ErrorNote error={r.error || a.error} />
       {r.data?.versions.map((v) => (
@@ -126,7 +126,7 @@ function Export({ ed, w }) {
     <View>
       <Btn main disabled={a.busy} onPress={() => run(pdf.id)}>Print or save as PDF</Btn>
       <Check label="Scene numbers on both sides" on={numbers} onChange={setNumbers} />{(w.meta.revision?.sets || []).length > 0 && <Check label="Tint the pages that carry revisions" on={color} onChange={setColor} />}
-      <T kind="strong" style={{ marginTop: 12 }}>For another app</T>
+      <T kind="strong" style={{ marginTop: 12, marginBottom: 8 }}>For another app</T>
       {SP.EXPORTS.slice(1).map((e) => <Pressable key={e.id} accessibilityRole="button" disabled={a.busy} onPress={() => run(e.id)} style={({ hovered }) => [s.item, { marginHorizontal: -8, paddingHorizontal: 8 }, hovered && { backgroundColor: c.raised }]}><T kind="strong" color={c.gold}>{e.label}</T><T kind="small">{e.note}</T></Pressable>)}
       {said ? <T kind="small" color={c.ok} accessibilityLiveRegion="polite" style={{ marginTop: 8 }}>{said}</T> : null}<ErrorNote error={a.error} />
       <T kind="small" style={{ marginTop: 14 }}>WriterDuet keeps its own .wdz format private. It opens the Final Draft and Fountain files fine.</T>
