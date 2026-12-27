@@ -136,7 +136,7 @@ async function createProject({ env, request, actor, params }) {
 async function moduleList(env, projectId) {
   return (await env.DB.prepare(
     `select a.id, a.label, a.phase, a.enabled as app_enabled, pm.enabled as project_enabled from app_modules a
-     left join project_modules pm on pm.module_id = a.id and pm.project_id = ?1 where a.id not in ('invite_only', 'my_dashboard') order by case a.phase when 'core' then 0 when 'mvp' then 1 when 'service' then 2 when 'phase2' then 3 else 4 end, a.rowid`,
+     left join project_modules pm on pm.module_id = a.id and pm.project_id = ?1 where a.id not in ('invite_only', 'my_dashboard', 'activity_log') order by case a.phase when 'core' then 0 when 'mvp' then 1 when 'service' then 2 when 'phase2' then 3 else 4 end, a.rowid`,
   ).bind(projectId).all()).results.map((m) => ({ id: m.id, label: m.label, phase: m.phase, appOn: m.app_enabled === 1,
     on: m.app_enabled === 1 && (m.project_enabled === null ? true : m.project_enabled === 1) }));
 }

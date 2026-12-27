@@ -2,12 +2,14 @@
 import { clock, many } from './calls.js';
 import { todayIs } from './dates.js';
 import { day } from './schedule.js';
+import { sentence } from '../../../web/src/lib/activity.js';
 
 const list = (names, n) => (n > names.length ? `${names.join(', ')} and ${n - names.length} more` : names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
 /** `ask` is what to do, `why` is about what, `to` is where it's done. The film's name is said on every one. */
 const DATE = { lock: 'Lock the picture', release: 'Release the film' };
 const WORDS = {
   access: (n) => [`Answer ${many(n.n, 'request')} for access`, 'They want to start a studio', '/admin/access', 'team'],
+  news: (n) => (n.n === 1 ? [sentence(n.latest), 'New in the activity log', '/admin/activity', 'activity'] : [`Look at ${n.n} new things in the activity log`, `The latest: ${sentence(n.latest)}`, '/admin/activity', 'activity']),
   own_profile: () => ['Fill in your profile', 'Your roles and gear, once, for every project', '/profile', 'card'],
   profile: (n) => ['Fill in your details', `${n.project} invited you`, `/work/${n.personId}`, 'card'],
   memo: (n) => ['Read your deal memo', n.project, `/work/${n.personId}`, 'story'],
@@ -37,7 +39,7 @@ export function ahead(days, now = new Date()) {
 export function board({ needs = [], days = [] }, { profile, now } = {}) {
   const left = ahead(days, now); const next = left.find((d) => d.sent) ?? null;
   const calls = left.filter((d) => d.confirmed === false && d !== next).map((d) => ({ ...d, kind: 'call' }));
-  const own = (n) => (n.kind === 'access' || n.kind === 'call' || n.personId ? 0 : 1);
+  const own = (n) => (n.kind === 'news' || n.kind === 'access' || n.kind === 'call' || n.personId ? 0 : 1);
   const all = [...calls, ...(profile === false ? [{ kind: 'own_profile' }] : []), ...needs].map((n, i) => ({ n, i, w: say(n) })).filter((x) => x.w)
     .sort((a, b) => Number(b.w.late) - Number(a.w.late) || own(a.n) - own(b.n) || a.i - b.i);
   return { next, needs: all.map((x) => x.w), later: left.filter((d) => d !== next) };

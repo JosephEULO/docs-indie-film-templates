@@ -14,7 +14,7 @@ const GROUPS = [['core', 'Always on'], ['mvp', 'The first version'], ['phase2', 
 
 export function Switches({ d, reload }) {
   const { reload: again } = useSession(); const a = useAction(); const [said, say] = useState('');
-  const flip = (m) => (enabled) => a.run(async () => { await put(`/api/admin/modules/${m.id}`, { enabled }); await reload(); if (['invite_only', 'my_dashboard', 'studio_list'].includes(m.id)) again(); });
+  const flip = (m) => (enabled) => a.run(async () => { await put(`/api/admin/modules/${m.id}`, { enabled }); await reload(); if (['invite_only', 'my_dashboard', 'studio_list', 'activity_log'].includes(m.id)) again(); });
   return (
     <View>
       <T>Switching a module on makes it available to every project. A producer can still switch it off for theirs. New ones start off.</T><ErrorNote error={a.error} />
@@ -43,27 +43,27 @@ export function Access() {
   );
 }
 
-export function AllStudios({ d, open }) {
+export function AllStudios({ d, open, log }) {
   return (
     <View><T style={{ marginBottom: 10 }}>Opening someone else's studio from here is as Super Admin, and what you change in it is logged.</T>
-      {d.studios.map((x) => <Pressable key={x.id} accessibilityRole="link" onPress={() => open(`/studio/${x.id}`)} style={({ hovered }) => [s.row, hovered && { backgroundColor: c.head }]}><View style={{ flex: 1 }}><T kind="strong">{x.name}</T><T kind="small">Owner: {x.owner_name}</T></View><T kind="small" style={{ textAlign: 'right' }}>{many(x.projects, 'project')}{'\n'}{many(x.team, 'person', 'people')} on the team</T></Pressable>)}
+      {d.studios.map((x) => <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Pressable accessibilityRole="link" onPress={() => open(`/studio/${x.id}`)} style={({ hovered }) => [s.row, { flex: 1 }, hovered && { backgroundColor: c.head }]}><View style={{ flex: 1 }}><T kind="strong">{x.name}</T><T kind="small">Owner: {x.owner_name}</T></View><T kind="small" style={{ textAlign: 'right' }}>{many(x.projects, 'project')}{'\n'}{many(x.team, 'person', 'people')} on the team</T></Pressable>{log && <Btn small quiet style={{ alignSelf: 'center' }} accessibilityLabel={`What's been done in ${x.name}`} onPress={() => open(`/admin/activity?studio=${x.id}`)}>Activity</Btn>}</View>)}
       {!d.studios.length && <T style={{ marginTop: 10 }}>No studios yet.</T>}
     </View>
   );
 }
 
-export function AllPeople({ d, me, reload }) {
+export function AllPeople({ d, me, reload, log, open }) {
   const [q, setQ] = useState(''); const find = q.trim().toLowerCase(); const list = d.users.filter((u) => !find || `${u.name} ${u.email}`.toLowerCase().includes(find));
-  return <View>{d.users.length > 5 && <Field label="Find someone" value={q} onChangeText={setQ} autoCorrect={false} autoCapitalize="none" placeholder="Name or email" />}<View style={{ marginTop: 10 }}>{list.map((u) => <Person key={u.id} u={u} me={me} reload={reload} />)}</View>{!list.length && <T>Nobody matches "{q}".</T>}</View>;
+  return <View>{d.users.length > 5 && <Field label="Find someone" value={q} onChangeText={setQ} autoCorrect={false} autoCapitalize="none" placeholder="Name or email" />}<View style={{ marginTop: 10 }}>{list.map((u) => <Person key={u.id} u={u} me={me} reload={reload} see={log && (() => open(`/admin/activity?person=${u.id}`))} />)}</View>{!list.length && <T>Nobody matches "{q}".</T>}</View>;
 }
-function Person({ u, me, reload }) {
+function Person({ u, me, reload, see }) {
   const [open, setOpen] = useState(false); const a = useAction(); const admin = u.role === 'super_admin'; const paid = u.paid_until?.slice(0, 10) || ''; const [until, setUntil] = useState(paid); const change = (b) => a.run(async () => { await put(`/api/admin/users/${u.id}`, b); await reload(); });
   return (
     <View style={s.person}>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open} onPress={() => setOpen(!open)} style={({ hovered }) => [s.head, hovered && { backgroundColor: c.head }]}><Avatar name={u.name} /><View style={{ flex: 1, minWidth: 0 }}><T kind="strong" numberOfLines={1}>{u.name}{u.id === me.id ? ' (you)' : ''}</T><T kind="small" numberOfLines={1}>{u.email}</T></View><T kind="small" color={admin ? c.gold : undefined}>{admin ? 'Super Admin' : u.source === 'community' ? 'Member' : 'Signs in by email'}</T></Pressable>
       {open && (
         <View style={s.more}>
-          <T kind="small">Last here {when(u.last_seen_at)}</T>
+          <T kind="small">Last here {when(u.last_seen_at)}</T>{see && <Btn small onPress={see}>See what they've done</Btn>}
           {u.source !== 'community' && !admin && <View style={s.ask}><DayField label="Can start studios until" value={until} onChange={setUntil} style={{ flexGrow: 1, flexBasis: 200 }} /><Btn small disabled={a.busy || until === paid} onPress={() => change({ paidUntil: until || null })}>Save the date</Btn></View>}
           {u.id === me.id ? <T kind="small">Another Super Admin can change your access.</T> : admin
             ? <Sure ask="Take away Super Admin" sure={`Take it away from ${u.name}`} disabled={a.busy} onSure={() => change({ role: 'user' })} />
