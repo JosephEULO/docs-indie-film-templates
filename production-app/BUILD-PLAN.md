@@ -105,6 +105,8 @@ With all of them run, the database would have 108 tables and 72 switches.
 - With more than 50 emails, the rest wait for a daily job.
 - The map search finds towns, not street addresses.
 
+The new app's fuller call sheet (`cs_plus`) deals with all four, with street addresses for the United States only.
+
 **On hold by Joey:** branch `claude/project-thread-7c9k01`, with the December agreements and actor delivery dates. Don't merge it.
 
 ## 5. Where the details are
