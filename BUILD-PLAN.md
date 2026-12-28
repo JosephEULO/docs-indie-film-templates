@@ -36,3 +36,6 @@ Example (illustrative): P2-004 | searchable directory | depends P1-001 | accepta
 - Architectural impact: none. Documents only; no modules, interfaces, dependencies or data change. Rollback: remove the two new files.
 - Scope change (2026-12-23T16:52:09-05:00, owner's word): the crew agreement is now titled Collaborators Bill of Rights Agreement, file `IFC Collaborators Bill of Rights Agreement 12_23_2026.pdf` (replaces the file name `IFC Sweat Equity Agreement -12_23_2026.pdf` above), and the actor deal memo's signature line names the Actor's Bill of Rights Agreement. Acceptance: these names change and no other wording does.
 - Status (2026-12-23T17:35:02-05:00): Completed. Merge approved by the owner, pull request #2.
+
+## Task STUDIO-RN-001 — Studio app in React Native (2026-12-28T08:55:46-05:00)
+- Scope, status by module, what it waits on and test evidence are kept in one place: `production-app/BUILD-PLAN.md`. Owner: Claude Code (cloud). Branch: claude/react-native-app. Status: In Progress (built and switched off; going live and independent review are open).

@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { asAdmin, KINDS, kindOf, tell } from '../../../web/src/lib/activity.js';
+import { asAdmin, KINDS, kindOf, tell, withOlder } from '../../../web/src/lib/activity.js';
 import { get, put } from '../lib/api';
 import { byDay } from '../lib/activity';
 import { clock, when } from '../lib/calls';
@@ -32,13 +32,13 @@ export function StudioLog({ id, q, modules }) {
 }
 
 function LogView({ base, q, names, picks, intro, looked, oneStudio }) {
-  const router = useRouter(); const a = useAction(); const [room, setRoom] = useState(0); const [older, setOlder] = useState({ key: '', rows: [], more: false });
+  const router = useRouter(); const a = useAction(); const [room, setRoom] = useState(0); const [older, setOlder] = useState(null);
   const chosen = (n) => ({ studio: n.studio || undefined, project: n.project || undefined, person: n.person || undefined, kind: n.kind || undefined });
   const want = ['studio', 'project', 'person', 'kind'].filter((k) => q[k]).map((k) => `${k}=${encodeURIComponent(q[k])}`).join('&'); const r = useLoad(() => get(`${base}${want ? `?${want}` : ''}`), [base, want]);
   const newest = r.data?.newest; useEffect(() => { looked?.(newest); }, [newest]);
   const set = (k, v) => router.setParams(chosen({ ...q, [k]: v })); const all = [...picks(r.data), ['kind', 'What was done', [['', 'Everything'], ...KINDS]]];
-  const extra = older.key === want ? older : null; const rows = [...(r.data?.rows ?? []), ...(extra?.rows ?? [])]; const more = extra ? extra.more : r.data?.more; const news = r.data?.news ?? []; const wide = room >= 600; const half = { marginTop: 0, width: wide ? Math.min(220, Math.floor((room - 20) / 3)) : room ? Math.floor((room - 10) / 2) : '48%' };
-  const next = () => a.run(async () => { const o = await get(`${base}?${want ? `${want}&` : ''}before=${rows.at(-1).id}`); setOlder({ key: want, rows: [...(extra?.rows ?? []), ...o.rows], more: o.more }); });
+  const { rows, more } = withOlder(r.data, older, want); const news = r.data?.news ?? []; const wide = room >= 600; const half = { marginTop: 0, width: wide ? Math.min(220, Math.floor((room - 20) / 3)) : room ? Math.floor((room - 10) / 2) : '48%' };
+  const next = () => a.run(async () => { const o = await get(`${base}?${want ? `${want}&` : ''}before=${rows.at(-1).id}`); setOlder({ key: want, rows: [...rows.slice(r.data.rows.length), ...o.rows], more: o.more }); });
   return (
     <View key="log" onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ gap: 18 }}>
       <T>{intro}</T>

@@ -99,3 +99,9 @@ export const NEWS = ['account_deletion_requested', 'account_deletion_cancelled',
 
 /** What stays with Super Admins even in a studio's own log: a report is private, and its owner may be who it's about. */
 export const NOT_FOR_STUDIOS = ['report_closed', 'admin_report_closed'];
+
+/** The first page and whatever was opened after it. `older` is null until someone asks, and counts only for the filters it was asked with. */
+export function withOlder(first, older, want) {
+  const extra = older && older.key === want ? older : null;
+  return { rows: [...(first?.rows ?? []), ...(extra?.rows ?? [])], more: extra ? extra.more : Boolean(first?.more) };
+}

@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { startWorker, seedProduction } from './harness.mjs';
-import { actionsOf, asAdmin, baseOf, KINDS, kindOf, NEWS, NOT_FOR_STUDIOS, sentence, tell } from '../web/src/lib/activity.js';
+import { actionsOf, asAdmin, baseOf, KINDS, kindOf, NEWS, NOT_FOR_STUDIOS, sentence, tell, withOlder } from '../web/src/lib/activity.js';
 import { byDay, foldRows } from '../native/src/lib/activity.js';
 import { board, say } from '../native/src/lib/home.js';
 
@@ -85,4 +85,13 @@ test('the app shows them by day, with a run of the same thing folded into one li
   const days = byDay([row(9, 'budget_line_added', 27), row(8, 'budget_line_added', 27), row(7, 'budget_line_added', 27, { actor_id: 'b' }), row(6, 'budget_line_added', 26), row(5, 'memo_sent', 24)], now);
   assert.deepEqual(days.map((d) => [d.name, d.runs.map((r) => r.map((x) => x.id))]), [['Today', [[9, 8], [7]]], ['Yesterday', [[6]]], ['Thursday, Dec 24', [[5]]]]); assert.deepEqual(foldRows([]), []);
   assert.equal(board({ needs: [{ kind: 'news', n: 1, latest: { action: 'studio_created', actor_id: 'x', actor_name: 'Lu', detail: { name: 'Lu Films' } } }] }).needs[0].ask, 'Lu started a studio, Lu Films');
+});
+
+test('Show older is offered from the start, and older entries stay with the filters they were asked for', () => {
+  const first = { rows: [{ id: 9 }, { id: 8 }], more: true }; const ids = (x) => x.rows.map((r) => r.id);
+  assert.deepEqual(withOlder(undefined, null, ''), { rows: [], more: false });
+  assert.equal(withOlder(first, null, '').more, true); assert.equal(withOlder({ ...first, more: false }, null, '').more, false);
+  const older = { key: '', rows: [{ id: 7 }], more: false };
+  assert.deepEqual(ids(withOlder(first, older, '')), [9, 8, 7]); assert.equal(withOlder(first, older, '').more, false);
+  assert.deepEqual(ids(withOlder(first, older, 'kind=money')), [9, 8]); assert.equal(withOlder(first, older, 'kind=money').more, true);
 });
