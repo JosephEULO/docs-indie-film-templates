@@ -2,6 +2,7 @@
 import { clock, many } from './calls.js';
 import { todayIs } from './dates.js';
 import { day } from './schedule.js';
+import { titleOf } from './datesBoard.js';
 import { sentence } from '../../../web/src/lib/activity.js';
 
 const list = (names, n) => (n > names.length ? `${names.join(', ')} and ${n - names.length} more` : names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : names[0]);
@@ -20,6 +21,7 @@ const WORDS = {
   card_back: (n) => [n.n === 1 ? 'Fix a timecard that was sent back' : `Fix ${n.n} timecards that were sent back`, n.project, `/work/${n.personId}`, 'clock'],
   receipt_back: (n) => [n.n === 1 ? 'Fix a receipt that was sent back' : `Fix ${n.n} receipts that were sent back`, n.project, n.personId ? `/work/${n.personId}` : `/project/${n.projectId}/expenses`, 'pay'],
   got_copy: (n) => ['Say you have your copy', n.project, `/work/${n.personId}`, 'delivery'],
+  festival: (n) => [n.n === 1 ? `${n.project} got into ${n.name || 'a festival'}` : `${n.project} got into ${n.n} festivals`, 'Good news, with pictures and words to share', `/work/${n.personId}`, 'delivery'],
   credit_live: (n) => ['Say when your credit is live', n.project, `/work/${n.personId}`, 'delivery'],
   call: (n) => ['Confirm your call', `${n.project}, ${day(n.date)} at ${clock(n.call)}`, `/call/${n.id}`, 'clock'],
   countersign: (n) => [`Countersign for ${list(n.names, n.n)}`, n.project, `/project/${n.projectId}/cast`, 'team'],
@@ -27,7 +29,7 @@ const WORDS = {
   memo_out: (n) => [`Send ${list(n.names, n.n)} ${n.n === 1 ? 'a deal memo' : 'their deal memos'}`, n.project, `/project/${n.projectId}/cast`, 'team'],
   copies: (n) => [`Send ${list(n.names, n.n)} ${n.n === 1 ? 'their copy' : 'their copies'}`, `${n.project}, ${n.late ? 'was due' : n.n === 1 ? 'due' : 'the first is due'} ${day(n.due)}`, `/project/${n.projectId}/cast`, 'delivery'],
   cards: (n) => [`Check ${many(n.n, 'timecard')}`, n.project, `/project/${n.projectId}/pay`, 'clock'],
-  date: (n) => [n.auto === 'right' ? `Renew ${n.name}` : DATE[n.auto] ?? n.title, `${n.project}, ${n.auto === 'right' ? (n.late ? 'it ran out' : 'it runs out') : n.late ? 'was due' : 'due'} ${day(n.due)}`, `/project/${n.projectId}/dates`, 'schedule'],
+  date: (n) => [n.auto === 'right' ? `Renew ${n.name}` : n.auto === 'festival' ? titleOf(n) : DATE[n.auto] ?? n.title, `${n.project}, ${n.auto === 'right' ? (n.late ? 'it ran out' : 'it runs out') : n.late ? 'was due' : 'due'} ${day(n.due)}`, `/project/${n.projectId}/dates`, 'schedule'],
   receipts: (n) => [`Check ${many(n.n, 'receipt')}`, n.project, `/project/${n.projectId}/expenses`, 'pay'],
 };
 export const say = (n) => { const w = WORDS[n.kind]?.(n); return w && { key: [n.kind, n.card ? n.projectId + n.card : n.personId ?? n.projectId ?? n.id ?? ''].join(), ask: w[0], why: w[1], to: w[2], icon: w[3], late: Boolean(n.late) }; };

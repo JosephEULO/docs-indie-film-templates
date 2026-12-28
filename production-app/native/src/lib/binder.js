@@ -9,13 +9,14 @@ import { isLink } from '../../../web/src/lib/visionBook.js';
 import { clipsCsv, fileName, luaScript } from '../../../web/src/lib/davinci.js';
 import { looksFor } from '../../../web/src/lib/postPlan.js';
 import { pageHtml as filmHtml, snapshotOf } from '../../../web/src/lib/filmPage.js';
+import { packOf } from '../../../web/src/lib/festivals.js';
 import { imdbPack, mdbFile } from '../../../web/src/lib/listings.js';
 import { faceOk, posterOf } from '../../../web/src/lib/marketing.js';
 import * as P from './binderPapers.js';
 import { many } from './calls.js';
 import { packetBlocks } from './cot.js';
 import { sheetOf } from './footage.js';
-import { imdbText } from './marketing.js';
+import { imdbText, packText } from './marketing.js';
 import { lutOf } from './post.js';
 import { day } from './schedule.js';
 import { certificateBlocks, certificateTitle, doneOnes } from './registry.js';
@@ -37,8 +38,9 @@ async function theMarketing(b) {
   let n = 0; const first = posterOf(now); if (first) { const f = await one(first.id, 'The poster'); if (f) b.put(`Poster.${f.ext}`, f.data); }
   for (const q of now.pics.filter((x) => x.id !== first?.id)) { n += 1; const f = await one(q.id, `Picture ${n} in the marketing kit`); if (f) b.put(`Pictures/${pad(n)}${q.caption ? ` ${safeName(shorter(q.caption), '')}` : ''}.${f.ext}`, f.data); }
   for (const q of people.filter(faceOk)) { const f = await one(q.id, `${q.name}'s photo`); if (f) b.put(`Cast and crew/${safeName(q.credit)}.${f.ext}`, f.data); }
-  const page = await b.ask(['marketing', 'film_page'], '/film-page', 'The film\'s page'); if (page?.page.version) { const { data } = page.live ?? snapshotOf({ now, page: page.page, from, people, film }); b.put('The film\'s page.html', filmHtml(data, { src: (id) => shown.get(id) ?? '', url: page.live?.url ?? '' })); }
+  const page = await b.ask(['marketing', 'film_page'], '/film-page', 'The film\'s page'); if (page?.page.version) { const { data } = page.live ?? snapshotOf({ now, page: page.page, from, people, film, festivals: page.festivals }); b.put('The film\'s page.html', filmHtml(data, { today: b.c.today, src: (id) => shown.get(id) ?? '', url: page.live?.url ?? '' })); }
   const l = await b.ask(['marketing', 'listings'], '/listings', 'Listings and press'); if (l) { const pack = imdbPack({ now, listing: l.listing, from, people, film, site: l.site, own: l.own }); b.put('For IMDb.txt', imdbText(film.title, pack)); b.put('For indieMdb.json', JSON.stringify(mdbFile({ now, from, people, film, site: l.site, on: b.c.today }), null, 2)); if (l.listing.pitch.trim()) b.put('Message to magazines.txt', l.listing.pitch); }
+  const run = await b.ask(['marketing', 'festivals'], '/festivals', 'The festival run'); if (run?.run.version) { const f = P.festivalPaper(b.c, run.run, now.country); if (f) b.paper('Festivals', f); b.put('For festival forms.txt', packText(film.title, packOf({ now: run.run, kit: now, from, people, film, site: run.site }).groups)); }
 }
 
 /* What goes in the first folder, a part at a time. */
@@ -141,7 +143,7 @@ export const FOLDERS = [
       if (b.on('cuts') && now.cuts.length) b.paper('Cuts, notes and locks', P.cutsPaper(b.c, now)); if (b.on('effects')) b.paper('Effects and titles', P.effectsPaper(b.c, now)); if (b.on('sound')) b.paper('Sound and music', P.soundPaper(b.c, now, all));
       if (b.on('color')) for (const l of looksFor(now, all).filter((q) => q.pick)) { const [name, text] = lutOf(b.c.project.title, l, l.pick); b.put(`LUTs/${name}`, text); }
     } },
-  { id: 'marketing', name: '08_MARKETING', page: 'delivery', about: 'The words, the poster and stills, the photos people have said yes to, the film\'s page, and what IMDb, indieMdb and magazines ask for.', what: (h) => [phrase(h, [['kitPics', 'picture'], ['faces', 'photo of cast and crew', 'photos of cast and crew']]), h.kitWords > 0 && 'the words', h.filmPage > 0 && 'the film\'s page'].filter(Boolean).join(', ').replace(/^t/, 'T'),
+  { id: 'marketing', name: '08_MARKETING', page: 'delivery', about: 'The words, the poster and stills, the photos people have said yes to, the film\'s page, what IMDb, indieMdb and magazines ask for, and the festival run.', what: (h) => [phrase(h, [['kitPics', 'picture'], ['faces', 'photo of cast and crew', 'photos of cast and crew'], ['festivals', 'festival']]), h.kitWords > 0 && 'the words', h.filmPage > 0 && 'the film\'s page'].filter(Boolean).join(', ').replace(/^t/, 'T'),
     async make(b) { await theMarketing(b); } },
   { id: 'delivery', name: '09_DELIVERY_&_DISTRIBUTION', page: 'delivery', about: 'The credits, and what the cast and crew are owed.', what: (h) => phrase(h, [['people', 'credit']]),
     async make(b) { const people = ((await b.ask(['cast'], '/people', 'Cast and crew'))?.people ?? []).filter((p) => p.status !== 'Invited'); if (!people.length) return; b.paper('Credits', P.creditsPaper(b.c, people)); b.paper('Copies owed', P.copiesPaper(b.c, people.filter((p) => ['Signed', 'Wrapped'].includes(p.storedStatus)))); } },

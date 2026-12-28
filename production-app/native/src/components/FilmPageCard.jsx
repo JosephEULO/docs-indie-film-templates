@@ -31,13 +31,13 @@ function Look({ kit, p, now, next }) {
     </View>
   );
 }
-const FROM = { trailer: 'trailer', story: 'long', statement: 'statement', stills: 'stills', people: 'people', credits: 'credits', links: 'links', contact: 'contact', treatment: 'treatment' };
+const FROM = { trailer: 'trailer', story: 'long', statement: 'statement', stills: 'stills', people: 'people', credits: 'credits', links: 'links', contact: 'contact', treatment: 'treatment', festivals: 'festivals' };
 function Parts({ x, kit, p, now }) {
-  const k = kit.now; const { from, people } = kit.all; const has = { trailer: k.trailer, long: k.long || k.short, statement: k.statement || from.statement, stills: k.pics.some((q) => q.kind !== 'poster'), people: people.some((q) => q.face?.has), credits: true, links: k.links.length, contact: k.contact, treatment: k.treatment.trim() };
+  const k = kit.now; const { from, people } = kit.all; const has = { trailer: k.trailer, long: k.long || k.short, statement: k.statement || from.statement, stills: k.pics.some((q) => q.kind !== 'poster'), people: people.some((q) => q.face?.has), credits: true, links: k.links.length, contact: k.contact, treatment: k.treatment.trim(), festivals: p.all.festivals?.length };
   return (
     <View style={{ gap: 14 }}>
       <H say="The title, the logline, the poster and the names on it are always there. A part with nothing in it leaves no gap.">What's on it</H>
-      <View>{F.PARTS.map(([id, name]) => { const on = F.shows(now, id); return <View key={id}><Check label={name} on={on} onChange={() => p.act(F.flip(now, id), on ? `taking off ${name.toLowerCase()}` : `putting on ${name.toLowerCase()}`)} />{on && !has[FROM[id]] ? <T kind="small" style={s.under}>Nothing in the kit for this yet</T> : id === 'treatment' ? <T kind="small" style={s.under}>It tells the whole story, ending included</T> : null}</View>; })}</View>
+      <View>{F.PARTS.map(([id, name]) => { const on = F.shows(now, id); return <View key={id}><Check label={name} on={on} onChange={() => p.act(F.flip(now, id), on ? `taking off ${name.toLowerCase()}` : `putting on ${name.toLowerCase()}`)} />{on && !has[FROM[id]] ? <T kind="small" style={s.under}>{id === 'festivals' ? 'It fills in when a festival says yes' : 'Nothing in the kit for this yet'}</T> : id === 'treatment' ? <T kind="small" style={s.under}>It tells the whole story, ending included</T> : null}</View>; })}</View>
       <Btn small onPress={() => x.go('marketing')}>Open the marketing kit</Btn>
     </View>
   );

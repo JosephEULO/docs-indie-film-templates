@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import * as F from '../../../web/src/lib/filmPage.js';
 import { get, post, put } from '../lib/api';
+import { todayIs } from '../lib/dates';
 import { savedWord } from '../lib/draft';
 import { useDraft, useLayout } from '../lib/hooks';
 import { behind, makeFilmPage } from '../lib/marketing';
@@ -21,7 +22,7 @@ export const usePageBeside = (x) => { const p = pageFor(x); return { ...useDraft
 /** What would be on the page right now, and whether that's what is up. */
 export function usePageNow(x) {
   const kit = useKitBeside(x); const page = usePageBeside(x);
-  const next = useMemo(() => (kit.now && kit.all && page.now ? F.snapshotOf({ now: kit.now, page: page.now, from: kit.all.from, people: kit.all.people, film: kit.all.film }) : null), [kit.now, kit.all, page.now]); const live = page.all?.live ?? null;
+  const next = useMemo(() => (kit.now && kit.all && page.now ? F.snapshotOf({ now: kit.now, page: page.now, from: kit.all.from, people: kit.all.people, film: kit.all.film, festivals: page.all?.festivals ?? [] }) : null), [kit.now, kit.all, page.now, page.all?.festivals]); const live = page.all?.live ?? null;
   return { kit, page, next, live, old: Boolean(live && next && behind(live.data, next.data)) };
 }
 const NONE = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
@@ -33,7 +34,7 @@ export default function FilmPage({ x }) {
   const kit = useKit(x); const p = useOpen(pageFor(x)); const { next, live, old } = usePageNow(x); const pics = usePictures(kit); const { layout } = useLayout(); const [size, setSize] = useState('wide'); const [wide, setWide] = useState(0); const open = x.card.open?.id; const phone = layout === 'compact';
   useEffect(() => { if (layout === 'desk' && !x.card.open) x.card.show({ kind: 'page', id: 'look' }); }, [layout]);   // eslint-disable-line react-hooks/exhaustive-deps
   const ids = next ? [next.data.poster, next.data.lead, ...next.data.stills, ...next.data.people].filter(Boolean).map((q) => q.id) : []; const list = ids.join(); useEffect(() => { ids.forEach((id) => kit.pictures.open(id)); }, [list]);   // eslint-disable-line react-hooks/exhaustive-deps
-  const html = useMemo(() => (next ? F.pageHtml(next.data, { src: (id) => pics.large[id] ?? pics.small[id] ?? NONE, still: true }) : ''), [next, pics]); const shown = useSettled(html);
+  const html = useMemo(() => (next ? F.pageHtml(next.data, { src: (id) => pics.large[id] ?? pics.small[id] ?? NONE, still: true, today: todayIs() }) : ''), [next, pics]); const shown = useSettled(html);
   if (!kit.now || !p.now || !next) return <Failed p={kit.error ? kit : p} />; const both = wide >= 760;
   return (
     <View key="page" onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ flex: 1 }}>

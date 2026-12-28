@@ -14,6 +14,7 @@ import { TextConsent, useAddon } from '../../components/DayExtras';
 import Flag from '../../components/Flag';
 import { Check } from '../../components/forms';
 import { Btn, ErrorNote, Fact, Field, Loading, T } from '../../components/ui';
+import MyFestivals from '../../components/MyFestivals';
 import MyPay from '../../components/MyPay';
 import MyPhoto from '../../components/MyPhoto';
 import Workspace from '../../components/Workspace';
@@ -37,7 +38,7 @@ export default function Work() {
       {guardian && <SendLink intro="Email is off, so send this signing link to your guardian yourself." link={guardian} />}
       {at === 'Awaiting guardian' && <T>You signed. Your guardian, {p.guardianName}, signs next. Nothing counts as signed until they do.</T>}
       {at === 'Awaiting countersign' && <T>You signed. The producer countersigns next, and then the agreement counts for both of you.</T>}
-      {['Signed', 'Wrapped'].includes(at) && <Copies {...x} />}
+      {['Signed', 'Wrapped'].includes(at) && <><MyFestivals id={id} /><Copies {...x} /></>}
       {at !== 'Invited' && <MyPhoto id={id} />}
       <MyDays id={id} /><MyPay id={id} title={project.title} />
     </View>

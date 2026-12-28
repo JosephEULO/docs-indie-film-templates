@@ -5,6 +5,7 @@ import { STATES } from '../../../web/src/lib/datesBoard.js';
 import { addUp } from '../../../web/src/lib/twoBudgets.js';
 import { noticeOf, sidesOf, whoHas } from '../../../web/src/lib/casting.js';
 import * as R from '../../../web/src/lib/ready.js';
+import * as Fest from '../../../web/src/lib/festivals.js';
 import { kindName } from '../../../web/src/lib/infoPage.js';
 import { MARKS, nameOf as takeName } from '../../../web/src/lib/slate.js';
 import * as U from '../../../web/src/lib/unionCheck.js';
@@ -199,4 +200,12 @@ export function kitPaper(c, { kit: now, from, people }) {
   const get = (k) => K.said(now, from, k); const credits = K.creditsOf(now, people); const own = K.WORDS.filter((w) => String(get(w.id)).trim()); const pics = now.pics.filter((p) => p.caption || p.by); if (!own.length && !now.pics.length && !now.trailer && !now.credits.length) return null;
   return only([top(c, 'Marketing kit'), facts('The film', [['Year', now.year], ['Length', K.lengthWord(get('minutes'))], ['Genres', get('genres').join(', ')], ['Country', now.country], ['Language', now.language], ['Trailer', now.trailer], ['Contact', now.contact], ...now.links.map((l) => [l.name || 'Link', l.link])].filter(([, v]) => v)), ...own.map((w) => text(w.name, get(w.id))),
     credits.length > 0 && facts('Credits', credits.map((r) => [r.job.replace(/^./, (x) => x.toUpperCase()), r.names.map((n) => (n.as ? `${n.name} as ${n.as}` : n.name)).join(', ')])), pics.length > 0 && facts('Pictures', pics.map((p) => [K.KINDS.find(([k]) => k === p.kind)[1], [p.caption, p.by && `By ${p.by}`].filter(Boolean).join('. ')]))]);
+}
+
+/** The festival run on paper: each one with where it stands and what it cost, the screenings, and the awards. */
+export function festivalPaper(c, now, home) {
+  if (!now.list.length) return null; const money = Fest.moneyOf(now, c.today); const state = (f) => Fest.STATES.find(([k]) => k === f.state)[1]; const yes = Fest.groupsOf(now, c.today).find(([k]) => k === 'in')?.[2] ?? [];
+  return only([top(c, 'Festivals', [['Spent on fees', cash(money.paid)]]), { kind: 'table', title: 'Every festival', head: ['Festival', 'Where', 'Where it stands', 'Paid'], widths: [0, 0, 100, 60], bold: 0, rows: Fest.groupsOf(now, c.today).flatMap(([, , l]) => l).map((f) => ({ cells: [Fest.nameOf(f), Fest.placeOf(f), state(f), f.paid ? cash(f.paid) : ''] })) },
+    yes.some((f) => f.shows.length) && { kind: 'table', title: 'Screenings', head: ['Day', 'Festival', 'Where', 'What it counts as'], widths: [130, 0, 0, 120], bold: 0, rows: yes.flatMap((f) => Fest.showsOf(f).map((q) => ({ cells: [Fest.showWords(q), Fest.nameOf(f), q.venue, Fest.premiereAt(now.list, f, home)] }))) },
+    yes.some((f) => f.awards.length) && facts('Awards', yes.flatMap((f) => f.awards.map((a) => [Fest.nameOf(f), [Fest.AWARDS.find(([k]) => k === a.kind)[1], a.name].filter(Boolean).join(', ')])))]);
 }

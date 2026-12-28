@@ -1,12 +1,13 @@
 // The marketing kit, the film's page and the listings as they're worked on. Each saves by itself, only the parts that changed, like the
 // vision book. The page and the listings read the kit, so what's typed there shows here at once. The rules are in web/src/lib.
 import * as F from '../../../web/src/lib/filmPage.js';
+import * as R from '../../../web/src/lib/festivals.js';
 import * as L from '../../../web/src/lib/listings.js';
 import * as K from '../../../web/src/lib/marketing.js';
 import { makePictures } from './pictures.js';
 import { makeShared } from './plan.js';
 
-const KIT = { part: 'kit', clean: K.cleanKit, changes: K.changesIn, merge: K.mergeKit }; const PAGE = { part: 'page', clean: F.cleanPage, changes: F.changesIn, merge: F.mergePage }; const LISTING = { part: 'listing', clean: L.cleanListing, changes: L.changesIn, merge: L.mergeListing };
+const KIT = { part: 'kit', clean: K.cleanKit, changes: K.changesIn, merge: K.mergeKit }; const PAGE = { part: 'page', clean: F.cleanPage, changes: F.changesIn, merge: F.mergePage }; const LISTING = { part: 'listing', clean: L.cleanListing, changes: L.changesIn, merge: L.mergeListing }; const RUN = { part: 'run', clean: R.cleanRun, changes: R.changesIn, merge: R.mergeRun };
 const jpeg = (b) => `data:image/jpeg;base64,${b}`;
 
 export function makeKit(projectId, { get, put, post, ...timers }) {
@@ -28,6 +29,7 @@ export function makeKit(projectId, { get, put, post, ...timers }) {
 }
 export function makeFilmPage(projectId, { get, put, post, ...timers }) { const at = `/api/projects/${projectId}/film-page`; return { ...makeShared(PAGE, { load: () => get(at), send: (b) => put(at, b), ...timers }), live: (up) => post(`${at}/live`, { up }) }; }
 export function makeListing(projectId, { get, put, ...timers }) { const at = `/api/projects/${projectId}/listings`; return makeShared(LISTING, { load: () => get(at), send: (b) => put(at, b), ...timers }); }
+export function makeFestivals(projectId, { get, put, post, ...timers }) { const at = `/api/projects/${projectId}/festivals`; return { ...makeShared(RUN, { load: () => get(at), send: (b) => put(at, b), ...timers }), tell: (id, words) => post(`${at}/${id}/tell`, { words }) }; }
 
 /** What a row says about one of the words: its start, or where it's coming from. */
 export const wordTag = (now, from, w) => (K.borrowed(now, from, w.id) ? [`From ${w.from ?? 'the film'}`, 'info'] : String(now[w.id] ?? '').trim() ? null : ['Not written yet', '']);
@@ -39,3 +41,5 @@ export const behind = (up, next) => JSON.stringify({ ...up, names: 0 }) !== JSON
 export const fileName = (title, end) => `${String(title || 'Film').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 80) || 'Film'} ${end}`;
 /** Everything for IMDb as one page of plain words. */
 export const imdbText = (title, pack) => [`${title}: for IMDb`, ...pack.groups.map(([name, rows]) => [name.toUpperCase(), ...rows.map((r) => `${r.name}: ${r.value.replace(/\n/g, ', ') || (r.state === 'extra' ? '(left out)' : '(still missing)')}`)].join('\n')), ...(pack.left.length ? [`STILL NEEDED\n${pack.left.map((x) => `- ${x}`).join('\n')}`] : [])].join('\n\n');
+/** Every answer for the festival forms as one page of plain words. */
+export const packText = (title, groups) => [`${title}: for festival forms`, ...groups.map(([name, rows]) => [name.toUpperCase(), ...rows.map((r) => `${r.name}: ${r.value || (r.state === 'extra' ? '(left out)' : '(still missing)')}`)].join('\n'))].join('\n\n');

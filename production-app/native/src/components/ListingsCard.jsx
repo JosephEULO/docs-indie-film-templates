@@ -2,13 +2,15 @@
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
 import { linkOf } from '../../../web/src/lib/casting.js';
+import { proofLinks } from '../../../web/src/lib/festivals.js';
 import * as L from '../../../web/src/lib/listings.js';
 import { said } from '../../../web/src/lib/marketing.js';
 import { todayIs } from '../lib/dates';
 import { DayField } from './forms';
 import { copyText, useListingNow, wants } from './Listings';
 import { Ways } from './MarketingCard';
-import { Words } from './Plan';
+import { useOpen, Words } from './Plan';
+import { runFor } from './Festivals';
 import { Btn, Choice, Field, Loading, T } from './ui';
 
 export const listingsTitle = (o) => ({ outline: 'Plot outline', proof: 'Proof', pitch: 'Your message', press: 'Magazine' })[o.kind];
@@ -21,9 +23,14 @@ function Outline({ x, kit, p, now }) {
   const line = said(kit.now, kit.all.from, 'logline'); const fits = line && line.length <= L.LIMITS.outline; const set = (outline, say) => p.act({ outline }, say);
   return <View style={{ gap: 14 }}><H say="One or two sentences that tell somebody what the film is. IMDb takes fewer than 240 letters, and no actors' names.">Plot outline</H><Words label="Plot outline" value={now.outline} max={L.LIMITS.outline} canEdit min={120} hint="A night-shift radio host answers a call from someone who died last year." onChange={(v) => p.d.change({ outline: v.replace(/\n/g, ' ') })} /><T kind="small">{now.outline.length} of {L.LIMITS.outline} letters</T>{fits && now.outline.trim() !== line.trim() ? <Btn small onPress={() => set(line, 'using the logline')}>Use your logline</Btn> : null}<Ways projectId={x.project.id} what="outline" guide={kit.all.guide} before={kit.d.save} enough={enough(kit)} onPick={(t) => set(t, 'picking an outline')} /></View>;
 }
-function Proof({ p, now, w }) {
+/** The festivals that said yes and have the film on their schedule, one tap from being the proof. */
+function FromFestivals({ x, p, now }) {
+  const f = useOpen(runFor(x)); const list = f.now ? proofLinks(f.now).filter((q) => q.link !== linkOf(now.proof)) : []; if (!list.length) return null;
+  return <View style={{ gap: 6 }}>{list.map((q) => <Btn key={q.id} small style={{ alignSelf: 'flex-start' }} onPress={() => p.act({ proof: q.link }, 'using a festival as proof')}>Use {q.name}</Btn>)}<T kind="small">From your festivals.</T></View>;
+}
+function Proof({ x, p, now, w }) {
   const bad = L.proofTrouble(now.proof, w.own); const url = linkOf(now.proof);
-  return <View style={{ gap: 14 }}><H>Proof that the film exists</H><T>IMDb looks at one page by someone else before it adds a film. These work:</T><View style={{ gap: 4 }}>{['A festival\'s schedule, with your film and the day it plays', 'A review, or news about it', 'A page where it streams or is for sale'].map((t) => <T key={t}>{'•'} {t}</T>)}</View><T kind="small">Your own page, social pages, crowdfunding pages and sites anyone can edit don't count.</T><Field label="Link" value={now.proof} maxLength={L.LIMITS.proof} autoCapitalize="none" autoCorrect={false} inputMode="url" onChangeText={(proof) => p.d.change({ proof })} style={F0} />{now.proof.trim().length > 6 && bad ? <T color="#f2b66a">{bad}</T> : null}{url && !bad ? <Btn small accessibilityRole="link" onPress={() => Linking.openURL(url)}>Open it</Btn> : null}</View>;
+  return <View style={{ gap: 14 }}><H>Proof that the film exists</H><T>IMDb looks at one page by someone else before it adds a film. These work:</T><View style={{ gap: 4 }}>{['A festival\'s schedule, with your film and the day it plays', 'A review, or news about it', 'A page where it streams or is for sale'].map((t) => <T key={t}>{'•'} {t}</T>)}</View><T kind="small">Your own page, social pages, crowdfunding pages and sites anyone can edit don't count.</T>{x.has('festivals') && <FromFestivals x={x} p={p} now={now} />}<Field label="Link" value={now.proof} maxLength={L.LIMITS.proof} autoCapitalize="none" autoCorrect={false} inputMode="url" onChangeText={(proof) => p.d.change({ proof })} style={F0} />{now.proof.trim().length > 6 && bad ? <T color="#f2b66a">{bad}</T> : null}{url && !bad ? <Btn small accessibilityRole="link" onPress={() => Linking.openURL(url)}>Open it</Btn> : null}</View>;
 }
 function Pitch({ x, kit, p, now, w }) {
   const [word, say] = useState(''); const set = (pitch, t) => p.act({ pitch }, t);

@@ -3,6 +3,7 @@
 // with no scripts in it. Its colors come from the poster.
 import { linkOf } from './casting.js';
 import { creditsOf, faceOk, heldBack, lengthWord, nameOk, PICTURE, posterOf, said, stills } from './marketing.js';
+import { laurelPaths } from './laurel.js';
 import * as FONTS from './pageFonts.js';
 import { mergeFields, same } from './storyPlan.js';
 import { hexOf } from './visionBook.js';
@@ -20,7 +21,7 @@ export const LOOKS = [
   { id: 'plain', name: 'Plain', say: 'Quiet, and out of the picture\'s way.', font: 'hanken', wide: 0.54, line: 1, most: 8 },
 ];
 export const GROUNDS = [['dark', 'Dark'], ['light', 'Light']];
-export const PARTS = [['trailer', 'Trailer'], ['story', 'Synopsis'], ['statement', 'Director\'s statement'], ['stills', 'Stills'], ['people', 'Photos of cast and crew'], ['credits', 'Full credits'], ['links', 'Links'], ['contact', 'Contact'], ['treatment', 'Treatment']];
+export const PARTS = [['trailer', 'Trailer'], ['story', 'Synopsis'], ['statement', 'Director\'s statement'], ['stills', 'Stills'], ['festivals', 'Festivals and screenings'], ['people', 'Photos of cast and crew'], ['credits', 'Full credits'], ['links', 'Links'], ['contact', 'Contact'], ['treatment', 'Treatment']];
 /** The treatment gives the ending away, so it's off until somebody turns it on. `hide` holds what's been switched, whichever way. */
 const OFF_FIRST = ['treatment']; export const shows = (now, part) => now.hide.includes(part) === OFF_FIRST.includes(part);
 export const flip = (now, part) => ({ hide: now.hide.includes(part) ? now.hide.filter((x) => x !== part) : [...now.hide, part] });
@@ -58,8 +59,8 @@ export function tones(colors, ground, color = '') {
 }
 
 // --- what goes on it ----------------------------------------------------------------------------------------------------------------------
-/** Everything the page says, taken from the kit as it is now. Going live keeps a copy of this. Whatever can't be shown is left out and named in `held`. */
-export function snapshotOf({ now, page, from, people, film }) {
+/** `festivals` is what the festival run lets out (see forPage in festivals.js). Everything the page says, taken from the kit as it is now. Going live keeps a copy of this. Whatever can't be shown is left out and named in `held`. */
+export function snapshotOf({ now, page, from, people, film, festivals = [] }) {
   const held = []; const pic = (p) => { const why = heldBack(p, people); if (why) { held.push(why); return null; } return { id: p.id, caption: p.caption, by: p.by, w: p.w, h: p.h, colors: p.colors, who: p.who }; };
   const first = posterOf(now); const poster = first && pic(first); const shown = stills(now).filter((p) => !p.off); const lead = shown.find((p) => p.lead) ?? shown.find((p) => p.kind === 'still') ?? null; const all = shown.map((p) => [p, pic(p)]).filter(([, q]) => q);
   const get = (k) => said(now, from, k); const url = shows(page, 'trailer') ? linkOf(now.trailer) : '';
@@ -68,7 +69,7 @@ export function snapshotOf({ now, page, from, people, film }) {
     data: {
       title: film.title, tagline: now.tagline, logline: get('logline'), facts: [now.year, lengthWord(get('minutes')), get('genres').join(', '), now.country, now.language, PICTURE.find(([id]) => id && id === now.picture)?.[1]].filter(Boolean),
       short: shows(page, 'story') ? now.short : '', long: shows(page, 'story') ? now.long : '', statement: shows(page, 'statement') ? get('statement') : '', treatment: shows(page, 'treatment') ? now.treatment : '', trailer: url,
-      poster, lead: all.find(([p]) => p.id === lead?.id)?.[1] ?? null, stills: shows(page, 'stills') ? all.filter(([p]) => p.id !== lead?.id).map(([, q]) => q) : [], people: faces, credits: creditsOf(now, people), full: shows(page, 'credits'),
+      poster, lead: all.find(([p]) => p.id === lead?.id)?.[1] ?? null, stills: shows(page, 'stills') ? all.filter(([p]) => p.id !== lead?.id).map(([, q]) => q) : [], people: faces, festivals: shows(page, 'festivals') ? festivals : [], credits: creditsOf(now, people), full: shows(page, 'credits'),
       links: shows(page, 'links') ? now.links.map((l) => ({ name: l.name, link: linkOf(l.link) })).filter((l) => l.link) : [], contact: shows(page, 'contact') ? now.contact : '',
       look: page.look, ground: page.ground, tones: tones(poster?.colors?.length ? poster.colors : lead?.colors ?? [], page.ground, page.color), minutes: get('minutes'), year: now.year, genres: get('genres'),
       names: people.filter(nameOk).filter((p) => p.minor).map((p) => ({ id: p.id, name: p.credit })),
@@ -91,15 +92,17 @@ export function playerOf(url) {
   try { const u = new URL(url); const host = u.hostname.replace(/^(www|m)\./, ''); const id = host === 'youtu.be' ? u.pathname.slice(1) : host === 'youtube.com' ? u.searchParams.get('v') ?? /^\/(?:embed|shorts)\/([\w-]+)/.exec(u.pathname)?.[1] : ''; if (id && /^[\w-]{6,20}$/.test(id)) return `https://www.youtube-nocookie.com/embed/${id}`; const v = host === 'vimeo.com' ? /^\/(\d{5,12})(?:\/(\w{6,20}))?$/.exec(u.pathname) : null; return v ? `https://player.vimeo.com/video/${v[1]}?dnt=1${v[2] ? `&h=${v[2]}` : ''}` : ''; } catch { return ''; }
 }
 
+const BRANCHES = `<svg viewBox="0 0 320 160" aria-hidden="true">${laurelPaths(320, 160).map((p) => `<path d="${p}"/>`).join('')}</svg>`;
+
 // --- the page itself ----------------------------------------------------------------------------------------------------------------------
 const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[x]); const paras = (t) => String(t).trim().split(/\n\s*\n/).filter(Boolean).map((p) => `<p>${esc(p.trim()).replace(/\n/g, '<br>')}</p>`).join('');
 const face = (family, data, weight = '400') => `@font-face{font-family:${family};src:url(data:font/woff2;base64,${data}) format("woff2");font-weight:${weight};font-display:block}`; const nl = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : l[0] ?? '');
 /**
  * The whole page as one file. `src(id, kind)` gives a picture's address ('pic' or 'face'). `url` is where it lives, for a link preview, and
  * `card` is the picture that goes with it. `report` is where someone can write about a page that shouldn't be up. `still` is for looking at it
- * inside the app: the trailer's place is marked, and nothing is fetched from anywhere.
+ * inside the app: the trailer's place is marked, and nothing is fetched from anywhere. A screening is off the page the day after `today`.
  */
-export function pageHtml(d, { src, url = '', card = '', report = '', still = false }) {
+export function pageHtml(d, { src, url = '', card = '', report = '', still = false, today = '' }) {
   const look = LOOKS.find((l) => l.id === d.look) ?? LOOKS[0]; const t = d.tones; const title = d.title.trim() || 'Untitled'; const longest = Math.max(...title.split(/\s+/).map((w) => w.length), 3); const across = title.length <= 24 ? Math.max(title.length, 4) : Math.max(longest, Math.ceil(title.length / 2));
   const size = `clamp(2.6rem, min(${(92 / (across * look.wide)).toFixed(2)}vw, 30vh), ${look.most}rem)`; const about = d.logline || d.short; const player = d.trailer && playerOf(d.trailer); const lead = d.lead;
   const img = (p, kind, alt, more = '') => `<img src="${esc(src(p.id, kind))}" width="${p.w}" height="${p.h}" alt="${esc(alt)}" style="background:${p.colors?.[0] ?? t.panel}"${more}>`; const minutes = Number(d.minutes) || 0;
@@ -132,6 +135,7 @@ h2{font:${look.font === 'league' ? 400 : 700} ${look.font === 'league' ? '2.1rem
 .wide{padding:clamp(2.8rem,6vw,5.4rem) var(--edge) 0}.row{display:flex;flex-wrap:wrap;gap:.5rem}.row figure{margin:0;min-width:min(100%,14rem)}.row figure img{width:100%;height:100%;object-fit:cover}.row figure div{overflow:hidden}figcaption{font-size:.86rem;line-height:1.45;color:var(--soft);padding:.45rem 0 .6rem}.row i{flex:1e6 0 0;height:0}
 .folk{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(9.5rem,44%),1fr));gap:1.6rem 1.1rem}.folk img{width:100%;aspect-ratio:4/5;object-fit:cover}.folk b{display:block;margin-top:.6rem;font-weight:650;line-height:1.3}.folk span{color:var(--soft);font-size:.92rem;line-height:1.4;display:block}.folk p{font-size:.92rem;line-height:1.5;margin-top:.4rem}
 .roll{columns:2 20rem;column-gap:3rem;margin:0}.roll div{break-inside:avoid;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:1rem;padding:.34rem 0}.roll dt{color:var(--soft);text-align:right}.roll dt:first-letter{text-transform:uppercase}.roll dd{margin:0;font-weight:550}
+.fests{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));gap:2.4rem 2rem}.fest{text-align:center}.laurel{position:relative;max-width:19rem;margin:0 auto;aspect-ratio:2/1;display:grid;place-content:center;padding:0 22% 6%}.laurel svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--accent)}.laurel small{font-size:.8rem;line-height:1.3}.laurel b{font:${look.font === 'league' ? 400 : 700} 1.3rem/1.12 Title,serif;margin:.15rem 0;text-wrap:balance}.laurel a{color:inherit;text-decoration:none}.laurel span,.fest>span{color:var(--soft);font-size:.9rem;display:block}.fest p{margin-top:.6rem;font-size:.98rem;line-height:1.45}
 summary{cursor:pointer;width:fit-content}summary h2{display:inline;margin:0}details .text{margin-top:1.2rem}ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.5rem 1.8rem}
 .block{margin-top:clamp(3.4rem,8vw,7rem);padding:clamp(2rem,4vw,3rem) var(--edge) calc(2.2rem + env(safe-area-inset-bottom));background:var(--panel);text-align:center}
 .bill{font:400 clamp(1.45rem,2.7vw,2.3rem)/1.13 ${look.font === 'league' ? 'Title' : 'Block'},Impact,sans-serif;max-width:32em;margin:0 auto;text-wrap:balance;text-transform:uppercase}.bill small{font-size:.58em;text-transform:lowercase;color:var(--soft);padding:0 .1em}.end{margin-top:1.6rem;color:var(--soft);font-size:.92rem}.end a{color:inherit}
@@ -150,6 +154,7 @@ ${player && still ? '<div class="video wait">The trailer plays here</div>' : pla
 ${d.long || d.short ? `<section class="text"><h2>The story</h2>${paras(d.long || d.short)}</section>` : ''}
 ${d.statement ? `<section class="text said"><h2>From the director</h2>${paras(d.statement)}</section>` : ''}</div>
 </div>
+${d.festivals?.length ? `<section class="wide"><h2>At festivals</h2><div class="fests">${d.festivals.map((f) => `<div class="fest"><div class="laurel">${BRANCHES}<small>${esc(f.top)}</small><b>${f.link ? `<a href="${esc(f.link)}" rel="noopener noreferrer" target="_blank">${esc(f.name)}</a>` : esc(f.name)}</b>${f.year ? `<span>${esc(f.year)}</span>` : ''}</div>${f.place ? `<span>${esc(f.place)}</span>` : ''}${f.shows.filter((s) => s.on >= today).map((s) => `<p>${esc([s.words, s.venue].filter(Boolean).join(', '))}${s.tickets ? `<br><a href="${esc(s.tickets)}" rel="noopener noreferrer" target="_blank">Tickets</a>` : ''}</p>`).join('')}</div>`).join('')}</div></section>` : ''}
 ${d.stills.length ? `<section class="wide"><h2>Stills</h2><div class="row">${d.stills.map((p) => { const r = Math.min(2.6, Math.max(0.5, p.w / p.h)); return `<figure style="flex:${r.toFixed(3)} 1 ${(r * 15).toFixed(2)}rem"><div style="aspect-ratio:${r.toFixed(3)}">${img(p, 'pic', p.caption || `A picture from ${title}`, ' loading="lazy"')}</div>${p.caption || p.by ? `<figcaption>${esc([p.caption, p.by && `Photo: ${p.by}`].filter(Boolean).join(p.caption && /[.!?]$/.test(p.caption) ? ' ' : '. '))}</figcaption>` : ''}</figure>`; }).join('')}<i></i></div></section>` : ''}
 ${d.people.length ? `<section class="wide"><h2>The people</h2><div class="folk">${d.people.map((p) => `<div>${img(p, 'face', p.name, ' loading="lazy"')}<b>${esc(p.name)}</b>${p.role ? `<span>${esc(p.role)}</span>` : ''}${p.bio ? `<p>${esc(p.bio)}</p>` : ''}</div>`).join('')}</div></section>` : ''}
 ${d.treatment ? `<section class="wide"><details><summary><h2>Read the treatment</h2></summary><div class="text">${paras(d.treatment)}</div></details></section>` : ''}

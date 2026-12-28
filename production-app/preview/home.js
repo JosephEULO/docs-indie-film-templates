@@ -5,7 +5,7 @@ import { teamNeeds, yourNeeds } from '../worker/src/needs.js';
 import { actionsOf, NEWS } from '../web/src/lib/activity.js';
 import { sampleLog } from './activity.js';
 
-export function makeHome({ rec, studio, ok, copy, people, calls, money, dates }) {
+export function makeHome({ rec, studio, ok, copy, people, calls, money, dates, fests }) {
   const me = rec['/api/me'].user; me.homeOn = true; const now = () => new Date().toISOString(); const admin = rec['/api/admin'];
   const label = [['story_plan', 'Logline, premise and beats'], ['story_board', 'Story board, timeline and characters'], ['beat_script', 'Script beside its beats'], ['review_lock', 'Script review, score and lock'], ['script_registry', 'Protect and register a script'], ['vision_book', 'Director\'s vision book'], ['my_dashboard', 'A dashboard for each person'], ['activity_log', 'Activity log for every studio and account']];
   for (const [id, l] of label) if (!admin.modules.some((m) => m.id === id)) admin.modules.push({ id, label: l, phase: 'phase2', enabled: true });
@@ -23,6 +23,7 @@ export function makeHome({ rec, studio, ok, copy, people, calls, money, dates })
       const row = (p) => ({ kind: p.kind, status: p.status, side_status: p.side_status, delivery: p.delivery, credit: JSON.stringify(p.credit) }); const plan = (p) => deliveryPlan(row(p), { settings: JSON.stringify(x.settings ?? {}) }, people.events(id), p.deliveries, today); const cast = people.on(id);
       for (const p of cast.filter((y) => y.user === me.id)) {
         const pay = await read(money, `/api/me/work/${p.id}/pay`); const back = (list) => (list ?? []).filter((c) => c.status === 'rejected').length; const pl = plan(p); work.push({ id: p.id, ...where, kind: p.kind, role: p.role, ...personState(row(p), pl), delivery: pl });
+        const got = fests?.unseen(p) ?? []; if (got.length) needs.push({ kind: 'festival', n: got.length, name: got[0].name, ...where, personId: p.id });
         needs.push(...yourNeeds({ status: p.status, deliveries: p.deliveries, credit: p.credit, rate: pay?.rate ?? null, cards: back(pay?.timecards), receipts: back(pay?.expenses) }).map((n) => ({ ...n, ...where, personId: p.id })));
       }
       const waiting = (list, ...st) => (list ?? []).filter((c) => st.includes(c.status)).length;

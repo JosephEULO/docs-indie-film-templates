@@ -25,6 +25,7 @@ import PayCard from '../../../components/PayCard';
 import ReadyCard, { readyTitle } from '../../../components/ReadyCard';
 import FootageCard, { footageTitle } from '../../../components/FootageCard';
 import FilmPageCard, { filmPageTitle } from '../../../components/FilmPageCard';
+import FestivalsCard, { festivalsTitle } from '../../../components/FestivalsCard';
 import ListingsCard, { listingsTitle } from '../../../components/ListingsCard';
 import MarketingCard, { marketingTitle } from '../../../components/MarketingCard';
 import PostCard, { postTitle } from '../../../components/PostCard';
@@ -57,7 +58,7 @@ const PANELS = {
   ready: { Card: ReadyCard, title: readyTitle },
   footage: { Card: FootageCard, title: footageTitle },
   cuts: { Card: PostCard, title: postTitle }, effects: { Card: PostCard, title: postTitle }, color: { Card: PostCard, title: postTitle }, sound: { Card: PostCard, title: postTitle },
-  marketing: { Card: MarketingCard, title: marketingTitle }, film_page: { Card: FilmPageCard, title: filmPageTitle }, listings: { Card: ListingsCard, title: listingsTitle },
+  marketing: { Card: MarketingCard, title: marketingTitle }, film_page: { Card: FilmPageCard, title: filmPageTitle }, listings: { Card: ListingsCard, title: listingsTitle }, festivals: { Card: FestivalsCard, title: festivalsTitle },
   script: { Card: SceneCard, title: (o) => `Scene ${o.number}` },
   schedule: { Card: ShootCard, title: shootTitle },
   shots: { Card: ShotCard, title: shotTitle },

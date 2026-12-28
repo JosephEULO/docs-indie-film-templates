@@ -17,14 +17,15 @@ import { hexOf } from '../../../web/src/lib/visionBook.js';
 import * as K from '../../../web/src/lib/marketing.js';
 import * as F from '../../../web/src/lib/filmPage.js';
 import * as L from '../../../web/src/lib/listings.js';
+import { forPage } from '../../../web/src/lib/festivals.js';
 
 const KIT = { table: 'film_kits', rules: K, part: 'kit', clean: K.cleanKit, said: 'marketing_changed' }; const PAGE = { table: 'film_pages', rules: F, part: 'page', clean: F.cleanPage, said: 'film_page_changed' }; const LISTING = { table: 'film_listings', rules: L, part: 'listing', clean: L.cleanListing, said: 'listings_changed' };
-async function ctxFor(env, actor, id, more = null, need = 'editor') { const ctx = await needProject(env, actor, id, need); await needModule(env, 'marketing', ctx.project.id); if (more) await needModule(env, more, ctx.project.id); return ctx; }
+export async function ctxFor(env, actor, id, more = null, need = 'editor') { const ctx = await needProject(env, actor, id, need); await needModule(env, 'marketing', ctx.project.id); if (more) await needModule(env, more, ctx.project.id); return ctx; }
 const act = (asAdmin, action) => (asAdmin ? `admin_${action}` : action); const show = (b64) => `data:image/jpeg;base64,${b64}`;
 const tidy = (clean, b) => { try { clean(b); } catch (e) { throw new HttpError(400, 'bad_answer', e.message); } };
 
 /** Everyone in Cast & Crew, with only what marketing needs: the name they're credited as, whether they've signed, and their photo's answers. */
-async function peopleOf(env, project) {
+export async function peopleOf(env, project) {
   const q = (sql) => env.DB.prepare(sql).bind(project.id).all().then((r) => r.results);
   const [rows, events, deliveries, faces] = await Promise.all([q("select * from people where project_id = ?1 and status <> 'Invited' order by case kind when 'actor' then 0 else 1 end, created_at"), q('select kind, happened_on from project_events where project_id = ?1'), q('select d.* from deliveries d join people p on p.id = d.person_id where p.project_id = ?1 order by d.id'), q("select person_id, small <> '' as has, w, h, colors, bio, by_producer, ok_at, guardian_ok_at from film_faces where project_id = ?1")]);
   const by = new Map(faces.map((f) => [f.person_id, f]));
@@ -40,7 +41,7 @@ async function fromElsewhere(env, project) {
   const cut = post ? currentCut({ latest: post.latest, cuts: parseJson(post.cuts, []) }) : null; const minutes = cut?.secs ? Math.max(1, Math.round(cut.secs / 60)) : p?.minutes; return { from: { logline: p?.logline ?? '', genres: parseJson(p?.genres, []).slice(0, K.LIMITS.genres), statement: v?.statement ?? '', minutes: minutes ? String(minutes) : '' }, plan: p, cast };
 }
 const film = (p) => ({ title: p.title, type: p.type, status: p.status });
-async function allOf(env, project) { const [row, rest] = await Promise.all([rowOf(env, 'film_kits', project.id), fromElsewhere(env, project)]); return { kit: viewOf(K, row), from: rest.from, plan: rest.plan, people: rest.cast ? await peopleOf(env, project) : [], film: film(project), castOn: rest.cast }; }
+export async function allOf(env, project) { const [row, rest] = await Promise.all([rowOf(env, 'film_kits', project.id), fromElsewhere(env, project)]); return { kit: viewOf(K, row), from: rest.from, plan: rest.plan, people: rest.cast ? await peopleOf(env, project) : [], film: film(project), castOn: rest.cast }; }
 export const pageUrl = (env, p) => (p?.address === 'sub' && env.FILM_DOMAIN ? `https://${p.slug}.${env.FILM_DOMAIN}` : `${String(env.APP_URL || '').replace(/\/$/, '')}/f/${p?.slug}`);
 
 // --- the kit --------------------------------------------------------------------------------------------------------------------------------
@@ -120,7 +121,7 @@ async function photoAnswer({ env, request, params }) {
 
 // --- the film's page -----------------------------------------------------------------------------------------------------------------------
 const pageView = (env, r) => ({ page: { ...viewOf(F, r), slug: r?.slug ?? '' }, live: r?.live_at ? { at: r.live_at, url: pageUrl(env, r), data: parseJson(r.snap, null) } : null, base: `${String(env.APP_URL || '').replace(/^https?:\/\//, '').replace(/\/$/, '')}/f/`, subOn: Boolean(env.FILM_DOMAIN) });
-async function getPage({ env, actor, params }) { const { project } = await ctxFor(env, actor, params.id, 'film_page'); return json({ ...pageView(env, await rowOf(env, 'film_pages', project.id)), title: project.title }); }
+async function getPage({ env, actor, params }) { const { project } = await ctxFor(env, actor, params.id, 'film_page'); return json({ ...pageView(env, await rowOf(env, 'film_pages', project.id)), title: project.title, festivals: await festivalsOf(env, project.id) }); }
 const someoneHas = async (env, slug, id) => slug && (await env.DB.prepare('select 1 from film_pages where slug = ?1 and project_id <> ?2').bind(slug, id).first());
 const TAKEN = () => json({ error: 'Another film already has that address. Try adding the year or your name.', code: 'taken' }, 400);
 async function savePage({ env, request, actor, params }) {
@@ -128,12 +129,15 @@ async function savePage({ env, request, actor, params }) {
   if (row?.live_at && ((f.slug !== undefined && f.slug !== row.slug) || (f.address !== undefined && f.address !== row.address)) && !ctx.asAdmin && !['producer', 'owner'].includes(ctx.role)) return json({ error: 'The page is up, so only a producer can change its address.' }, 403); if (row?.live_at && f.slug !== undefined && F.slugTrouble(f.slug)) return json({ error: F.slugTrouble(f.slug) }, 400);
   if (await someoneHas(env, f.slug, ctx.project.id)) return TAKEN(); try { return await save(env, PAGE, ctx, actor, b); } catch (e) { if (/unique/i.test(String(e?.message))) return TAKEN(); throw e; }
 }
+/** The festivals that said yes, once each has let the news out. */
+async function festivalsOf(env, id) { if (!(await moduleOn(env, 'festivals', id))) return []; const r = await env.DB.prepare('select list from film_festivals where project_id = ?1').bind(id).first(); return forPage({ list: parseJson(r?.list, []) }, today()); }
 /** Putting it up, or putting up what's changed since. Only a producer can, and what goes up is worked out here from what's saved. */
 async function goLive({ env, request, actor, params }) {
   const ctx = await ctxFor(env, actor, params.id, 'film_page', 'producer'); const { project, asAdmin } = ctx; const { up } = await readJson(request, 1024); const row = await rowOf(env, 'film_pages', project.id); const log = (action) => logStatement(env, { actor, studioId: project.studio_id, projectId: project.id, action: act(asAdmin, action) });
-  if (!up) { await env.DB.batch([env.DB.prepare('update film_pages set live_at = null, live_by = null, snap = null where project_id = ?1').bind(project.id), log('film_page_down')]); return json(pageView(env, await rowOf(env, 'film_pages', project.id))); }
-  const { kit, from, people, film: f } = await allOf(env, project); const page = viewOf(F, row); const { data, held } = F.snapshotOf({ now: kit, page, from, people, film: f }); const { stop } = F.beforeLive(page, data, held); if (stop.length) return json({ error: stop[0] }, 400);
-  await env.DB.batch([env.DB.prepare('update film_pages set snap = ?2, live_at = ?3, live_by = ?4 where project_id = ?1').bind(project.id, JSON.stringify(data), nowIso(), actor.id), log(row.live_at ? 'film_page_updated' : 'film_page_up')]); return json(pageView(env, await rowOf(env, 'film_pages', project.id)));
+  const answer = async () => json({ ...pageView(env, await rowOf(env, 'film_pages', project.id)), festivals: await festivalsOf(env, project.id) });
+  if (!up) { await env.DB.batch([env.DB.prepare('update film_pages set live_at = null, live_by = null, snap = null where project_id = ?1').bind(project.id), log('film_page_down')]); return answer(); }
+  const { kit, from, people, film: f } = await allOf(env, project); const page = viewOf(F, row); const { data, held } = F.snapshotOf({ now: kit, page, from, people, film: f, festivals: await festivalsOf(env, project.id) }); const { stop } = F.beforeLive(page, data, held); if (stop.length) return json({ error: stop[0] }, 400);
+  await env.DB.batch([env.DB.prepare('update film_pages set snap = ?2, live_at = ?3, live_by = ?4 where project_id = ?1').bind(project.id, JSON.stringify(data), nowIso(), actor.id), log(row.live_at ? 'film_page_updated' : 'film_page_up')]); return answer();
 }
 
 const HEAD = { 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'strict-origin-when-cross-origin', 'X-Frame-Options': 'DENY', 'Cache-Control': 'public, max-age=60', 'Content-Security-Policy': "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; font-src data:; frame-src https://www.youtube-nocookie.com https://player.vimeo.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" };
@@ -151,7 +155,7 @@ export async function filmPage(env, request, { slug, rest, root }) {
       return new Response(Uint8Array.from(atob(r.large), (x) => x.charCodeAt(0)), { headers: { ...HEAD, 'Content-Type': 'image/jpeg', 'Cross-Origin-Resource-Policy': 'cross-origin' } });
     }
     if (rest) return nobody(); const url = pageUrl(env, row); const origin = new URL(url).origin; const at = (id, kind) => `${root}${kind}/${id}.jpg`; const card = d.lead ?? d.poster; const path = url.endsWith(`/f/${slug}`) ? `/f/${slug}/` : '/';
-    return new Response(F.pageHtml(d, { src: at, url, card: card ? `${origin}${path}pic/${card.id}.jpg` : '', report: env.MAIL_FROM ?? '' }), { headers: { ...HEAD, 'Content-Type': 'text/html; charset=utf-8' } });
+    return new Response(F.pageHtml(d, { src: at, url, card: card ? `${origin}${path}pic/${card.id}.jpg` : '', report: env.MAIL_FROM ?? '', today: today() }), { headers: { ...HEAD, 'Content-Type': 'text/html; charset=utf-8' } });
   } catch (e) { console.log(JSON.stringify({ where: 'film_page', error: String(e?.message || e).slice(0, 200) })); return nobody(); }   // a database without these tables has no film pages
 }
 
