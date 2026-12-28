@@ -57,7 +57,7 @@ function Days({ x, sheets }) {
 function CopyDay({ sheets, copy, set, busy, error, onGo }) {
   const unit = copy.kind === 'unit';
   return (
-    <Pop title="Copy a day" onClose={() => set(null)}>
+    <Pop pad title="Copy a day" onClose={() => set(null)}>
       <View style={{ gap: 12 }}>
         <Pick label="Copy from" value={copy.from} options={sheets.map((z) => [z.id, `Day ${z.day_number}${z.shoot_date ? `, ${dayText(z.shoot_date)}` : ''}`])} onChange={(from) => set({ ...copy, from })} style={{ marginTop: 0 }} />
         <Choice label="What to make" options={[['next', 'A new day'], ['unit', 'A second unit']]} value={copy.kind} onChange={(kind) => set({ ...copy, kind, unit: copy.unit ?? 'Second unit' })} />

@@ -82,7 +82,7 @@ export default function DaySendPlus({ x, id, d, all }) {
 /** The sheet as it reads now, on the producer's own phone, as one person on it will see it. */
 function Trial({ link, name, onClose }) {
   const router = useRouter();
-  return <Pop title="Try it on your phone" onClose={onClose}><View style={{ gap: 12 }}><SendLink intro={`Open this on your phone to see it the way ${name} will. It works for a day, and it never counts as opened or confirmed.`} link={link} />{PREVIEW && <Btn small onPress={() => { onClose(); router.push(`/c/${link.split('/').pop()}`); }}>Open it here</Btn>}</View></Pop>;
+  return <Pop pad title="Try it on your phone" onClose={onClose}><View style={{ gap: 12 }}><SendLink intro={`Open this on your phone to see it the way ${name} will. It works for a day, and it never counts as opened or confirmed.`} link={link} />{PREVIEW && <Btn small onPress={() => { onClose(); router.push(`/c/${link.split('/').pop()}`); }}>Open it here</Btn>}</View></Pop>;
 }
 const s = StyleSheet.create({
   line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, box: { gap: 8, padding: 12, borderWidth: 1, borderColor: c.line, borderRadius: 6, backgroundColor: c.head }, need: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 40 },

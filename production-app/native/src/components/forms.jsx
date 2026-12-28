@@ -12,14 +12,14 @@ import { Btn, Choice, T } from './ui';
 export const A = ({ href, children }) => <Text accessibilityRole="link" onPress={() => Linking.openURL(href)} style={{ color: c.gold, textDecorationLine: 'underline' }}>{children}</Text>;
 
 /** A small window over the work. A tap outside it, or Escape or Back, closes it. */
-export function Pop({ title, onClose, children, wide }) {
+export function Pop({ title, onClose, children, wide, pad }) {
   return (
     <Modal transparent visible animationType="fade" onRequestClose={onClose}>
       <View style={s.over}>
         <Pressable accessibilityLabel="Close" onPress={onClose} style={StyleSheet.absoluteFill} />
         <View accessibilityViewIsModal style={[s.pop, wide && { maxWidth: 460 }]}>
           <View style={s.popHead}><T kind="strong" style={{ flex: 1 }}>{title}</T><Pressable accessibilityRole="button" accessibilityLabel={`Close ${title}`} hitSlop={12} onPress={onClose}><Icon name="close" size={18} color={c.muted} /></Pressable></View>
-          {children}
+          {pad ? <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ padding: 14, paddingBottom: 18 }}>{children}</ScrollView> : children}
         </View>
       </View>
     </Modal>

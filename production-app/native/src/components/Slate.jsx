@@ -70,7 +70,7 @@ function Take({ t, d }) {
 }
 function Extra({ onClose, onGo }) {
   const [name, set] = useState(''); const p = partsOf(name.trim().toUpperCase());
-  return <Pop title="A shot that isn't listed" onClose={onClose}><View style={{ gap: 12 }}><Field label="What to call it" value={name} maxLength={20} autoCapitalize="characters" autoCorrect={false} placeholder="2B-4" hint="The scene and setup, a dash, then the shot number." onChangeText={set} style={{ marginTop: 0 }} /><Btn main disabled={!name.trim()} onPress={() => onGo(p)}>Slate it</Btn></View></Pop>;
+  return <Pop pad title="A shot that isn't listed" onClose={onClose}><View style={{ gap: 12 }}><Field label="What to call it" value={name} maxLength={20} autoCapitalize="characters" autoCorrect={false} placeholder="2B-4" hint="The scene and setup, a dash, then the shot number." onChangeText={set} style={{ marginTop: 0 }} /><Btn main disabled={!name.trim()} onPress={() => onGo(p)}>Slate it</Btn></View></Pop>;
 }
 const s2 = StyleSheet.create({
   top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }, line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 }, sent: { flexDirection: 'row', alignItems: 'center', gap: 8 }, dot: { width: 8, height: 8, borderRadius: 4 },

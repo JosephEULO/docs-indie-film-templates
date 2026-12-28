@@ -36,8 +36,8 @@ export default function SlateFace({ d, s, shots, onClose }) {
   const done = (more) => { if (more) d.edit(last.id, more); setLast(null); setAsks(false); };
   const jump = (q) => { if (q) { d.put({ shotId: q.id, scene: q.scene, shot: q.shot }); setLast(null); setAsks(false); } }; const i = shots.findIndex((q) => q.id === on.shotId); const next = nextShot(shots, on.shotId);
   const live = last ? takes.find((t) => t.id === last.id) ?? last : null; const wide = w > h * 1.05; const ink = day ? '#000' : '#fff'; const back = day ? '#fff' : '#000'; const faint = day ? '#444' : '#bbb'; const u = Math.min(w / (wide ? 100 : 62), h / (wide ? 68 : 101)); const pad = u * 2.4;   // every size on it is a share of the room it has, so it never spills
-  const Big = ({ k, v, grow = 1, size = 15 }) => <View style={{ flexGrow: grow, flexBasis: 0, borderRightWidth: 0 }}><Text allowFontScaling={false} style={[z.k, { fontSize: u * 2, color: faint }]}>{k}</Text><Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[z.v, { fontSize: u * size, lineHeight: u * size * 1.06, color: ink }]}>{v}</Text></View>;
-  const Small = ({ k, v }) => (v ? <View style={{ minWidth: u * 9, flexShrink: 1 }}><Text allowFontScaling={false} style={[z.k, { fontSize: u * 1.6, color: faint }]}>{k}</Text><Text allowFontScaling={false} numberOfLines={2} style={[z.small, { fontSize: u * 2.5, lineHeight: u * 3.1, color: ink }]}>{v}</Text></View> : null);
+  const big = (k, v, grow = 1, size = 15) => <View key={k} style={{ flexGrow: grow, flexBasis: 0, borderRightWidth: 0 }}><Text allowFontScaling={false} style={[z.k, { fontSize: u * 2, color: faint }]}>{k}</Text><Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[z.v, { fontSize: u * size, lineHeight: u * size * 1.06, color: ink }]}>{v}</Text></View>;
+  const small = (k, v) => (v ? <View key={k} style={{ minWidth: u * 9, flexShrink: 1 }}><Text allowFontScaling={false} style={[z.k, { fontSize: u * 1.6, color: faint }]}>{k}</Text><Text allowFontScaling={false} numberOfLines={2} style={[z.small, { fontSize: u * 2.5, lineHeight: u * 3.1, color: ink }]}>{v}</Text></View> : null);
   const sticks = <View style={[z.sticks, { height: u * 5 }]}>{Array.from({ length: 24 }, (_, n) => <View key={n} style={{ width: u * 6, height: u * 14, marginTop: -u * 4, marginRight: u * 6, backgroundColor: ink, transform: [{ rotate: '32deg' }] }} />)}</View>;
   const when = `${MONTHS[now.getMonth()].slice(0, 3)} ${now.getDate()}, ${now.getFullYear()}`; const tick = `${two(now.getHours())}:${two(now.getMinutes())}:${two(now.getSeconds())}`;
   const face = (
@@ -45,12 +45,12 @@ export default function SlateFace({ d, s, shots, onClose }) {
       {sticks}
       <View style={{ flex: 1, padding: pad, paddingLeft: Math.max(pad, insets.left), paddingRight: Math.max(pad, insets.right), gap: u * 1.6, justifyContent: 'space-between' }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: u * 3 }}><Text allowFontScaling={false} numberOfLines={2} style={[z.v, { flex: 1, fontSize: u * 4.6, lineHeight: u * 5, color: ink }]}>{all.title}</Text><View style={{ alignItems: 'flex-end' }}><Text allowFontScaling={false} style={[z.small, { fontSize: u * 2.5, color: ink }]}>{when}</Text><Text allowFontScaling={false} style={[z.v, { fontSize: u * 3.6, lineHeight: u * 4, color: ink, fontVariant: ['tabular-nums'] }]}>{tick}</Text></View></View>
-        <View style={{ flexDirection: 'row', gap: u * 2, borderTopWidth: u * 0.35, borderBottomWidth: u * 0.35, borderColor: ink, paddingVertical: u * 1.2 }}><Big k="Scene" v={on.scene || '?'} grow={1.5} /><Big k="Shot" v={on.shot || 'None'} size={on.shot ? 15 : 7} /><Big k="Take" v={String(last ? live.take : take)} /></View>
+        <View style={{ flexDirection: 'row', gap: u * 2, borderTopWidth: u * 0.35, borderBottomWidth: u * 0.35, borderColor: ink, paddingVertical: u * 1.2 }}>{big('Scene', on.scene || '?', 1.5)}{big('Shot', on.shot || 'None', 1, on.shot ? 15 : 7)}{big('Take', String(last ? live.take : take))}</View>
         <View style={{ flexDirection: wide ? 'row' : 'column', gap: u * 3, alignItems: wide ? 'flex-end' : 'stretch', flexShrink: 1 }}>
           <View style={{ flex: wide ? 1 : undefined, gap: u * 1.6 }}>
-            <View style={[z.wrap, { columnGap: u * 2, rowGap: u * 0.6 }]}>{Object.entries(rolls).map(([k, r]) => <Small key={k} k={`Camera ${k} roll`} v={r} />)}<Small k="Sound" v={sound || 'On'} /><Small k="Day" v={onAir ? String(onAir.day) : ''} /><Small k="Light" v={lightOf(scene)} /></View>
-            <View style={[z.wrap, { columnGap: u * 2, rowGap: u * 0.6 }]}><Small k="In it" v={who.slice(0, 4).join(', ')} /></View>
-            <View style={[z.wrap, { columnGap: u * 2, rowGap: u * 0.6 }]}><Small k="Director" v={all.director} /><Small k="Camera" v={all.dp} /></View></View>
+            <View style={[z.wrap, { columnGap: u * 2, rowGap: u * 0.6 }]}>{Object.entries(rolls).map(([k, r]) => small(`Camera ${k} roll`, r))}{small('Sound', sound || 'On')}{small('Day', onAir ? String(onAir.day) : '')}{small('Light', lightOf(scene))}</View>
+            <View style={[z.wrap, { columnGap: u * 2, rowGap: u * 0.6 }]}>{small('In it', who.slice(0, 4).join(', '))}</View>
+            <View style={[z.wrap, { columnGap: u * 2, rowGap: u * 0.6 }]}>{small('Director', all.director)}{small('Camera', all.dp)}</View></View>
           <View style={{ alignSelf: 'flex-end' }}><Code text={codeFor({ ...(live ?? make) })} size={u * (wide ? 19.5 : 26)} /></View></View>
       </View>
     </Pressable>
@@ -75,7 +75,7 @@ export default function SlateFace({ d, s, shots, onClose }) {
         </ScrollView>
       </View>
       {edit === 'rolls' && <Rolls d={d} on={on} rolls={rolls} at={at} onClose={() => setEdit(null)} />}
-      {edit === 'note' && last && <Pop title={`${nameOf(live)}, take ${live.take}`} onClose={() => setEdit(null)}><View style={{ gap: 12 }}><Field label="Note" value={live.note} maxLength={300} autoFocus multiline onChangeText={(note) => d.edit(last.id, { note })} style={{ marginTop: 0 }} /><Btn main onPress={() => setEdit(null)}>Done</Btn></View></Pop>}
+      {edit === 'note' && last && <Pop pad title={`${nameOf(live)}, take ${live.take}`} onClose={() => setEdit(null)}><View style={{ gap: 12 }}><Field label="Note" value={live.note} maxLength={300} autoFocus multiline onChangeText={(note) => d.edit(last.id, { note })} style={{ marginTop: 0 }} /><Btn main onPress={() => setEdit(null)}>Done</Btn></View></Pop>}
     </Modal>
   );
 }
@@ -83,14 +83,14 @@ export default function SlateFace({ d, s, shots, onClose }) {
 function Rolls({ d, on, rolls, at, onClose }) {
   const set = (k, v) => d.put({ rolls: { ...on.rolls, ...rolls, [k]: v } }); const [name, setName] = useState(nameOf(at));
   return (
-    <Pop title="Rolls and sound" onClose={onClose}>
-      <ScrollView keyboardShouldPersistTaps="handled" style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 14 }}>
+    <Pop pad title="Rolls and sound" onClose={onClose}>
+      <View style={{ gap: 14 }}>
         {Object.entries(rolls).map(([k, r]) => <View key={k} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}><Field label={`Camera ${k} roll`} value={r} maxLength={12} autoCapitalize="characters" autoCorrect={false} onChangeText={(v) => set(k, v)} style={{ flex: 1, marginTop: 0 }} /><Btn small accessibilityLabel={`New card in camera ${k}`} onPress={() => set(k, nextRoll(r))} style={{ alignSelf: 'flex-end', marginBottom: 3 }}>New card</Btn></View>)}
         <Field label="Sound roll, if there's a separate recorder" value={on.sound} maxLength={12} autoCapitalize="characters" autoCorrect={false} onChangeText={(sound) => d.put({ sound })} style={{ marginTop: 0 }} />
         <Check label="This one has no sound" on={on.silent} onChange={(silent) => d.put({ silent })} />
         <Field label="Shot name on the slate" value={name} maxLength={20} autoCapitalize="characters" autoCorrect={false} hint="It comes from the shot list. Change it only if the crew calls it something else." onChangeText={(v) => { setName(v); const p = partsOf(v.trim()); if (p.scene) d.put(p); }} style={{ marginTop: 0 }} />
         <Btn main onPress={onClose}>Done</Btn>
-      </ScrollView>
+      </View>
     </Pop>
   );
 }

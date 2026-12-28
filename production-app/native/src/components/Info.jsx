@@ -73,7 +73,7 @@ function People({ x, p, all, words, roomy }) {
 function Bring({ x, onClose, onDone }) {
   const [text, setText] = useState(''); const a = useAction(); const { people, skipped } = I.readPeople(text);
   return (
-    <Pop title="Paste a list of people" onClose={onClose} wide>
+    <Pop pad title="Paste a list of people" onClose={onClose} wide>
       <View style={{ gap: 12 }}>
         <T>Copy the rows from a spreadsheet or your contacts, with the headings if there are any. Name, role, phone, email and IMDb link are what it looks for.</T>
         <Field label="The list" value={text} onChangeText={setText} multiline autoCapitalize="none" autoCorrect={false} placeholder={'Name, Role, Phone, Email'} style={{ marginTop: 0 }} />
