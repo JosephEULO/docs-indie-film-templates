@@ -40,13 +40,13 @@ export const marksLine = (marks) => C.SAYS.map(([k, l]) => [marks.filter((m) => 
 export default function Casting({ x }) {
   const p = useOpen(castingFor(x)); const { layout } = useLayout(); const [wide, setWide] = useState(0); const scroll = useRef(null); const { now, all, ui } = p;
   if (!now || !all) return p.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={p.error} /><Btn onPress={p.d.reload}>Try again</Btn></View> : <Loading />;
-  const phone = layout === 'compact'; const pad = phone ? 14 : 20; const tab = ui.tab ?? 'roles'; const go = (id) => { p.d.look({ tab: id }); scroll.current?.scrollTo({ y: 0, animated: false }); }; const parts = { x, p, now, all, go, width: Math.min(wide, 980) - pad * 2 };
+  const phone = layout === 'compact'; const pad = phone ? 16 : 20; const tab = ui.tab ?? 'roles'; const go = (id) => { p.d.look({ tab: id }); scroll.current?.scrollTo({ y: 0, animated: false }); }; const parts = { x, p, now, all, go, width: Math.min(wide, 980) - pad * 2 };
   return (
     <View key="casting" onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ flex: 1 }}>
       <View style={{ paddingHorizontal: pad - 12 }}><View style={{ flexDirection: 'row', alignItems: 'center' }}><View style={{ flex: 1 }}><TopBar list={[]} p={p} canEdit phone={false} tabs={TABS} tab={tab} onTab={go} /></View></View></View>
       {wide > 0 && (
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: pad, paddingTop: 8, paddingBottom: 48 }}>
-          <View style={{ width: parts.width, alignSelf: 'center', gap: 20 }}>
+          <View style={{ width: '100%', maxWidth: 940, gap: 20 }}>
             {p.saveError && !ui.clash && <View style={s.line}><T color={c.bad} style={{ flexShrink: 1 }}>{p.saveError.message}</T><Btn small onPress={p.d.save}>Try again</Btn></View>}
             {ui.clash && <Clash clash={ui.clash} settle={p.settle} names={C.NAMES} own={['notice']} />}
             {tab === 'notice' ? <Notice {...parts} /> : tab === 'people' ? <People {...parts} /> : <Roles {...parts} />}
