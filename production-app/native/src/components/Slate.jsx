@@ -63,7 +63,7 @@ function Take({ t, d }) {
   const [open, set] = useState(false); const line = takeLine(t);
   return (
     <View style={s2.take}>
-      <View style={s2.line}><Text style={s2.no}>{t.take}</Text><View style={{ flex: 1, minWidth: 90 }}><T kind="small" color={c.fg}>{timeOf(t.at)}</T>{line ? <T kind="small">{line}</T> : null}</View><Chips>{MARKS.map(([k, l]) => <Chip key={k} on={t.mark === k} accessibilityLabel={`Take ${t.take}, ${l.toLowerCase()}`} onPress={() => d.edit(t.id, { mark: t.mark === k ? '' : k })}>{k === 'good' ? 'Good' : l}</Chip>)}</Chips><Btn small quiet accessibilityLabel={`Change take ${t.take}`} onPress={() => set(!open)}>{open ? 'Close' : 'Change'}</Btn></View>
+      <View style={s2.line}><Text style={s2.no}>{t.take}</Text><View style={{ flex: 1, minWidth: 90 }}><T kind="small" color={c.fg}>{timeOf(t.at)}</T>{line ? <T kind="small">{line}</T> : null}</View><Chips>{MARKS.map(([k, l]) => <Chip key={k} on={t.mark === k} accessibilityLabel={`Take ${t.take}, ${l.toLowerCase()}`} onPress={() => d.edit(t.id, { mark: t.mark === k ? '' : k })}>{k === 'good' ? 'Good' : l}</Chip>)}</Chips><Btn small quiet style={{ alignSelf: 'center' }} accessibilityLabel={`Change take ${t.take}`} onPress={() => set(!open)}>{open ? 'Close' : 'Change'}</Btn></View>
       {open && <View style={{ gap: 12, paddingVertical: 10 }}><Stepper label="Take" shown={String(t.take)} onStep={(by) => d.edit(t.id, { take: Math.max(1, t.take + by) })} /><Field label="Note" value={t.note} maxLength={300} onChangeText={(note) => d.edit(t.id, { note })} style={{ marginTop: 0, maxWidth: 420 }} /><Btn small quiet style={{ marginLeft: -12 }} onPress={() => d.edit(t.id, { gone: true })}>That wasn't a take, so take it off</Btn></View>}
     </View>
   );

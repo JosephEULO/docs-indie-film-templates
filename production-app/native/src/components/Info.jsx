@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as I from '../../../web/src/lib/infoPage.js';
+import { GEAR_TYPES } from '../../../web/src/lib/studioList.js';
 import { get, post, put } from '../lib/api';
 import { savedWord } from '../lib/draft';
 import { useAction, useDraft, useLayout } from '../lib/hooks';
@@ -110,7 +111,7 @@ function Vendors({ x, p, now, words, roomy }) {
 }
 
 function Gear({ x, all, words }) {
-  const list = find(all.studio.gear, words); const types = [...new Set(list.map((g) => g.type || 'Other'))];
+  const list = find(all.studio.gear, words); const place = (t) => { const i = GEAR_TYPES.indexOf(t); return i < 0 ? 99 : i; }; const types = [...new Set(list.map((g) => g.type || 'Other'))].sort((a, b) => place(a) - place(b));
   return (
     <>
       <Top title="Gear" say={all.listOn ? 'What the studio and its people have, from What You Got.' : 'Turn on What You Got in Modules and the studio\'s gear shows up here.'}>{x.has('ready') && all.studio.gear.length > 0 && <Btn onPress={() => x.go('ready')}>See what this film needs</Btn>}</Top>
