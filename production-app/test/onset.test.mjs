@@ -74,3 +74,6 @@ test('someone\'s own times and note reach their sheet, the paper, the printer an
   const r = (await go('GET', `/api/callsheets/${id}/report`)).d; assert.equal(r.planned.slate.takes, 3); assert.match(JSON.stringify(reportBlocks({ ...r, actuals: r.report.actuals })), /Good takes/);
   const c = { project: { title: 'Static Bloom' }, studio: { name: 'S' }, today: '2027-01-02' }; const i = (await go('GET', `/api/projects/${project}/info`)).d.info; const z = (await go('GET', `/api/projects/${project}/slate`)).d; assert.ok(paperPdf('Places', infoPaper(c, i)).pages >= 1); const t = takesPaper(c, z.takes, z.days); assert.match(t[1].title, /^Day 1/); assert.equal(t[1].rows.length, 3); assert.ok(paperPdf('Takes', t).pages >= 1);
 });
+test('the sound roll carries on from the last take, on a device that has just been opened', async () => {
+  const d = set(); d.server.takes = [take(1, { id: 'x1', at: '2027-01-15T12:00:00Z' }), take(2, { id: 'x2', sound: 'No sound', at: '2027-01-15T12:05:00Z' })]; const a = d.open(); await a.load(); assert.equal(a.get().on.sound, 'S001'); assert.deepEqual(a.get().on.rolls, { A: 'A001' });
+});

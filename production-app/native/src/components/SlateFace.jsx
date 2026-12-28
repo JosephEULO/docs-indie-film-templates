@@ -24,19 +24,20 @@ export function Code({ text, size }) {
 }
 
 export default function SlateFace({ d, s, shots, onClose }) {
-  const { width: w, height: h } = useWindowDimensions(); const insets = useSafeAreaInsets(); const { all, takes, on } = s; const [day, setDay] = useState(false); const [tail, setTail] = useState(false); const [flash, setFlash] = useState(false); const [last, setLast] = useState(null); const [edit, setEdit] = useState(null); const [now, setNow] = useState(() => new Date()); const timers = useRef([]);
+  const win = useWindowDimensions(); const [box, setBox] = useState(null); const w = box?.w ?? win.width; const h = box?.h ?? win.height - 56; const insets = useSafeAreaInsets(); const { all, takes, on } = s; const [day, setDay] = useState(false); const [tail, setTail] = useState(false); const [flash, setFlash] = useState(false); const [last, setLast] = useState(null); const [asks, setAsks] = useState(false); const [edit, setEdit] = useState(null); const [now, setNow] = useState(() => new Date()); const timers = useRef([]);
   const [id, setId] = useState(takeId); const shot = shots.find((q) => q.id === on.shotId) ?? null; const at = { scene: on.scene, shot: on.shot }; const take = nextTake(takes, at); const scene = all.scenes.find((q) => q.number === (shot?.scene_number ?? /^\d+/.exec(on.scene)?.[0])); const rolls = rollsFor(shot, on.rolls); const who = useMemo(() => (shot ? whoIn(shot, scene, all.cast) : []), [shot, scene, all.cast]);
   useEffect(() => { readyBeep(); const t = setInterval(() => setNow(new Date()), 1000); return () => { clearInterval(t); timers.current.forEach(clearTimeout); endBeep(); }; }, []);
   const onAir = all.days.find((q) => q.id === (shot?.day_id || on.day)); const sound = on.silent ? 'No sound' : on.sound;
   const make = { id, shotId: on.shotId, scene: on.scene, shot: on.shot, take, rolls, sound, who, day: onAir?.id ?? '', note: tail ? 'End slate' : '' };
   const clap = () => {
-    if (last) return; setFlash(true); if (!on.silent) beep(); Vibration.vibrate(60); const t = d.slate(make); timers.current.push(setTimeout(() => setFlash(false), 120)); timers.current.push(setTimeout(() => { setLast(t); setTail(false); setId(takeId()); }, 1100));
+    if (last) return; setFlash(true); setAsks(false); setId(takeId()); if (!on.silent) beep(); Vibration.vibrate(60); setLast(d.slate(make));   // the camera is still on it, so the slate keeps showing the take that was clapped
+    timers.current.push(setTimeout(() => setFlash(false), 120)); timers.current.push(setTimeout(() => { setAsks(true); setTail(false); }, 1100));
   };
-  const done = (more) => { if (more) d.edit(last.id, more); setLast(null); };
-  const jump = (q) => { if (q) { d.put({ shotId: q.id, scene: q.scene, shot: q.shot }); setLast(null); } }; const i = shots.findIndex((q) => q.id === on.shotId); const next = nextShot(shots, on.shotId);
-  const live = last ? takes.find((t) => t.id === last.id) ?? last : null; const wide = w > h * 1.05; const ink = day ? '#000' : '#fff'; const back = day ? '#fff' : '#000'; const faint = day ? '#444' : '#bbb'; const u = Math.min(w / (wide ? 100 : 62), h / (wide ? 62 : 100)); const pad = u * 2.4;
+  const done = (more) => { if (more) d.edit(last.id, more); setLast(null); setAsks(false); };
+  const jump = (q) => { if (q) { d.put({ shotId: q.id, scene: q.scene, shot: q.shot }); setLast(null); setAsks(false); } }; const i = shots.findIndex((q) => q.id === on.shotId); const next = nextShot(shots, on.shotId);
+  const live = last ? takes.find((t) => t.id === last.id) ?? last : null; const wide = w > h * 1.05; const ink = day ? '#000' : '#fff'; const back = day ? '#fff' : '#000'; const faint = day ? '#444' : '#bbb'; const u = Math.min(w / (wide ? 100 : 62), h / (wide ? 68 : 101));   // every size on it is a share of the room it has, so it never spills const pad = u * 2.4;
   const Big = ({ k, v, grow = 1, size = 15 }) => <View style={{ flexGrow: grow, flexBasis: 0, borderRightWidth: 0 }}><Text allowFontScaling={false} style={[z.k, { fontSize: u * 2, color: faint }]}>{k}</Text><Text allowFontScaling={false} numberOfLines={1} adjustsFontSizeToFit style={[z.v, { fontSize: u * size, lineHeight: u * size * 1.06, color: ink }]}>{v}</Text></View>;
-  const Small = ({ k, v }) => (v ? <View style={{ minWidth: u * 13, flexShrink: 1 }}><Text allowFontScaling={false} style={[z.k, { fontSize: u * 1.6, color: faint }]}>{k}</Text><Text allowFontScaling={false} numberOfLines={2} style={[z.small, { fontSize: u * 2.5, lineHeight: u * 3.1, color: ink }]}>{v}</Text></View> : null);
+  const Small = ({ k, v }) => (v ? <View style={{ minWidth: u * 9, flexShrink: 1 }}><Text allowFontScaling={false} style={[z.k, { fontSize: u * 1.6, color: faint }]}>{k}</Text><Text allowFontScaling={false} numberOfLines={2} style={[z.small, { fontSize: u * 2.5, lineHeight: u * 3.1, color: ink }]}>{v}</Text></View> : null);
   const sticks = <View style={[z.sticks, { height: u * 5 }]}>{Array.from({ length: 24 }, (_, n) => <View key={n} style={{ width: u * 6, height: u * 14, marginTop: -u * 4, marginRight: u * 6, backgroundColor: ink, transform: [{ rotate: '32deg' }] }} />)}</View>;
   const when = `${MONTHS[now.getMonth()].slice(0, 3)} ${now.getDate()}, ${now.getFullYear()}`; const tick = `${two(now.getHours())}:${two(now.getMinutes())}:${two(now.getSeconds())}`;
   const face = (
@@ -47,10 +48,10 @@ export default function SlateFace({ d, s, shots, onClose }) {
         <View style={{ flexDirection: 'row', gap: u * 2, borderTopWidth: u * 0.35, borderBottomWidth: u * 0.35, borderColor: ink, paddingVertical: u * 1.2 }}><Big k="Scene" v={on.scene || '?'} grow={1.5} /><Big k="Shot" v={on.shot || 'None'} size={on.shot ? 15 : 7} /><Big k="Take" v={String(last ? live.take : take)} /></View>
         <View style={{ flexDirection: wide ? 'row' : 'column', gap: u * 3, alignItems: wide ? 'flex-end' : 'stretch', flexShrink: 1 }}>
           <View style={{ flex: wide ? 1 : undefined, gap: u * 1.6 }}>
-            <View style={z.wrap}>{Object.entries(rolls).map(([k, r]) => <Small key={k} k={`Camera ${k} roll`} v={r} />)}<Small k="Sound" v={sound || 'On'} /><Small k="Day" v={onAir ? String(onAir.day) : ''} /><Small k="Light" v={lightOf(scene)} /></View>
-            <View style={z.wrap}><Small k="In it" v={who.slice(0, 4).join(', ')} /></View>
-            <View style={z.wrap}><Small k="Director" v={all.director} /><Small k="Camera" v={all.dp} /></View></View>
-          <View style={{ alignSelf: 'flex-end' }}><Code text={codeFor({ ...(live ?? make) })} size={u * (wide ? 21 : 26)} /></View></View>
+            <View style={[z.wrap, { columnGap: u * 2, rowGap: u * 0.6 }]}>{Object.entries(rolls).map(([k, r]) => <Small key={k} k={`Camera ${k} roll`} v={r} />)}<Small k="Sound" v={sound || 'On'} /><Small k="Day" v={onAir ? String(onAir.day) : ''} /><Small k="Light" v={lightOf(scene)} /></View>
+            <View style={[z.wrap, { columnGap: u * 2, rowGap: u * 0.6 }]}><Small k="In it" v={who.slice(0, 4).join(', ')} /></View>
+            <View style={[z.wrap, { columnGap: u * 2, rowGap: u * 0.6 }]}><Small k="Director" v={all.director} /><Small k="Camera" v={all.dp} /></View></View>
+          <View style={{ alignSelf: 'flex-end' }}><Code text={codeFor({ ...(live ?? make) })} size={u * (wide ? 19.5 : 26)} /></View></View>
       </View>
     </Pressable>
   );
@@ -60,19 +61,18 @@ export default function SlateFace({ d, s, shots, onClose }) {
     <Modal visible animationType="none" supportedOrientations={['portrait', 'landscape', 'portrait-upside-down', 'landscape-left', 'landscape-right']} onRequestClose={onClose}>
       <StatusBar hidden /><Awake />
       <View style={{ flex: 1, backgroundColor: c.desk, paddingTop: insets.top }}>
-        <View style={{ flex: 1 }}>{face}{flash && <View style={[StyleSheet.absoluteFill, { backgroundColor: day ? '#000' : '#fff' }]} />}</View>
-        {last ? (
+        <View style={{ flex: 1 }} onLayout={(e) => { const { width, height } = e.nativeEvent.layout; setBox((b) => (b?.w === width && b.h === height ? b : { w: width, h: height })); }}>{face}{flash && <View style={[StyleSheet.absoluteFill, { backgroundColor: day ? '#000' : '#fff' }]} />}</View>
+        {asks && last && (
           <View style={[z.after, { paddingBottom: insets.bottom + 12 }]}>
             <T kind="strong" accessibilityLiveRegion="polite">{nameOf(live)}, take {live.take} is kept. How was it?</T>
             <View style={z.row}><Btn main onPress={() => done({ mark: 'good' })}>Good take</Btn><Btn onPress={() => done({ mark: 'no' })}>No good</Btn><Btn onPress={() => done()}>Go again</Btn>
               {on.shotId ? <Btn onPress={() => { d.edit(last.id, { mark: 'good' }); d.tick(on.shotId, true); if (next) jump(next); else { setLast(null); onClose(); } }}>{next ? `Got it. Next is ${nameOf(next)}` : 'Got it. That was the last one'}</Btn> : null}<Btn quiet onPress={() => setEdit('note')}>Add a note</Btn></View>
           </View>
-        ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, backgroundColor: c.head }} contentContainerStyle={[z.bar, { paddingBottom: insets.bottom + 6, minWidth: '100%' }]}>
-            {tool(<Icon name="close" size={18} color={c.fg} />, 'Close', onClose)}{i > 0 && tool(arrow(), 'Shot before', () => jump(shots[i - 1]))}{i >= 0 && shots[i + 1] && tool(arrow(true), 'Next shot', () => jump(shots[i + 1]))}
-            {tool(<Icon name="card" size={18} color={c.fg} />, 'Rolls and sound', () => setEdit('rolls'))}{tool(<Icon name="undo" size={18} color={tail ? c.gold : c.fg} />, 'End slate', () => setTail(!tail), tail)}{tool(<View style={[z.swatch, { backgroundColor: day ? '#000' : '#fff' }]} />, day ? 'White on black' : 'Black on white', () => setDay(!day))}
-          </ScrollView>
         )}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, backgroundColor: c.head }} contentContainerStyle={[z.bar, { paddingBottom: insets.bottom + 6, minWidth: '100%' }]}>
+          {tool(<Icon name="close" size={18} color={c.fg} />, 'Close', onClose)}{i > 0 && tool(arrow(), 'Shot before', () => jump(shots[i - 1]))}{i >= 0 && shots[i + 1] && tool(arrow(true), 'Next shot', () => jump(shots[i + 1]))}
+          {tool(<Icon name="card" size={18} color={c.fg} />, 'Rolls and sound', () => setEdit('rolls'))}{tool(<Icon name="undo" size={18} color={tail ? c.gold : c.fg} />, 'End slate', () => setTail(!tail), tail)}{tool(<View style={[z.swatch, { backgroundColor: day ? '#000' : '#fff' }]} />, day ? 'White on black' : 'Black on white', () => setDay(!day))}
+        </ScrollView>
       </View>
       {edit === 'rolls' && <Rolls d={d} on={on} rolls={rolls} at={at} onClose={() => setEdit(null)} />}
       {edit === 'note' && last && <Pop title={`${nameOf(live)}, take ${live.take}`} onClose={() => setEdit(null)}><View style={{ gap: 12 }}><Field label="Note" value={live.note} maxLength={300} autoFocus multiline onChangeText={(note) => d.edit(last.id, { note })} style={{ marginTop: 0 }} /><Btn main onPress={() => setEdit(null)}>Done</Btn></View></Pop>}
@@ -95,7 +95,7 @@ function Rolls({ d, on, rolls, at, onClose }) {
   );
 }
 const z = StyleSheet.create({
-  k: { fontFamily: f.mid }, v: { fontFamily: f.display }, small: { fontFamily: f.bold }, wrap: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 6 }, sticks: { flexDirection: 'row', overflow: 'hidden' },
+  k: { fontFamily: f.mid }, v: { fontFamily: f.display }, small: { fontFamily: f.bold }, wrap: { flexDirection: 'row', flexWrap: 'wrap' }, sticks: { flexDirection: 'row', overflow: 'hidden' },
   bar: { flexDirection: 'row', justifyContent: 'center', gap: 4, paddingTop: 6, paddingHorizontal: 8 }, tool: { minWidth: 84, minHeight: 50, paddingHorizontal: 8, borderRadius: 6, alignItems: 'center', justifyContent: 'center', gap: 3 }, toolText: { fontFamily: f.mid, fontSize: 12, color: c.muted }, swatch: { width: 16, height: 16, borderRadius: 3, borderWidth: 1, borderColor: c.faint },
-  after: { gap: 10, paddingTop: 12, paddingHorizontal: 16, backgroundColor: c.head }, row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  after: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 2, gap: 10, paddingTop: 12, paddingHorizontal: 16, backgroundColor: c.head }, row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

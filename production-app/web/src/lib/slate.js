@@ -24,6 +24,8 @@ export const nextRoll = (roll) => { const m = /^(.*?)(\d+)$/.exec(roll ?? ''); r
 export const firstRoll = (cam) => `${cam}001`;
 /** What the cameras are on now: the last roll slated for each one. */
 export const rollsNow = (takes) => { const out = {}; for (const t of standing(takes)) for (const [c, r] of Object.entries(t.rolls)) out[c] = r; return out; };
+/** The recorder's roll, from the last take that had one. */
+export const soundNow = (takes) => standing(takes).findLast((t) => t.sound && t.sound !== 'No sound')?.sound ?? '';
 
 /** The code on the slate. It holds the take itself, so a clip can be named from its first frame without asking the app. */
 export const codeFor = (t) => ['IFC1', t.id.replace(/-/g, ''), t.scene, t.shot, t.take, Object.values(t.rolls).join('+')].map((x) => String(x).replace(/\|/g, '')).join('|');

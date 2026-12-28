@@ -31,7 +31,7 @@ export function makeSlate(projectId, { get, put, keep, clock = () => new Date(),
       tell({ loading: true, error: null }); const had = await keep.read(box);
       if (had) tell({ takes: S.mergeTakes(s.takes, had.takes ?? []), waiting: [...new Set([...s.waiting, ...(had.takes ?? []).map((t) => t.id)])], done: { ...had.done, ...s.done }, on: { ...s.on, ...had.on } });
       try { const all = await get(at); tell({ all, takes: S.mergeTakes(all.takes, s.takes), loading: false, offline: Boolean(all.keptAt) }); } catch (error) { tell({ loading: false, error }); }
-      if (!Object.keys(s.on.rolls).length) tell({ on: { ...s.on, rolls: S.rollsNow(s.takes) } }); if (s.waiting.length || Object.keys(s.done).length) later(50);
+      if (!Object.keys(s.on.rolls).length) tell({ on: { ...s.on, rolls: S.rollsNow(s.takes), sound: s.on.sound || S.soundNow(s.takes) } }); if (s.waiting.length || Object.keys(s.done).length) later(50);
     },
     /** What's on the slate now: the shot, the rolls, the sound. Remembered, so it's the same after the app was closed. */
     put(p) { tell({ on: { ...s.on, ...p } }); store(); },
