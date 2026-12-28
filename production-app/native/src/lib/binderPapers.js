@@ -3,6 +3,8 @@
 import { STATUSES, STEPS, PAPERS, STATES as US, papersFor, stepStatus } from '../../../web/src/lib/bizSetup.js';
 import { STATES } from '../../../web/src/lib/datesBoard.js';
 import { addUp } from '../../../web/src/lib/twoBudgets.js';
+import { noticeOf, sidesOf, whoHas } from '../../../web/src/lib/casting.js';
+import * as U from '../../../web/src/lib/unionCheck.js';
 import { laidOut, spanOf, whoWorks } from '../../../web/src/lib/shootPlan.js';
 import { FRAME, fromAbove, hasPlan, lettersOf, planOf } from '../../../web/src/lib/floorPlan.js';
 import { clockOf, lengthOf as cutLength, seeShot, WAYS } from '../../../web/src/lib/previs.js';
@@ -105,6 +107,15 @@ export function boardsPaper(c, d, pics) {
 export function peoplePaper(c, people) {
   const table = (title, list) => list.length > 0 && { kind: 'table', title, head: ['Name', title === 'Cast' ? 'Character' : 'Job', 'Email', 'Phone', 'Status'], widths: [0, 0, 176, 92, 96], bold: 0, rows: list.map((p) => ({ cells: [p.name, doing(p), ...reach(p), p.status] })) };
   return only([top(c, 'Cast and crew list', [['Cast', String(people.filter((p) => p.kind === 'actor').length)], ['Crew', String(people.filter((p) => p.kind !== 'actor').length)]]), table('Cast', people.filter((p) => p.kind === 'actor')), table('Crew', people.filter((p) => p.kind !== 'actor')), { kind: 'text', text: 'Personal details. Share this page only with people who need it. Contact details for anyone under 18 are left out.' }]);
+}
+/** The roles and who has each one. Everyone else who auditioned, and what was said about anybody, stays out of the binder. */
+export const rolesPaper = (c, { casting: now, scenes }) => [top(c, 'Roles', [['Cast', `${now.roles.filter((r) => whoHas(now, r)).length} of ${now.roles.length}`]]), { kind: 'table', title: '', head: ['Role', 'Size', 'Played by', 'Pages read at the audition'], widths: [0, 82, 0, 0], bold: 0, rows: now.roles.map((r) => ({ cells: [r.name || 'No name yet', r.type, whoHas(now, r)?.name ?? 'Not cast yet', sidesOf(r, scenes).map((s) => `Scene ${s.number}`).join(', ')] })) }];
+export const noticePaper = (c, { casting: now, film }) => only([top(c, 'Casting notice'), text('', noticeOf(now, film)), now.posted.length > 0 && { kind: 'table', title: 'Where it was posted', head: ['Place', 'When'], widths: [0, 110], bold: 0, rows: now.posted.map((p) => ({ cells: [p.name, p.on ? day(p.on) : ''] })) }]);
+/** Nothing when the film doesn't need the union, or nobody has settled which agreement it is. */
+export function unionPaper(c, { check: f, people, dates }) {
+  const pick = U.needOf(f, people).need === 'yes' && U.chosenFor(f, U.bestFor(f)); if (!pick) return null; const { a } = pick; const done = new Map(f.done.map((x) => [x.id, x]));
+  return only([top(c, 'Union agreement', [['Work starts', day(U.firstDay(f, dates))], ['Cleared', U.clearedFor(f, a) ? 'Yes' : 'Not yet']]), facts(a.name, [['For', a.about], ['Limit', a.limit], ['Pay', U.payFor(a, U.firstDay(f, dates))], people.length > 0 && ['Union actors', people.map((p) => p.name).join(', ')], ['The union\'s page', a.url]].filter(Boolean)),
+    { kind: 'table', title: 'What it asks for', head: ['Step', 'Done'], widths: [0, 150], rows: U.stepsFor(a).map((x) => { const d = done.get(x.id); return { cells: [x.label, d ? [d.by, d.on && day(d.on)].filter(Boolean).join(', ') || 'Yes' : 'Not yet'], tone: d ? 'wait' : '' }; }) }, { kind: 'text', text: `Figures read from the union's own pages on ${day(U.CHECKED)}. The union decides which agreement the film gets.` }]);
 }
 const PAGES = { story: 'Story', prep: 'Prep', shoot: 'Shoot', post: 'Post', delivery: 'Delivery' };
 const dateRow = (d, today) => ({ cells: [d.due ? day(d.due) : waitsOf(d), titleOf(d), d.whoName ?? '', isDone(d, today) ? 'Done' : STATES[d.state] ?? ''], tone: isDone(d, today) ? 'wait' : '' });

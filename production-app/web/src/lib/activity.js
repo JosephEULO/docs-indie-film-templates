@@ -27,6 +27,7 @@ const SAY = {
     binder_taken: (d) => `took a production binder${d.folders?.length ? ` with ${many(d.folders.length, 'folder')}` : ''}`, footage_list_saved: () => 'changed where the footage is stored',
   },
   people: {
+    casting_changed: () => 'worked on casting', union_check_changed: () => 'worked on the union check', union_pages_checked: (d) => `checked the union's latest rules${d.changed ? `, and ${many(d.changed, 'page')} ${d.changed === 1 ? 'has' : 'have'} changed` : ''}`,
     person_invited: (d) => `invited ${d.name || 'someone'} to the ${d.kind === 'crew' ? 'crew' : 'cast'}`, person_edited: (d) => `changed ${d.person || 'someone'}'s details`, person_removed: (d) => `took ${d.person || 'someone'} off the project`, profile_completed: (d, r) => self(d, r, 'filled in their details', (p) => `filled in ${p}'s details`),
     memo_sent: (d) => `sent ${d.person || 'someone'} a deal memo`, memo_agreed: (d, r) => self(d, r, 'agreed to their deal memo', (p) => `agreed to ${p}'s deal memo`), person_signed: (d, r) => self(d, r, 'signed their agreement', (p) => `signed ${p}'s agreement`),
     guardian_signed: (d) => `signed for ${d.person || 'someone'}`, countersigned: (d) => `countersigned ${d.person || 'someone'}'s agreement`, wrapped: (d) => `wrapped ${d.person || 'someone'}`,

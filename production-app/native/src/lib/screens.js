@@ -15,6 +15,8 @@ export const SCREENS = [
   { id: 'shots', label: 'Shot List', module: ['shots'] },
   { id: 'floors', label: 'Floor plans', module: ['floor_plans'], needs: ['script', 'shots'] },
   { id: 'boards', label: 'Storyboards', module: ['storyboards'], needs: ['shots'] },
+  { id: 'casting', label: 'Casting', module: ['casting'], editor: true },
+  { id: 'union', label: 'Union check', module: ['union_check'], producer: true },
   { id: 'cast', label: 'Cast & Crew', module: ['cast'] },
   { id: 'calls', label: 'Call Sheets', module: ['calls'] },
   { id: 'pay', label: 'Rates & Timecards', module: ['rates', 'timecards'] },
@@ -25,9 +27,9 @@ export const SCREENS = [
 ];
 export const labelOf = (id) => ({ modules: 'Modules', settings: 'Settings & activity' })[id] ?? SCREENS.find((s) => s.id === id)?.label ?? id;
 
-export function openScreens(modules, isProducer) {
+export function openScreens(modules, isProducer, canEdit = true) {
   const on = (m) => modules.find((x) => x.id === m)?.on;
-  return [...SCREENS.filter((s) => s.module.some(on) && (s.needs ?? []).every(on) && (isProducer || !s.producer)).map((s) => s.id), 'modules', ...(isProducer ? ['settings'] : [])];
+  return [...SCREENS.filter((s) => s.module.some(on) && (s.needs ?? []).every(on) && (isProducer || !s.producer) && (canEdit || !s.editor)).map((s) => s.id), 'modules', ...(isProducer ? ['settings'] : [])];
 }
 
 /** One plain line on what each screen is for. */
@@ -46,6 +48,8 @@ export const ABOUT = {
   shots: 'The shots for each scene, grouped by camera setup.',
   floors: 'Each scene from above: where people stand, where the cameras go, and what they see.',
   boards: 'The shots in the order they\'ll be cut, drawn, and played back before you shoot.',
+  casting: 'The roles, the pages to read, the notice, and everyone who auditions.',
+  union: 'Whether you need an agreement with the actors\' union, which one fits, and what it asks for.',
   cast: 'Who\'s in the film, their agreements, and what they\'re owed.',
   calls: 'Build a call sheet for each day and send it to everyone on it.',
   pay: 'Rates from the deal memos, and hours worked.',

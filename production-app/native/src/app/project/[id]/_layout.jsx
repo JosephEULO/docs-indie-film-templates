@@ -12,6 +12,7 @@ import BoardCard, { boardTitle } from '../../../components/BoardCard';
 import BudgetCard, { budgetTitle } from '../../../components/BudgetCard';
 import BudgetsCard, { budgetsTitle } from '../../../components/BudgetsCard';
 import CastCard from '../../../components/CastCard';
+import CastingCard, { castingTitle } from '../../../components/CastingCard';
 import CotCard, { cotTitle } from '../../../components/CotCard';
 import DateCard, { dateTitle } from '../../../components/DateCard';
 import DayPanel from '../../../components/DayPanel';
@@ -36,6 +37,7 @@ const PANELS = {
   budget: { Card: BudgetCard, title: budgetTitle },
   budgets: { Card: BudgetsCard, title: budgetsTitle },
   cast: { Card: CastCard, title: (o) => (o.id ? 'Card' : 'Add a person') },
+  casting: { Card: CastingCard, title: castingTitle },
   calls: { Card: DayPanel, title: (o) => o.name },
   cot: { Card: CotCard, title: cotTitle },
   dates: { Card: DateCard, title: dateTitle },
@@ -68,7 +70,7 @@ export default function ProjectFrame() {
   if (!p.data) return <Workspace title="Project" back={{ to: '/', label: 'Back to your studio' }}>{p.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={p.error} /><Btn onPress={p.reload}>Try again</Btn></View> : <Loading />}</Workspace>;
 
   const { project, studio, role, asAdmin, modules } = p.data; const isProducer = asAdmin || ['owner', 'producer'].includes(role); const canEdit = isProducer || role === 'editor';
-  const open = openScreens(modules, isProducer); const paged = Boolean(modules.find((m) => m.id === 'pages')?.on);
+  const open = openScreens(modules, isProducer, canEdit); const paged = Boolean(modules.find((m) => m.id === 'pages')?.on);
   const place = placeFor({ tab: at, last: last.current, open, status: project.status }); if (place.page) last.current = place.page;
   const page = PAGES.find((x) => x.id === place.page); const onPage = !OFF_PAGE.includes(at) && !open.includes(at);
   // With the pages switched off, every screen that is on is listed together, as it was before there were pages.

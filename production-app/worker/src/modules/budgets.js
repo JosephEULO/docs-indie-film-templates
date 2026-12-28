@@ -60,6 +60,9 @@ async function exportBudgets({ env, actor, params }) {
   return new Response(toCsv(T.sheetOf(viewOf(T, r), x.shoot)), { status: 200, headers: { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="two-budgets-${name}-${today()}.csv"`, 'Cache-Control': 'no-store' } });
 }
 
+/** What the two budgets come to, for the union check. Null until there's a line with a price on it. */
+export async function budgetTotals(env, project) { const [r, x] = await Promise.all([rowOf(env, 'budgets', project.id), around(env, project)]); const t = T.addUp(viewOf(T, r), x.shoot); return t.A > 0 ? { a: t.A, b: t.B } : null; }
+
 export const budgetsRoutes = [
   { method: 'GET', path: '/api/projects/:id/budgets', handler: getBudgets }, { method: 'PUT', path: '/api/projects/:id/budgets', handler: saveBudgets },
   { method: 'POST', path: '/api/projects/:id/budgets/plan', handler: usePlan }, { method: 'GET', path: '/api/projects/:id/budgets.csv', handler: exportBudgets },
