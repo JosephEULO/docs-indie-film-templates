@@ -23,6 +23,7 @@ import Pay from '../../../components/Pay';
 import FloorPlan from '../../../components/FloorPlan';
 import { ProjectPlan } from '../../../components/Plan';
 import ProjectIdea from '../../../components/ProjectIdea';
+import Ready from '../../../components/Ready';
 import Registry from '../../../components/Registry';
 import Script from '../../../components/Script';
 import Settings from '../../../components/Settings';
@@ -44,6 +45,7 @@ export default function Center() {
   if (at === 'boards') return <Storyboards key={x.project.id} x={x} />;
   if (at === 'vision') return <ProjectVision key={x.project.id} x={x} />;
   if (at === 'casting') return <Casting key={x.project.id} x={x} />;   // its tabs stay put while the lists scroll
+  if (at === 'ready') return <Ready key={x.project.id} x={x} />;
   if (at === 'plan') return <ProjectPlan key={x.project.id} x={x} />;
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 40, gap: 14 }}>

@@ -113,7 +113,8 @@ export const FROM_SCRIPT = ['cast', 'places', 'things'];
 
 // --- what you've got ---------------------------------------------------------------------------------------------------------------
 const TYPES = { 'gear|camera': ['Camera'], 'gear|lenses': ['Lenses'], 'gear|lights': ['Lighting', 'Grip'], 'gear|mics': ['Sound'], 'more|van': ['Vehicle'] };
-const JOBS = { writer: ['Writer'], producer: ['Producer'], director: ['Director'], dp: ['Cinematographer'], ad: ['1st AD'], gaffer: ['Gaffer', 'Grip/Electric'], sound: ['Sound Mixer', 'Boom Op'], art: ['Art Department'], wardrobe: ['Wardrobe'], hmu: ['HMU'], pa: ['PA'], driver: ['Driver'], editor: ['Editor/Colorist'] };
+/** The roles on the studio's list that can do each job. */
+export const JOBS = { writer: ['Writer'], producer: ['Producer'], director: ['Director'], dp: ['Cinematographer'], ad: ['1st AD'], gaffer: ['Gaffer', 'Grip/Electric'], sound: ['Sound Mixer', 'Boom Op'], art: ['Art Department'], wardrobe: ['Wardrobe'], hmu: ['HMU'], pa: ['PA'], driver: ['Driver'], editor: ['Editor/Colorist'] };
 const KIND = { place: 'place', props: 'gear', set: 'gear', wardrobe: 'gear', makeup: 'gear', vehicle: 'gear', gear: 'gear', more: 'gear', crew: 'person' }; const words = (s) => (s.toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? []);
 /** People are paid or not paid. It isn't said the same way as having a lamp. */
 export const isWork = (l) => /^(crew|cast|extras|stunts)\||^more\|(color|mix|titles)$/.test(l.from) || (!l.from && ['Above the line', 'Cast', 'Crew labor', 'Post-production'].includes(l.cat));

@@ -4,12 +4,14 @@ import { STATUSES, STEPS, PAPERS, STATES as US, papersFor, stepStatus } from '..
 import { STATES } from '../../../web/src/lib/datesBoard.js';
 import { addUp } from '../../../web/src/lib/twoBudgets.js';
 import { noticeOf, sidesOf, whoHas } from '../../../web/src/lib/casting.js';
+import * as R from '../../../web/src/lib/ready.js';
 import * as U from '../../../web/src/lib/unionCheck.js';
 import { laidOut, spanOf, whoWorks } from '../../../web/src/lib/shootPlan.js';
 import { FRAME, fromAbove, hasPlan, lettersOf, planOf } from '../../../web/src/lib/floorPlan.js';
 import { clockOf, lengthOf as cutLength, seeShot, WAYS } from '../../../web/src/lib/previs.js';
 import { homeOf } from '../../../web/src/lib/storyBoard.js';
 import { isLink, looksOfRef, picsOf, withLooks } from '../../../web/src/lib/visionBook.js';
+import { needLine, paperWord, placeLine, sceneWord, spotWord, thingLine, whenOf } from './ready.js';
 import { answerLine, mathOf } from './budgets.js';
 import { many } from './calls.js';
 import { doing, memoLines, owedLine, signedLine } from './cast.js';
@@ -110,6 +112,11 @@ export function peoplePaper(c, people) {
 }
 /** The roles and who has each one. Everyone else who auditioned, and what was said about anybody, stays out of the binder. */
 export const rolesPaper = (c, { casting: now, scenes }) => [top(c, 'Roles', [['Cast', `${now.roles.filter((r) => whoHas(now, r)).length} of ${now.roles.length}`]]), { kind: 'table', title: '', head: ['Role', 'Size', 'Played by', 'Pages read at the audition'], widths: [0, 82, 0, 0], bold: 0, rows: now.roles.map((r) => ({ cells: [r.name || 'No name yet', r.type, whoHas(now, r)?.name ?? 'Not cast yet', sidesOf(r, scenes).map((s) => `Scene ${s.number}`).join(', ')] })) }];
+const sheet = (c, title, count, head, widths, rows) => [top(c, title, [count]), { kind: 'table', title: '', head, widths, bold: 0, rows: rows.map((cells) => ({ cells })) }];
+export const placesPaper = (c, all) => { const list = R.placesOf(all.ready, all); return sheet(c, 'Places', ['Locked', `${list.filter((p) => p.id && p.locked).length} of ${list.filter((p) => p.id).length}`], ['In the script', 'Where', 'Contact', ''], [0, 0, 0, 70], list.flatMap((p) => (p.spots.length ? (p.locked ? [p.locked] : p.spots) : [null]).map((s) => [[p.id ? p.name : '', placeLine(p)].filter(Boolean).join('\n'), s ? [s.name || 'No name yet', s.address].filter(Boolean).join('\n') : 'Not found yet', s ? [s.contact, s.phone].filter(Boolean).join('\n') : '', s ? spotWord(s)[0] : '']))); };
+export const thingsPaper = (c, all) => { const list = R.thingsOf(all.ready, all); return sheet(c, 'Props, wardrobe and equipment', ['In hand', `${list.filter((t) => t.a.got).length} of ${list.filter((t) => t.a.source !== 'without').length}`], ['What', 'Needed', 'From', 'In hand'], [0, 0, 0, 60], list.map((t) => [t.name || 'No name yet', needLine(t), t.settled ? thingLine(t) : 'Not settled yet', t.a.got ? 'Yes' : ''])); };
+export const papersPaper = (c, all) => { const list = R.papersOf(all.ready, all); return sheet(c, 'Paperwork', ['Done', `${list.filter((p) => p.state === 'done').length} of ${list.filter((p) => p.state !== 'none').length}`], ['Paper', 'With', 'Good until', ''], [0, 0, 90, 80], list.map((p) => [p.name, p.cot?.party || p.a.who, p.a.until ? day(p.a.until) : '', p.later && !p.state ? 'Can wait' : paperWord(p)[0]])); };
+export const rehearsalsPaper = (c, all) => { const list = R.inOrder(all.ready.rehearsals); return sheet(c, 'Rehearsals', ['Held', `${list.filter((r) => r.done).length} of ${list.length}`], ['When', 'Where', 'Who', 'Scenes'], [100, 0, 0, 90], list.map((r) => [whenOf(r), r.online ? 'Video call' : r.where, r.who.join(', '), sceneWord(r.scenes)])); };
 export const noticePaper = (c, { casting: now, film }) => only([top(c, 'Casting notice'), text('', noticeOf(now, film)), now.posted.length > 0 && { kind: 'table', title: 'Where it was posted', head: ['Place', 'When'], widths: [0, 110], bold: 0, rows: now.posted.map((p) => ({ cells: [p.name, p.on ? day(p.on) : ''] })) }]);
 /** Nothing when the film doesn't need the union, or nobody has settled which agreement it is. */
 export function unionPaper(c, { check: f, people, dates }) {

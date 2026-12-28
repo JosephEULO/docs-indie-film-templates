@@ -13,7 +13,7 @@ const KEPT = { table: 'budgets', rules: T, part: 'budget', clean: T.cleanBudget,
 async function ctxFor(env, actor, id) { const ctx = await needProject(env, actor, id, 'producer'); await needModule(env, 'two_budgets', ctx.project.id); return ctx; }
 
 /** The scenes with everything tagged in them, in order. */
-async function taggedScenes(env, id) {
+export async function taggedScenes(env, id) {
   const [scenes, items] = (await env.DB.batch([env.DB.prepare('select id, number, heading, int_ext, location, time_of_day, eighths from scenes where project_id = ?1 order by position').bind(id),
     env.DB.prepare('select b.scene_id, b.category, b.label from breakdown_items b join scenes s on s.id = b.scene_id where s.project_id = ?1 order by s.position, b.id').bind(id)])).map((r) => r.results);
   const by = new Map(scenes.map((s) => [s.id, { ...s, items: [] }])); for (const i of items) by.get(i.scene_id).items.push({ category: i.category, label: i.label }); return [...by.values()];
