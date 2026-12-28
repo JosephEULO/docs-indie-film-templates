@@ -5,7 +5,7 @@ import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as U from '../../../web/src/lib/unionCheck.js';
 import { get, post, put } from '../lib/api';
-import { answerOf, askLine, latestLine, makeUnion, minutesIn, pageWord, priceIn } from '../lib/casting';
+import { answerOf, askLine, dependsOn, latestLine, makeUnion, minutesIn, pageWord, priceIn } from '../lib/casting';
 import { todayIs } from '../lib/dates';
 import { savedWord } from '../lib/draft';
 import { useAction } from '../lib/hooks';
@@ -47,7 +47,7 @@ export default function Union({ x }) {
   );
 }
 
-function Num({ label, start, read, onRead, hint, ...q }) { const [v, setV] = useState(start); const bad = read(v) === undefined; return <Field label={label} value={v} onChangeText={(t) => { setV(t); const n = read(t); if (n !== undefined) onRead(n); }} hint={bad ? 'Type a number.' : hint} style={{ marginTop: 0, flex: 1 }} {...q} />; }
+function Num({ label, start, read, onRead, hint, ...q }) { const [v, setV] = useState(start); const bad = read(v) === undefined; return <Field label={label} value={v} onChangeText={(t) => { setV(t); const n = read(t); if (n !== undefined) onRead(n); }} hint={bad ? 'Type a number.' : hint} style={{ marginTop: 0 }} {...q} />; }
 const Ask = ({ q, children }) => <View style={{ gap: 7 }}><T>{q}</T>{children}</View>;
 function Questions({ p, all, now, set, wide, r }) {
   const [again, setAgain] = useState(0); const { budgets, minutes, dates } = all; const line = askLine(r); const yn = (k, q) => <Ask q={q}><View style={{ maxWidth: 220 }}><Choice label={q} options={YN} value={now[k]} onChange={(v) => set({ [k]: now[k] === v ? '' : v }, 'changing an answer')} /></View></Ask>;
@@ -66,7 +66,7 @@ function Questions({ p, all, now, set, wide, r }) {
       <Ask q="Where will people see it?"><Chips>{U.SHOWS.map(([k, l]) => <Chip key={k} on={now.shows.includes(k)} onPress={() => flip('shows', k, now.shows)}>{l}</Chip>)}</Chips></Ask>
       <Ask q="Does it have any of these?"><Chips>{U.HAS.map(([k, l]) => <Chip key={k} on={now.has.includes(k)} onPress={() => flip('has', k, now.has)}>{l}</Chip>)}<Chip on={now.none === 'yes'} onPress={() => set({ none: now.none === 'yes' ? '' : 'yes', has: [] }, 'changing an answer')}>None of these</Chip></Chips></Ask>
       {yn('paid', 'Has anyone already paid for the right to show it?')}
-      <Ask q="What's the first day anyone works? A rehearsal or a travel day counts."><View style={s.line}><DayField label="First day of work" value={now.firstDay || dates.shootStart} onChange={(firstDay) => set({ firstDay }, 'changing the first day')} style={{ width: 200 }} />{now.firstDay && dates.shootStart && now.firstDay !== dates.shootStart ? <Btn small quiet onPress={() => set({ firstDay: '' }, 'using the first shoot day')}>Use the first shoot day</Btn> : !now.firstDay && dates.shootStart ? <T kind="small">The first shoot day.</T> : null}</View></Ask>
+      <Ask q="What's the first day anyone works? A rehearsal or a travel day counts."><View style={s.line}><DayField label="First day of work" value={now.firstDay || dates.shootStart} onChange={(firstDay) => set({ firstDay }, 'changing the first day')} style={{ width: 200, marginTop: 0 }} />{now.firstDay && dates.shootStart && now.firstDay !== dates.shootStart ? <Btn small quiet onPress={() => set({ firstDay: '' }, 'using the first shoot day')}>Use the first shoot day</Btn> : !now.firstDay && dates.shootStart ? <T kind="small">The first shoot day.</T> : null}</View></Ask>
       <T kind="small">Making episodes for the web, or a vertical series? The union has other agreements for those. <A href={U.ONLINE}>See them on its site</A></T>
     </View>
   );
@@ -83,7 +83,7 @@ function Deal({ x, p, pick, best, set, dates }) {
       <View style={{ gap: 6 }}><T><T kind="strong">Pay. </T>{U.payFor(a, first)}</T>{when ? <T color={by < today ? '#f2b66a' : c.fg}><T kind="strong" color={by < today ? '#f2b66a' : c.fg}>When. </T>{when}</T> : null}<T><T kind="strong">Cost. </T>There's no fee to sign up, though a deposit can be asked for.</T></View>
       <Btn small accessibilityRole="link" onPress={() => Linking.openURL(a.url)}>Read it and apply on the union's site</Btn>
       <View><T kind="strong" style={{ marginTop: 6 }}>What it asks for</T><T kind="small">{n ? `${n} of ${steps.length} done` : 'Tick each one off as it\'s done.'}</T>
-        {steps.map((y) => { const on = U.isDone(now, y.id); const who = now.done.find((z) => z.id === y.id); return <View key={y.id} style={s.step}><View style={{ flex: 1 }}><Check label={y.label} on={on} onChange={() => set(U.tick(p.d.get().now, y.id, all.me, today), on ? 'unticking a step' : 'ticking off a step')} />{who?.by ? <T kind="small" style={{ marginLeft: 34 }}>{who.by}{who.on ? `, ${day(who.on)}` : ''}</T> : null}</View>{!on && y.at && x.has(y.at) ? <Btn small quiet accessibilityLabel={`Open ${labelOf(y.at)}`} onPress={() => router.navigate(x.to(y.at))}>{labelOf(y.at)}</Btn> : null}</View>; })}</View>
+        {steps.map((y) => { const on = U.isDone(now, y.id); const who = now.done.find((z) => z.id === y.id); return <View key={y.id} style={s.step}><View style={{ flex: 1 }}><Check label={y.label} on={on} onChange={() => set(U.tick(p.d.get().now, y.id, all.me, today), on ? 'unticking a step' : 'ticking off a step')} />{who?.by ? <T kind="small" style={{ marginLeft: 34 }}>{who.by}{who.on ? `, ${day(who.on)}` : ''}</T> : null}</View>{!on && y.at && x.has(y.at) ? <Btn small quiet style={{ alignSelf: 'center' }} accessibilityLabel={`Open ${labelOf(y.at)}`} onPress={() => router.navigate(x.to(y.at))}>{labelOf(y.at)}</Btn> : null}</View>; })}</View>
       <T kind="small">The agreements the film uses for everyone else stay as they are. If the union's contract and ours say different things for an actor, ask a lawyer which one counts before they sign.</T>
     </View>
   );
@@ -93,7 +93,7 @@ function Others({ now, r, pick, set }) {
   const list = r.all.filter((y) => y.a.id !== pick?.a.id); const fits = list.filter((y) => y.state === 'fits').length;
   return (
     <Fold title="The other agreements" lead={fits ? `${fits === 1 ? 'One more' : `${fits} more`} would fit too.` : 'And why each one doesn\'t fit.'}>
-      {list.map(({ a, no, ask, state }) => <View key={a.id} style={s.other}><View style={{ flex: 1, gap: 3 }}><T kind="strong">{a.name}</T><T kind="small">{a.limit}.</T>{state === 'no' ? no.map((w) => <T key={w}>{w}</T>) : <T>{state === 'fits' ? a.about : askLine({ first: { a }, ask, best: null })}</T>}</View><View style={{ gap: 6, alignItems: 'flex-end' }}><Tag tone={state === 'fits' ? 'ok' : ''}>{state === 'fits' ? 'Fits too' : state === 'no' ? 'Doesn\'t fit' : 'Might fit'}</Tag>{state !== 'no' && <Btn small quiet onPress={() => set({ picked: a.id }, `picking the ${a.name}`)}>Use this one</Btn>}</View></View>)}
+      {list.map(({ a, no, ask, state }) => <View key={a.id} style={s.other}><View style={{ flex: 1, gap: 3 }}><T kind="strong">{a.name}</T><T kind="small">{a.limit}.</T>{state === 'no' ? no.map((w) => <T key={w}>{w}</T>) : <T>{state === 'fits' ? a.about : dependsOn(ask)}</T>}</View><View style={{ gap: 6, alignItems: 'flex-end' }}><Tag tone={state === 'fits' ? 'ok' : ''}>{state === 'fits' ? 'Fits too' : state === 'no' ? 'Doesn\'t fit' : 'Might fit'}</Tag>{state !== 'no' && <Btn small quiet onPress={() => set({ picked: a.id }, `picking the ${a.name}`)}>Use this one</Btn>}</View></View>)}
     </Fold>
   );
 }

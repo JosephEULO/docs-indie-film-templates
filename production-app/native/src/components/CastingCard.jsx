@@ -54,10 +54,11 @@ function Role({ x, p, r }) {
 function Try({ x, p, t }) {
   const { now, all } = p; const type = (more) => p.d.change((n) => C.setTry(n, t.id, more)); const set = (more, say) => p.act(C.setTry(p.d.get().now, t.id, more), say); const [said, say] = useState(''); const marks = C.marksFor(now, t.id); const mine = marks.find((m) => m.id === `${t.id}|${all.me.id}`); const tape = C.linkOf(t.tape); const live = ['live', 'person'].includes(t.way); const meet = C.linkOf(t.where);
   const mark = (more, word) => (word ? p.act(C.setMark(p.d.get().now, t.id, all.me, more), word) : p.d.change((n) => C.setMark(n, t.id, all.me, more))); const roles = now.roles.filter((r) => t.roles.includes(r.id)); const has = now.roles.filter((r) => r.who === t.id);
+  const [had] = useState(has.length > 0);   // given just now, the next step opens where the button was. Otherwise it's the first thing on the card
   const words = () => C.askText(t, { title: all.film.title, dates: all.film.dates, roles, time: t.at !== null ? clock(t.at) : '' });
   return (
     <View style={{ gap: 18 }}>
-      {has.length > 0 && <Got x={x} p={p} t={t} has={has} />}
+      {had && has.length > 0 && <Got x={x} p={p} t={t} has={has} />}
       <View style={{ gap: 12 }}><Field label="Name" value={t.name} maxLength={C.LIMITS.name} onChangeText={(name) => type({ name })} style={{ marginTop: 0 }} />
         <Check label="They're under 18" on={t.minor} onChange={(minor) => set({ minor, ...(minor ? { email: '', phone: '' } : { guardian: '', guardianEmail: '' }) }, minor ? 'marking them as under 18' : 'marking them as 18 or over')} />
         {t.minor ? <><T kind="small">Everything goes through their parent or guardian. A child's own phone and email aren't kept here.</T><Field label="Parent or guardian" value={t.guardian} maxLength={C.LIMITS.name} onChangeText={(guardian) => type({ guardian })} style={{ marginTop: 0 }} /><Field label="Their email" value={t.guardianEmail} maxLength={200} autoCapitalize="none" keyboardType="email-address" onChangeText={(guardianEmail) => type({ guardianEmail })} style={{ marginTop: 0 }} /></>
@@ -76,6 +77,7 @@ function Try({ x, p, t }) {
         <Field label="Your note" value={mine?.note ?? ''} maxLength={C.LIMITS.note} multiline placeholder="What worked, and what you'd ask them to try" onChangeText={(note) => mark({ note })} style={{ marginTop: 0 }} />
         {marks.filter((m) => m !== mine).map((m) => <View key={m.id} style={s.said}><View style={[s.dot, { backgroundColor: SAY_TINT[m.say] ?? c.faint }]} /><View style={{ flex: 1 }}><T kind="strong">{m.by || 'A teammate'}{m.say ? `: ${m.say}` : ''}</T>{m.note ? <T>{m.note}</T> : null}</View></View>)}
         {roles.filter((r) => r.who !== t.id).map((r) => <Btn key={r.id} onPress={() => p.act(C.setRole(p.d.get().now, r.id, { who: t.id }), `giving ${t.name || 'someone'} the part`)}>{r.who ? `Give them ${r.name || 'the part'} instead of ${C.whoHas(now, r)?.name || 'someone else'}` : `Give them the part of ${r.name || 'this role'}`}</Btn>)}</View>
+      {!had && has.length > 0 && <Got x={x} p={p} t={t} has={has} />}
       <Off onPress={() => { p.act(C.dropTry(p.d.get().now, t.id), `taking off ${t.name || 'someone'}`); x.card.show(null); }}>Take them off, with everything about them</Off>
     </View>
   );

@@ -33,10 +33,14 @@ export function answerOf(f, people, r) {
   if (n.need === 'no') return { big: 'You don\'t need a union agreement.', say: 'That\'s true while nobody in the cast is in SAG-AFTRA. Ask everyone who auditions.' };
   const who = n.why === 'people' ? `${names} ${people.length > 1 ? 'are' : 'is'} in SAG-AFTRA, and` : 'A member'; const rule = `${who} can't work on the film until your company has signed with the union.`;
   if (pick && U.clearedFor(f, pick.a)) return { big: 'The union has cleared the film.', say: `Under the ${pick.a.name}. Keep up the time sheets and send in the final papers after the shoot.`, ok: true };
+  const only = people.length > 0 && people.every((p) => p.as === 'reading');   // nobody has a part yet, so there's still a choice
+  if (only) return { big: pick ? `Casting ${names} means signing the ${pick.a.name}.` : `Casting ${names} means signing with the union.`, say: rule + (pick ? '' : ' Answer the questions below to see which agreement fits.') };
   return { big: pick ? `You need an agreement. The ${pick.a.name} looks like the best fit.` : 'You need an agreement with the union.', say: rule + (pick ? '' : ' Answer the questions below to see which one fits.') };
 }
 const ASK = { budget: 'the budget', minutes: 'the running time', usa: 'whether it all shoots in the United States', school: 'whether it\'s for a class', shows: 'where it will be seen', has: 'what\'s in it', paid: 'whether anyone has paid for it' };
 export const askLine = (r) => (r.first ? `Say ${and([...new Set(r.ask)].map((k) => ASK[k]))} to see if the ${r.first.a.name} fits${r.best ? '. It\'s simpler' : ''}.` : '');
+/** For one agreement that might fit: what it turns on. */
+export const dependsOn = (ask) => `It depends on ${and([...new Set(ask)].map((k) => ASK[k]))}.`;
 export const pageWord = (p) => ({ same: ['Still says the same', 'ok'], changed: ['Has changed. Read it before you rely on this', 'warn'], unread: ['Couldn\'t be opened', 'warn'] })[p.state] ?? ['Not checked since', ''];
 /** When the figures were last known to be right, and what to be careful of. */
 export function latestLine(pages) {

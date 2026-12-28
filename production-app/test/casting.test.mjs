@@ -15,7 +15,7 @@ const film = { title: 'Six Words', type: 'Short', studio: 'Lantern', logline: ''
 
 test('roles come from the script and the character bible, once each', () => {
   const o = C.offered({ scenes: SCENES, people: [{ name: 'Ana', about: 'Never late', want: 'To be asked.' }, { name: 'The Aunt', about: '' }] }); assert.deepEqual(o.map((x) => x.name), ['Ana', 'Ben', 'Clerk', 'The Aunt']);
-  assert.equal(o[0].about, 'Never late. Wants to be asked.'); assert.equal(o[0].type, 'Lead'); assert.equal(C.typeFor('CLERK', SCENES), 'Supporting', 'in the film without a line, so nobody guesses'); assert.deepEqual(C.offered({ scenes: SCENES }, [C.newRole({ name: 'ana' }), C.newRole({ name: 'Ben ' })]).map((x) => x.name), ['Clerk']);
+  assert.equal(o[0].about, 'Never late. Wants to be asked.'); assert.equal(o[0].type, 'Lead'); assert.equal(C.typeFor('CLERK', SCENES), 'Supporting', 'in the film without a line, so nobody guesses'); assert.deepEqual(C.offered({ scenes: SCENES }, [C.newRole({ name: 'ana' }), C.newRole({ name: 'The Ben ' })]).map((x) => x.name), ['Clerk'], 'The Ben and Ben are one part'); assert.equal(C.sameName('The', ''), false);
 });
 test('the pages to read are where they say the most, short enough to learn, and theirs to change', () => {
   assert.deepEqual(C.suggestSides('Ana', SCENES), ['2'], 'the longest one is already near four pages'); assert.deepEqual(C.suggestSides('BEN', SCENES), ['1', '3']); assert.deepEqual(C.suggestSides('Clerk', SCENES), []);
@@ -58,7 +58,7 @@ test('an open question never pushes anyone to a harder agreement without saying 
   assert.equal(U.chosenFor(f({ picked: 'ultra' }), r).a.id, 'ultra'); assert.equal(U.chosenFor(f({ picked: 'student' }), r).a.id, 'short', 'a pick that can\'t be used any more doesn\'t stand');
 });
 test('whether the union is needed at all, in words', () => {
-  const say = (more, people = []) => answerOf(f(more), people, U.bestFor(f(more))); assert.match(say({}).big, /^Do you want/); assert.match(say({ asked: 'no' }).big, /don't need/); assert.match(say({ asked: 'no' }, [{ name: 'Ines', as: 'reading' }]).say, /^Ines is in SAG-AFTRA, and can't work/, 'a real person outweighs the answer');
+  const say = (more, people = []) => answerOf(f(more), people, U.bestFor(f(more))); assert.match(say({}).big, /^Do you want/); assert.match(say({ asked: 'no' }).big, /don't need/); assert.match(say({ asked: 'no' }, [{ name: 'Ines', as: 'reading' }]).say, /^Ines is in SAG-AFTRA, and can't work/, 'a real person outweighs the answer'); assert.match(say({ ...usa, budget: 30000000 }, [{ name: 'Ines', as: 'reading' }]).big, /^Casting Ines means signing the Ultra/); assert.match(say({ ...usa, budget: 30000000 }, [{ name: 'Ines', as: 'chosen' }]).big, /^You need an agreement/);
   const all = { ...usa, asked: 'yes', budget: 30000000 }; assert.match(say(all).big, /Ultra Low Budget/); assert.equal(say(all).ok, undefined); const ok = say({ ...all, done: [{ id: 'ultra:cleared', by: 'Joey', on: '2027-01-01' }] }); assert.equal(ok.ok, true); assert.match(ok.big, /cleared/); assert.equal(say({ ...all, budget: 69000000, done: [{ id: 'ultra:cleared' }] }).ok, undefined, 'cleared for one agreement isn\'t cleared for another');
 });
 test('pay and the day to apply by follow the shoot', () => {

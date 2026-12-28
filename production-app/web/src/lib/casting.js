@@ -6,7 +6,7 @@ import { isOmitted } from './shootPlan.js';
 import { mergeFields, same } from './storyPlan.js';
 
 export const TYPES = ['Lead', 'Supporting', 'Under-five', 'Background'];
-export const UNIONS = [['', 'Not asked'], ['no', 'Not in the union'], ['yes', 'SAG-AFTRA']];
+export const UNIONS = [['', 'Not asked'], ['no', 'Not in it'], ['yes', 'SAG-AFTRA']];
 /** How someone reads for a part. '' is not settled yet. */
 export const WAYS = [['', 'Not set'], ['tape', 'Self-tape'], ['live', 'Live online'], ['person', 'In person']];
 export const SAYS = [['yes', 'Yes'], ['maybe', 'Maybe'], ['no', 'No']];
@@ -48,7 +48,7 @@ export const changesIn = (from, to) => Object.fromEntries(FIELDS.filter((k) => !
 export const mergeCasting = (from, mine, theirs) => mergeFields({ fields: FIELDS, byId: ['roles', 'tries', 'marks', 'posted'] }, from, mine, theirs);
 
 // --- the roles, from the script ----------------------------------------------------------------------------------------------------
-const key = (s) => String(s ?? '').trim().replace(/\s*\((?:V\.?\s?O\.?|O\.?\s?S\.?|O\.?\s?C\.?|CONT'?D)[^)]*\)/gi, '').replace(/\s+/g, ' ').toLowerCase();
+const key = (s) => String(s ?? '').trim().replace(/\s*\((?:V\.?\s?O\.?|O\.?\s?S\.?|O\.?\s?C\.?|CONT'?D)[^)]*\)/gi, '').replace(/\s+/g, ' ').toLowerCase().replace(/^the (?=.)/, '');
 export const sameName = (a, b) => Boolean(key(a)) && key(a) === key(b);
 /** The lines each character says in a scene: how many words, and how many times they speak. */
 function spoken(body) {
