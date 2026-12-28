@@ -21,13 +21,13 @@ export function lookOf(p, v, on, h, b, t = 0, big = false) { const picture = (bi
 export const sizeAndLens = (h) => [h.size, h.lens, h.movement].filter(Boolean).join(', ');
 
 export default function Storyboards({ x }) {
-  const p = useOpen(boardsFor(x)); const on = useFrames(p); const v = useBoardView(p); const { layout, height } = useLayout(); const [room, setRoom] = useState(0); const phone = layout === 'compact'; const pad = phone ? 12 : 20; const spot = sceneSpot(x); const { now, all, ui } = p;
+  const p = useOpen(boardsFor(x)); const on = useFrames(p); const v = useBoardView(p); const { layout } = useLayout(); const [box, setBox] = useState({ width: 0, height: 0 }); const room = box.width; const { height } = box; const phone = layout === 'compact'; const pad = phone ? 12 : 20; const spot = sceneSpot(x); const { now, all, ui } = p;
   useEffect(() => { p.frames.pictures(); return () => { p.frames.done(); }; }, [p.frames]);
   if (!now || !v) return p.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={p.error} /><Btn onPress={p.d.reload}>Try again</Btn></View> : <Loading />;
   const b = v.of(ui.scene ?? x.kept[spot]); const go = (n) => { x.kept[spot] = n; p.d.look({ scene: n, draw: '' }); x.card.show(null); }; const wide = room - pad * 2; const tab = all.previsOn && ui.tab === 'play' ? 'play' : 'frames'; const shots = v.list.reduce((n, y) => n + y.entries.length + y.left.length, 0); const q = { x, p, on, v, b, wide, phone, height };
   if (!shots) return <View style={{ padding: pad, gap: 10, maxWidth: 560 }}><T kind="title" accessibilityRole="header">Storyboards</T><T>The storyboard shows your shot list in the order it'll be cut. Add a camera setup and its shots, and each one gets a frame here.</T>{x.has('shots') && <Btn main onPress={() => x.go('shots', null)}>Open the Shot List</Btn>}</View>;
   return (
-    <View key="boards" onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ flex: 1 }}>
+    <View key="boards" onLayout={(e) => setBox(e.nativeEvent.layout)} style={{ flex: 1 }}>
       <TopBar list={v.list} at={b.number} onScene={go} p={p} canEdit={all.canEdit} phone={phone} tabs={all.previsOn && TABS} tab={tab} onTab={(t) => { p.d.look({ tab: t, draw: '' }); if (t === 'play') x.card.show(null); }} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: pad, paddingTop: 6, paddingBottom: 48, gap: 16 }}>
         {ui.clash && <Clash clash={ui.clash} settle={p.settle} names={NAMES} own={[]} />}
@@ -43,7 +43,7 @@ function Frames({ x, p, on, v, b, wide }) {
   const { now, all } = p; const sel = x.card.open?.kind === 'frame' ? x.card.open.id : ''; const across = Math.max(1, Math.floor((wide + 14) / 254)); const w = Math.min(330, (wide - 14 * (across - 1)) / across); const flagged = watchFor(b.entries); const unseen = b.entries.filter((e) => { const l = lookOf(p, v, on, e.h, b); return !l.picture && !l.shapes && !on.lines[e.shot]?.length; }).length;
   return (
     <>
-      <View style={{ gap: 2 }}><T kind="h2" accessibilityRole="header">{sceneName(b)}</T><T kind="small">{b.entries.length ? `${many(b.entries.length, 'shot')}, about ${clockOf(b.secs)}. The film so far is about ${clockOf(lengthOf(v.list))}.` : 'Nothing is in the cut for this scene yet.'}</T></View>
+      <T kind="small" accessibilityLabel={`${sceneName(b)}, ${many(b.entries.length, 'shot')}`}>{b.entries.length ? `${many(b.entries.length, 'shot')}, about ${clockOf(b.secs)}. The film so far is about ${clockOf(lengthOf(v.list))}.` : 'Nothing is in the cut for this scene yet.'}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
         {b.entries.map((e, i) => { const l = lookOf(p, v, on, e.h, b); return (
           <Pressable key={e.id} accessibilityRole="button" accessibilityState={{ selected: sel === e.id }} accessibilityLabel={`Frame ${i + 1}, ${e.h.code}, ${sizeAndLens(e.h)}, ${e.secs} seconds. ${e.say || e.h.description || ''}${flagged.has(e.id) ? `. ${flagged.get(e.id)}` : ''}`} onPress={() => x.card.show({ id: e.id, kind: 'frame' })} style={{ width: w, gap: 5 }}>
@@ -62,7 +62,7 @@ function Frames({ x, p, on, v, b, wide }) {
 /** One frame, large enough to draw on with a finger, a pencil or a mouse. */
 const WIDTHS = [[4, 'Thin'], [11, 'Thick']];
 function Draw({ p, on, v, b, wide, height }) {
-  const id = p.ui.draw; const h = b.entries.find((e) => e.shot === id)?.h; const lines = on.lines[id] ?? []; const [pen, setPen] = useState(PENS[2]); const [thick, setThick] = useState(4); const [live, setLive] = useState(null); const w = Math.min(wide, 1000, Math.max(260, (height - 250) * 16 / 9)); const box = useRef(null); const f0 = useRef({}); f0.current = { pen, thick, lines, w, id }; const st = useRef({}).current;
+  const id = p.ui.draw; const h = b.entries.find((e) => e.shot === id)?.h; const lines = on.lines[id] ?? []; const [pen, setPen] = useState(PENS[2]); const [thick, setThick] = useState(4); const [live, setLive] = useState(null); const w = Math.min(wide, 1000, Math.max(260, (height - 200) * 16 / 9)); const box = useRef(null); const f0 = useRef({}); f0.current = { pen, thick, lines, w, id }; const st = useRef({}).current;
   const pan = useMemo(() => {
     const add = (g) => { const { w: size } = f0.current; const q = [Math.round((st.x + g.dx) / size * 1000), Math.round((st.y + g.dy) / size * 1000)]; const [a, z] = st.p.slice(-2); if (Math.hypot(q[0] - a, q[1] - z) >= 4) { st.p = [...st.p, ...q]; setLive({ c: f0.current.pen, w: f0.current.thick, p: st.p }); } };
     const end = () => { if (!st.p) return; const { pen: ink, thick: wd, lines: was, id: shot } = f0.current; p.frames.draw(shot, [...was, { c: ink, w: wd, p: st.p }]); st.p = null; setLive(null); };
@@ -89,8 +89,8 @@ function Draw({ p, on, v, b, wide, height }) {
 }
 
 /** Plays the cut: each shot for as long as it holds, with its moves. */
-function Player({ p, on, v, b, wide, height, phone }) {
-  const [film, setFilm] = useState(false); const [time, setTime] = useState(0); const [going, setGoing] = useState(false); const all = film ? v.list.flatMap((y) => y.entries.map((e) => ({ ...e, home: y }))) : b.entries.map((e) => ({ ...e, home: b })); const total = all.reduce((n, e) => n + e.secs, 0); const base = all[0]?.start ?? 0; const w = Math.min(wide, 1000, Math.max(260, (height - (phone ? 300 : 260)) * 16 / 9)); const at = useRef(0); at.current = time;
+function Player({ p, on, v, b, wide, height }) {
+  const [film, setFilm] = useState(false); const [time, setTime] = useState(0); const [going, setGoing] = useState(false); const all = film ? v.list.flatMap((y) => y.entries.map((e) => ({ ...e, home: y }))) : b.entries.map((e) => ({ ...e, home: b })); const total = all.reduce((n, e) => n + e.secs, 0); const base = all[0]?.start ?? 0; const w = Math.min(wide, 1000, Math.max(260, (height - 190) * 16 / 9)); const at = useRef(0); at.current = time;
   useEffect(() => { setTime(0); setGoing(false); }, [b.number, film]);
   useEffect(() => {
     if (!going) return undefined; let id; let was = null; if (at.current >= total) at.current = 0;

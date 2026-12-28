@@ -42,7 +42,7 @@ function Cam({ x, p, v, b, plan, o, set, canEdit, start }) {
   const inOther = p.all.setups.filter((z) => z.scene_number === o.scene);
   return (
     <>
-      <View style={{ gap: 8 }}><T kind="h2">{setup ? `Setup ${setup.letter}, camera ${o.letter}` : 'A camera with no setup'}</T>{setup?.description ? <T>{setup.description}{setup.rig ? `. ${setup.rig}` : ''}</T> : null}
+      <View style={{ gap: 8 }}><T kind="h2">{setup ? `Setup ${setup.letter}${v.letters.get(o.id) === setup.letter && o.letter === 'A' ? '' : `, camera ${o.letter}`}` : 'A camera with no setup'}</T>{setup?.description ? <T>{setup.description}{setup.rig ? `. ${setup.rig}` : ''}</T> : null}
         <Frame shapes={got?.shapes ?? plain} label={h ? `What ${h.code} sees` : 'What this camera sees'} />
         {shots.length > 1 && <Chips>{shots.map((y) => <Chip key={y.id} on={y.id === h?.id} onPress={() => setAt(y.id)}>{y.code}</Chip>)}</Chips>}
         {h && <T kind="small">{[h.size, h.lens || `about a ${aim?.mm ?? 35}mm lens from here`, h.movement].filter(Boolean).join(', ')}</T>}

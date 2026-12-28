@@ -22,12 +22,12 @@ export function useFloorView(p) {
 export const partName = (o, list, letters) => (list === 'people' ? o.name || 'Someone' : list === 'cams' ? `Camera ${letters.get(o.id)}` : o.name || F.KINDS[o.kind].name);
 
 export default function FloorPlan({ x }) {
-  const p = useOpen(floorsFor(x)); const v = useFloorView(p); const { layout, height } = useLayout(); const [room, setRoom] = useState(0); const phone = layout === 'compact'; const pad = phone ? 12 : 20; const spot = sceneSpot(x); const { now, all, ui } = p;
+  const p = useOpen(floorsFor(x)); const v = useFloorView(p); const { layout } = useLayout(); const [box, setBox] = useState({ width: 0, height: 0 }); const room = box.width; const { height } = box; const phone = layout === 'compact'; const pad = phone ? 12 : 20; const spot = sceneSpot(x); const { now, all, ui } = p;
   if (!now || !v) return p.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={p.error} /><Btn onPress={p.d.reload}>Try again</Btn></View> : <Loading />;
   const b = v.of(ui.scene ?? x.kept[spot]); const go = (n) => { x.kept[spot] = n; p.d.look({ scene: n, add: '' }); x.card.show(null); }; const wide = room - pad * 2;
   if (!all.scenes.length) return <View style={{ padding: pad, gap: 10, maxWidth: 560 }}><T kind="title" accessibilityRole="header">Floor plans</T><T>A floor plan belongs to a scene, so bring the script in first.</T><Btn main onPress={() => x.go('script', null)}>Open Script & Breakdown</Btn></View>;
   return (
-    <View key="floors" onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ flex: 1 }}>
+    <View key="floors" onLayout={(e) => setBox(e.nativeEvent.layout)} style={{ flex: 1 }}>
       <TopBar list={v.list} at={b.number} onScene={go} p={p} canEdit={all.canEdit} phone={phone} />
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: pad, paddingTop: 6, paddingBottom: 48, gap: 16 }}>
         {ui.clash && <Clash clash={ui.clash} settle={p.settle} names={F.NAMES} own={[]} />}
@@ -54,14 +54,17 @@ function Start({ p, b }) {
 
 const EDGE = 3;   // how much ground shows around the room, in feet
 function Plan({ x, p, v, b, wide, tall, phone }) {
-  const { now, all, ui } = p; const { canEdit } = all; const plan = F.planOf(v.live, b.number); const { w, d } = plan.room; const size = Math.min(wide, 1100, ((phone ? 0.6 : 0.52) * Math.max(420, tall)) * ((w + EDGE * 2) / (d + EDGE * 2))); const k = size / (w + EDGE * 2); const u = markSize(k); const sel = x.card.open?.id ?? '';
+  const { now, all, ui } = p; const { canEdit } = all; const plan = F.planOf(v.live, b.number); const { w, d } = plan.room; const side = wide >= 560 ? Math.min(260, Math.max(170, wide * 0.27)) : 0; const size = Math.min(wide - (side && side + 16), 1100, Math.max(300, tall - (phone ? 220 : 180)) * ((w + EDGE * 2) / (d + EDGE * 2))); const k = size / (w + EDGE * 2); const u = markSize(k); const sel = x.card.open?.id ?? '';
   const pick = (key) => x.card.show(key ? { id: key.split('#')[0], kind: 'part' } : null); const onPlan = [...plan.cams.map((o) => [o, 'cams']), ...plan.people.map((o) => [o, 'people']), ...plan.things.filter((o) => o.kind !== 'wall').map((o) => [o, 'things'])];
   return (
     <>
       {canEdit && <Add x={x} p={p} b={b} plan={plan} />}
+      <View style={{ flexDirection: side ? 'row' : 'column', gap: 16 }}>
       <Canvas p={p} plan={plan} letters={v.letters} scene={b.number} k={k} u={u} size={size} high={(d + EDGE * 2) * k} sel={sel} canEdit={canEdit} pick={pick} />
+      {side > 0 && <Seen x={x} p={p} v={v} b={b} wide={side} sel={sel} beside high={(d + EDGE * 2) * k} />}
+      </View>
       <View style={[s.row, { justifyContent: 'space-between' }]}><T kind="small">{w} by {d} feet. {canEdit ? `${phone ? 'Drag anything to move it. Tap' : 'Drag anything to move it, and click'} it to change it.` : ''}</T>{canEdit && <Btn small quiet onPress={() => x.card.show({ id: 'plan', kind: 'plan', number: b.number })}>Room size</Btn>}</View>
-      <Seen x={x} p={p} v={v} b={b} wide={wide} sel={sel} />
+      {!side && <Seen x={x} p={p} v={v} b={b} wide={wide} sel={sel} />}
       {onPlan.length > 0 && <View style={{ gap: 8 }}><T kind="small">On this plan</T><Chips>{onPlan.map(([o, list]) => <Chip key={o.id} on={sel === o.id} onPress={() => pick(o.id)}>{partName(o, list, v.letters)}</Chip>)}</Chips></View>}
       {ui.trouble ? <T color={c.bad} accessibilityRole="alert">{ui.trouble}</T> : null}
     </>
@@ -88,13 +91,13 @@ function Canvas({ p, plan, letters, scene, k, u, size, high, sel, canEdit, pick 
 }
 
 /** The scene's shots as they're cut, each as its camera sees it. */
-function Seen({ x, p, v, b, wide, sel }) {
-  const { all } = p; const night = v.night(b.number); const order = v.order(b.number); const w = Math.min(230, Math.max(150, (wide - 20) / Math.max(2, Math.floor(wide / 210)))); const cam = F.planOf(v.live, b.number).cams.find((o) => o.id === sel); const seen = new Set(); const shots = b.entries.filter((e) => !seen.has(e.shot) && seen.add(e.shot)).map((e) => e.h);
+function Seen({ x, p, v, b, wide, sel, beside, high }) {
+  const { all } = p; const night = v.night(b.number); const order = v.order(b.number); const across = Math.max(2, Math.floor(wide / 210)); const w = beside ? wide - 14 : Math.min(230, (wide - 10 * (across - 1)) / across); const List = beside ? ScrollView : View; const cam = F.planOf(v.live, b.number).cams.find((o) => o.id === sel); const seen = new Set(); const shots = b.entries.filter((e) => !seen.has(e.shot) && seen.add(e.shot)).map((e) => e.h);
   if (!shots.length) return <View style={{ gap: 6, maxWidth: 520 }}><T kind="h2">No shots in this scene yet</T><T>Set down a camera, then list the shots you'll get from it.</T>{x.has('shots') && <Btn small onPress={() => x.go('shots', null)}>Open the Shot List</Btn>}</View>;
   return (
-    <View style={{ gap: 8 }}>
+    <View style={[{ gap: 8 }, beside && { width: wide, height: high }]}>
       <T kind="h2">What each camera sees</T>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+      <List {...(beside ? { style: { flex: 1 }, contentContainerStyle: { gap: 12, paddingBottom: 8 } } : { style: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 } })}>
         {shots.map((h) => {
           const got = seeShot(v.live, h, { order, night, scene: b }); const on = cam && got?.cam.id === cam.id;
           return (
@@ -104,7 +107,7 @@ function Seen({ x, p, v, b, wide, sel }) {
             </Pressable>
           );
         })}
-      </View>
+      </List>
       {x.has('boards') && <Btn small quiet style={{ marginLeft: -12 }} onPress={() => x.go('boards', null)}>Open the storyboard</Btn>}
     </View>
   );

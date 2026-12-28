@@ -10,7 +10,7 @@ const DINER = (a, a2) => ({
   things: [thing('2', 'wall', 13, 0, 0, { w: 26 }), thing('2', 'wall', 26, 9, 90, { w: 18 }), thing('2', 'wall', 13, 18, 0, { w: 26 }), thing('2', 'wall', 0, 9, 90, { w: 18 }), thing('2', 'window', 7, 0, 0, { w: 6 }), thing('2', 'window', 17, 0, 0, { w: 6 }), thing('2', 'door', 26, 13, 90, { name: 'Street door' }),
     thing('2', 'counter', 21, 6, 90, { w: 9, d: 2, name: 'Counter' }), thing('2', 'table', 9, 6.5, 0, { w: 3, d: 4, name: 'Booth' }), thing('2', 'sofa', 5.5, 6.5, 90, { w: 4.4, d: 2 }), thing('2', 'sofa', 12.5, 6.5, 90, { w: 4.4, d: 2 })],
   people: [{ id: 'rhea2', scene: '2', name: 'RHEA', x: 6, y: 6.5, r: 90, sits: true, moves: [] }, { id: 'cook2', scene: '2', name: 'COOK', x: 17.5, y: 10, r: 285, sits: false, moves: [{ x: 13, y: 9.5, r: 310, shot: a }] }],
-  cams: [{ id: 'cam2a', scene: '2', setup: a2, letter: 'A', x: 1.2, y: 8.2, r: 84, high: 5, at: '', move: null }, { id: 'cam2b', scene: '2', setup: a2, letter: 'B', x: 14.5, y: 3.5, r: 260, high: 4.5, at: 'rhea2', move: null }],
+  cams: [{ id: 'cam2a', scene: '2', setup: a2, letter: 'A', x: 1.6, y: 6, r: 95, high: 5, at: 'all', move: null }, { id: 'cam2b', scene: '2', setup: a2, letter: 'B', x: 14.5, y: 3.5, r: 260, high: 4.5, at: 'rhea2', move: null }],
 });
 const ROOF = (b, shot) => ({
   rooms: [{ id: '1', w: 30, d: 24 }],
