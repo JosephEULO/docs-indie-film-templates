@@ -32,7 +32,7 @@ function Sheet({ x, deals }) {
   return (
     <View key="distribution" onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ flex: 1 }}>
       {wide > 0 && <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: pad, paddingTop: 14, paddingBottom: 48 }}><View style={{ width: '100%', maxWidth: 940, gap: 28 }}>
-        <View style={{ gap: 10 }}><Bar p={p} /><Trouble p={p} names={D.NAMES} />{deals ? <Trouble p={deals} names={D.OWN_NAMES} /> : null}<Top title="Distribution" say="Know what people will ask for before you shoot, so nothing is missing the day somebody wants your film." />
+        <View style={{ gap: 10 }}><Bar p={p} /><Trouble p={p} names={D.NAMES} />{deals ? <Trouble p={deals} names={D.OWN_NAMES} /> : null}<Top title="Distribution" say="What people will ask for, so nothing is missing the day somebody wants your film." />
           {tips.map(([t, tone]) => <T key={t} color={tone === 'bad' ? c.bad : tone ? '#f2b66a' : c.muted} style={{ maxWidth: 640 }}>{t}</T>)}</View>
         <Places {...q} /><Settings {...q} /><Steps {...q} /><Papers {...q} />{deals ? <Offers {...q} /> : null}
       </View></ScrollView>}
