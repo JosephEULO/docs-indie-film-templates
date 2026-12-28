@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { clockOf, lengthOf, NAMES, PENS, seeShot, setFrame, shotAt, watchFor, WAYS } from '../../../web/src/lib/previs.js';
 import { many } from '../lib/calls';
-import { useLayout } from '../lib/hooks';
+import { scrollBar, useLayout } from '../lib/hooks';
 import { sceneName, viewOf } from '../lib/previs';
 import { c, f, paper } from '../theme';
 import { Icon } from './icons';
@@ -24,7 +24,7 @@ export default function Storyboards({ x }) {
   const p = useOpen(boardsFor(x)); const on = useFrames(p); const v = useBoardView(p); const { layout } = useLayout(); const [box, setBox] = useState({ width: 0, height: 0 }); const room = box.width; const { height } = box; const phone = layout === 'compact'; const pad = phone ? 12 : 20; const spot = sceneSpot(x); const { now, all, ui } = p;
   useEffect(() => { p.frames.pictures(); return () => { p.frames.done(); }; }, [p.frames]);
   if (!now || !v) return p.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={p.error} /><Btn onPress={p.d.reload}>Try again</Btn></View> : <Loading />;
-  const b = v.of(ui.scene ?? x.kept[spot]); const go = (n) => { x.kept[spot] = n; p.d.look({ scene: n, draw: '' }); x.card.show(null); }; const wide = room - pad * 2; const tab = all.previsOn && ui.tab === 'play' ? 'play' : 'frames'; const shots = v.list.reduce((n, y) => n + y.entries.length + y.left.length, 0); const q = { x, p, on, v, b, wide, phone, height };
+  const b = v.of(ui.scene ?? x.kept[spot]); const go = (n) => { x.kept[spot] = n; p.d.look({ scene: n, draw: '' }); x.card.show(null); }; const wide = room - pad * 2 - Math.max(0, scrollBar() + 6 - pad); const tab = all.previsOn && ui.tab === 'play' ? 'play' : 'frames'; const shots = v.list.reduce((n, y) => n + y.entries.length + y.left.length, 0); const q = { x, p, on, v, b, wide, phone, height };
   if (!shots) return <View style={{ padding: pad, gap: 10, maxWidth: 560 }}><T kind="title" accessibilityRole="header">Storyboards</T><T>The storyboard shows your shot list in the order it'll be cut. Add a camera setup and its shots, and each one gets a frame here.</T>{x.has('shots') && <Btn main onPress={() => x.go('shots', null)}>Open the Shot List</Btn>}</View>;
   return (
     <View key="boards" onLayout={(e) => setBox(e.nativeEvent.layout)} style={{ flex: 1 }}>
@@ -40,7 +40,7 @@ export default function Storyboards({ x }) {
 }
 
 function Frames({ x, p, on, v, b, wide }) {
-  const { now, all } = p; const sel = x.card.open?.kind === 'frame' ? x.card.open.id : ''; const across = Math.max(1, Math.floor((wide + 14) / 254)); const w = Math.min(330, (wide - 14 * (across - 1)) / across); const flagged = watchFor(b.entries); const unseen = b.entries.filter((e) => { const l = lookOf(p, v, on, e.h, b); return !l.picture && !l.shapes && !on.lines[e.shot]?.length; }).length;
+  const { now, all } = p; const sel = x.card.open?.kind === 'frame' ? x.card.open.id : ''; const across = Math.max(1, Math.floor((wide + 14) / 254)); const w = across === 1 ? Math.min(wide, 560) : Math.min(330, (wide - 14 * (across - 1)) / across); const flagged = watchFor(b.entries); const unseen = b.entries.filter((e) => { const l = lookOf(p, v, on, e.h, b); return !l.picture && !l.shapes && !on.lines[e.shot]?.length; }).length;
   return (
     <>
       <T kind="small" accessibilityLabel={`${sceneName(b)}, ${many(b.entries.length, 'shot')}`}>{b.entries.length ? `${many(b.entries.length, 'shot')}, about ${clockOf(b.secs)}. The film so far is about ${clockOf(lengthOf(v.list))}.` : 'Nothing is in the cut for this scene yet.'}</T>
@@ -82,7 +82,7 @@ function Draw({ p, on, v, b, wide, height }) {
       <View style={s.row}>
         <View accessibilityRole="radiogroup" accessibilityLabel="Pen color" style={{ flexDirection: 'row', gap: 4 }}>{PENS.map((k, i) => <Pressable key={k} accessibilityRole="radio" accessibilityLabel={NAMED[i]} accessibilityState={{ checked: pen === k }} aria-checked={pen === k} onPress={() => setPen(k)} style={[s.pen, pen === k && { borderColor: c.gold }]}><View style={[s.ink, { backgroundColor: k }]} /></Pressable>)}</View>
         <View style={{ width: 150 }}><Choice label="Line width" options={WIDTHS} value={thick} onChange={setThick} /></View>
-        <Btn small disabled={!lines.length} onPress={() => p.frames.draw(id, lines.slice(0, -1))}>Undo line</Btn><Btn small quiet disabled={!lines.length} onPress={() => p.frames.draw(id, [])}>Clear drawing</Btn>
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Btn small disabled={!lines.length} onPress={() => p.frames.draw(id, lines.slice(0, -1))}>Undo line</Btn><Btn small quiet disabled={!lines.length} onPress={() => p.frames.draw(id, [])}>Clear drawing</Btn></View>
       </View>
     </View>
   );
@@ -133,7 +133,7 @@ function Next({ x, p, v }) {
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 }, none: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  pen: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' }, ink: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: c.line },
+  pen: { width: 42, height: 42, borderRadius: 21, borderWidth: 2, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' }, ink: { width: 24, height: 24, borderRadius: 12, borderWidth: 1, borderColor: '#8a8172' },
   bar: { height: 44, justifyContent: 'center' }, clip: { backgroundColor: c.raised, borderRadius: 3, justifyContent: 'center', paddingHorizontal: 5, overflow: 'hidden' }, clipText: { fontFamily: f.mid, fontSize: 11.5, color: c.muted }, head: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: c.gold },
   round: { width: 44, height: 44, borderRadius: 26, alignItems: 'center', justifyContent: 'center' }, next: { gap: 10, maxWidth: 620, borderTopWidth: 1, borderColor: c.line, paddingTop: 18, marginTop: 6 },
 });

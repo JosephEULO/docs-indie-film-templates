@@ -34,3 +34,12 @@ export function useKeyboardUp() {
   useEffect(() => { if (Platform.OS === 'web') return undefined; const a = Keyboard.addListener('keyboardDidShow', () => setUp(true)); const b = Keyboard.addListener('keyboardDidHide', () => setUp(false)); return () => { a.remove(); b.remove(); }; }, []);
   return up;
 }
+/** How much room a browser's scroll bar takes from a scrolling page. Phones and most Macs lay theirs over the page, so it's 0 there. */
+let bar;
+export function scrollBar() {
+  if (bar === undefined) {
+    bar = 0;
+    if (Platform.OS === 'web' && typeof document !== 'undefined' && document.body) { const el = document.createElement('div'); el.style.cssText = 'position:absolute;top:-99px;width:60px;height:60px;overflow:scroll'; document.body.appendChild(el); bar = el.offsetWidth - el.clientWidth; el.remove(); }
+  }
+  return bar;
+}

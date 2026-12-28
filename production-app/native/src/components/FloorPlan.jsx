@@ -5,7 +5,7 @@ import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, View } from 
 import * as F from '../../../web/src/lib/floorPlan.js';
 import { seeShot } from '../../../web/src/lib/previs.js';
 import { post } from '../lib/api';
-import { useAction, useLayout } from '../lib/hooks';
+import { scrollBar, useAction, useLayout } from '../lib/hooks';
 import { markSize, sameRoom, viewOf } from '../lib/previs';
 import { c } from '../theme';
 import { Clash, useOpen } from './Plan';
@@ -24,7 +24,7 @@ export const partName = (o, list, letters) => (list === 'people' ? o.name || 'So
 export default function FloorPlan({ x }) {
   const p = useOpen(floorsFor(x)); const v = useFloorView(p); const { layout } = useLayout(); const [box, setBox] = useState({ width: 0, height: 0 }); const room = box.width; const { height } = box; const phone = layout === 'compact'; const pad = phone ? 12 : 20; const spot = sceneSpot(x); const { now, all, ui } = p;
   if (!now || !v) return p.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={p.error} /><Btn onPress={p.d.reload}>Try again</Btn></View> : <Loading />;
-  const b = v.of(ui.scene ?? x.kept[spot]); const go = (n) => { x.kept[spot] = n; p.d.look({ scene: n, add: '' }); x.card.show(null); }; const wide = room - pad * 2;
+  const b = v.of(ui.scene ?? x.kept[spot]); const go = (n) => { x.kept[spot] = n; p.d.look({ scene: n, add: '' }); x.card.show(null); }; const wide = room - pad * 2 - Math.max(0, scrollBar() + 6 - pad);
   if (!all.scenes.length) return <View style={{ padding: pad, gap: 10, maxWidth: 560 }}><T kind="title" accessibilityRole="header">Floor plans</T><T>A floor plan belongs to a scene, so bring the script in first.</T><Btn main onPress={() => x.go('script', null)}>Open Script & Breakdown</Btn></View>;
   return (
     <View key="floors" onLayout={(e) => setBox(e.nativeEvent.layout)} style={{ flex: 1 }}>
@@ -54,7 +54,7 @@ function Start({ p, b }) {
 
 const EDGE = 3;   // how much ground shows around the room, in feet
 function Plan({ x, p, v, b, wide, tall, phone }) {
-  const { now, all, ui } = p; const { canEdit } = all; const plan = F.planOf(v.live, b.number); const { w, d } = plan.room; const side = wide >= 560 ? Math.min(260, Math.max(170, wide * 0.27)) : 0; const size = Math.min(wide - (side && side + 16), 1100, Math.max(300, tall - (phone ? 220 : 180)) * ((w + EDGE * 2) / (d + EDGE * 2))); const k = size / (w + EDGE * 2); const u = markSize(k); const sel = x.card.open?.id ?? '';
+  const { now, all, ui } = p; const { canEdit } = all; const plan = F.planOf(v.live, b.number); const { w, d } = plan.room; const side = wide >= 560 ? Math.min(260, Math.max(170, wide * 0.27)) : 0; const size = Math.min(wide - (side && side + 16), 1100, Math.max(300, tall - (phone ? 120 : 180)) * ((w + EDGE * 2) / (d + EDGE * 2))); const k = size / (w + EDGE * 2); const u = markSize(k); const sel = x.card.open?.id ?? '';
   const pick = (key) => x.card.show(key ? { id: key.split('#')[0], kind: 'part' } : null); const onPlan = [...plan.cams.map((o) => [o, 'cams']), ...plan.people.map((o) => [o, 'people']), ...plan.things.filter((o) => o.kind !== 'wall').map((o) => [o, 'things'])];
   return (
     <>
