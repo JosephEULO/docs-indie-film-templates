@@ -24,6 +24,7 @@ import { makeReadies } from './ready.js';
 import { makePosts } from './post.js';
 import { makeDistributions } from './distribution.js';
 import { makeSendOuts } from './sendout.js';
+import { makeArchive } from './archive.js';
 import { makeFestivals } from './festivals.js';
 import { makeMarketing } from './marketing.js';
 import { makeInfos } from './info.js';
@@ -129,7 +130,8 @@ const readies = window.IFC_NATIVE ? makeReadies({ rec, project, ok, copy, list: 
 const posts = window.IFC_NATIVE ? makePosts({ rec, project, ok, copy, slates, ask: asks }) : null;
 const marketing = window.IFC_NATIVE ? makeMarketing({ rec, project, other, ok, copy, people, ask: asks, fests }) : null;
 const binder = window.IFC_NATIVE ? makeBinder({ rec, project, ok, copy, ask: async (x) => { const r = await window.fetch(x); return r.ok ? r.json() : null; } }) : null;
-const homes = window.IFC_NATIVE ? makeHome({ rec, studio, ok, copy, people, calls, money, dates, fests }) : null;
+const shelf = window.IFC_NATIVE ? makeArchive({ rec, studio, project, ok, copy, ask: asks, reasons: (p) => sends.count(p).films > 0 }) : null;
+const homes = window.IFC_NATIVE ? makeHome({ rec, studio, ok, copy, people, calls, money, dates, fests, shelf }) : null;
 const realFetch = window.fetch?.bind(window);
 window.fetch = async (input, opts = {}) => {
   const url = new URL(typeof input === 'string' ? input : input.url, window.location.href);
@@ -143,7 +145,7 @@ window.fetch = async (input, opts = {}) => {
   if (!calls) path = path.replace(/^\/api\/c\/[^/]+/, '/api/c/sample');
   path = path.replace(/^\/api\/guardian\/[^/]+/, '/api/guardian/sample');
   const body = typeof opts.body === 'string' ? JSON.parse(opts.body) : {};   // a piece of a film isn't words
-  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') && !path.startsWith('/api/c/') && !path.startsWith('/api/deletion-receipt/') && !path.startsWith('/api/photo/') ? null : talks.keys(method, path, body) ?? safety?.(method, path, body) ?? homes?.(method, path + (path.endsWith('/invites') || path === '/api/admin/log' ? url.search : ''), body) ?? binder?.on(method, path, body) ?? dates?.(method, path, body) ?? shoots?.(method, path, body) ?? previs?.(method, path, body) ?? budgets?.(method, path, body) ?? castings?.(method, path, body) ?? readies?.(method, path, body) ?? posts?.(method, path, body) ?? fests?.(method, path, body) ?? outs?.(method, path, body) ?? sends?.(method, path, body) ?? marketing?.(method, path, body) ?? infos?.(method, path, body) ?? slates?.(method, path, body) ?? plans?.on(method, path, body) ?? visions?.on(method, path, body) ?? scripts?.(method, path, body) ?? money?.(method, path, body) ?? calls?.(method, path, body) ?? people?.(method, path, body) ?? scenes?.(method, path, body) ?? cot?.(method, path, body); if (held) return held;
+  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') && !path.startsWith('/api/c/') && !path.startsWith('/api/deletion-receipt/') && !path.startsWith('/api/photo/') ? null : talks.keys(method, path, body) ?? safety?.(method, path, body) ?? homes?.(method, path + (path.endsWith('/invites') || path === '/api/admin/log' ? url.search : ''), body) ?? shelf?.(method, path, body) ?? binder?.on(method, path, body) ?? dates?.(method, path, body) ?? shoots?.(method, path, body) ?? previs?.(method, path, body) ?? budgets?.(method, path, body) ?? castings?.(method, path, body) ?? readies?.(method, path, body) ?? posts?.(method, path, body) ?? fests?.(method, path, body) ?? outs?.(method, path, body) ?? sends?.(method, path, body) ?? marketing?.(method, path, body) ?? infos?.(method, path, body) ?? slates?.(method, path, body) ?? plans?.on(method, path, body) ?? visions?.on(method, path, body) ?? scripts?.(method, path, body) ?? money?.(method, path, body) ?? calls?.(method, path, body) ?? people?.(method, path, body) ?? scenes?.(method, path, body) ?? cot?.(method, path, body); if (held) return held;
   if (method === 'GET') {
     if (path === '/api/me' && !localStorage.getItem('ifc_prod_token')) return ok({ user: null });
     if (path === `/api/studios/${studio}/story`) return ok(story.list());

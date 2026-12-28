@@ -70,7 +70,14 @@ async function editFile({ env, request, actor, params }) {
   await env.DB.prepare('update film_files set kind = ?2, place = ?3, link = ?4 where id = ?1').bind(file.id, f.kind, f.place, f.link).run(); return oneFile(env, file.id);
 }
 /** Takes a file out of the store, or gives up an upload that never finished. */
-export async function clearStore(env, file) { if (!env.FILMS || !file.store_key) return; try { if (file.state === 'loading' && file.upload_id) await env.FILMS.resumeMultipartUpload(file.store_key, file.upload_id).abort(); else await env.FILMS.delete(file.store_key); } catch (e) { console.log(JSON.stringify({ where: 'film_clear', error: String(e?.message || e).slice(0, 200) })); } }
+export async function clearStore(env, file) { if (!env.FILMS || !file.store_key) return; if (file.state !== 'loading') { await letGo(env, file.store_key); return; } try { if (file.upload_id) await env.FILMS.resumeMultipartUpload(file.store_key, file.upload_id).abort(); else await env.FILMS.delete(file.store_key); } catch (e) { console.log(JSON.stringify({ where: 'film_clear', error: String(e?.message || e).slice(0, 200) })); } }
+/** Takes a finished film out of the store once neither a project nor an archive copy needs it. If that can't be read, the film stays. */
+export async function letGo(env, key) {
+  if (!env.FILMS || !key) return; try {
+    const kept = await env.DB.prepare('select 1 from sqlite_master where type = \'table\' and name = \'film_archive\'').first() && await env.DB.prepare('select 1 from film_archive where film_key = ?1').bind(key).first();   // migration 0035 may not be there yet
+    if (!kept && !(await env.DB.prepare('select 1 from film_files where store_key = ?1').bind(key).first())) await env.FILMS.delete(key);
+  } catch (e) { console.log(JSON.stringify({ where: 'film_clear', error: String(e?.message || e).slice(0, 200) })); }
+}
 async function dropFile({ env, actor, params }) {
   const ctx = await fileFor(env, actor, params); const { project, file, asAdmin } = ctx; if (file.state === 'here' && !PRODUCER(ctx)) throw new HttpError(403, 'not_allowed', 'A producer takes an uploaded film off.');
   if (await env.DB.prepare('select 1 from film_jobs where file_id = ?1 and state = \'going\'').bind(file.id).first()) throw new HttpError(409, 'in_use', 'This film is on its way somewhere. Stop that first, or wait until it\'s there.');
@@ -83,9 +90,13 @@ async function watchFile({ env, actor, params }) { const { file } = await fileFo
 async function playFile({ env, request, params }) {
   const [id, until, sign] = String(params.token).split('.'); const gone = () => new HttpError(404, 'gone', 'That address has run out. Open the film from the app again.'); if (!sign || !(Number(until) > Date.now()) || sign !== await mark(env, id, until)) throw gone();
   const file = await env.DB.prepare('select * from film_files where id = ?1 and state = \'here\'').bind(id).first(); if (!file || !env.FILMS || !(await moduleOn(env, 'send_out', file.project_id))) throw gone();
+  return streamFilm(env, request, { key: file.store_key, name: file.name, size: file.size });
+}
+/** The film, or the piece of it a player asks for. */
+export async function streamFilm(env, request, file) {
   const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('range') ?? ''); let from = 0; let to = file.size - 1; if (m && (m[1] || m[2])) { if (m[1]) { from = Number(m[1]); if (m[2]) to = Math.min(to, Number(m[2])); } else from = Math.max(0, file.size - Number(m[2])); }
   if (from > to) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${file.size}` } });
-  const got = await env.FILMS.get(file.store_key, { range: { offset: from, length: to - from + 1 } }); if (!got) throw gone(); const type = S.typeOf(file.name); const plays = type.startsWith('video/');
+  const got = await env.FILMS?.get(file.key, { range: { offset: from, length: to - from + 1 } }); if (!got) throw new HttpError(404, 'gone', 'That film isn\'t in the store any more.'); const type = S.typeOf(file.name); const plays = type.startsWith('video/');
   return new Response(got.body, { status: m ? 206 : 200, headers: { 'Content-Type': plays ? type : 'application/octet-stream', 'Content-Length': String(to - from + 1), 'Accept-Ranges': 'bytes', 'Cache-Control': 'private, no-store', 'Content-Disposition': `${plays ? 'inline' : 'attachment'}; filename*=UTF-8''${encodeURIComponent(file.name)}`, ...(m && { 'Content-Range': `bytes ${from}-${to}/${file.size}` }) } });
 }
 

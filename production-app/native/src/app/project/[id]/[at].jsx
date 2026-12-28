@@ -7,6 +7,7 @@ import { useProject } from '../../../lib/project';
 import { ABOUT, labelOf, SCREENS } from '../../../lib/screens';
 import { c } from '../../../theme';
 import { ProjectBoard } from '../../../components/Board';
+import Archive from '../../../components/Archive';
 import Binder from '../../../components/Binder';
 import Budget from '../../../components/Budget';
 import Budgets from '../../../components/Budgets';
@@ -64,6 +65,7 @@ export default function Center() {
   if (at === 'festivals') return <Festivals key={x.project.id} x={x} />;
   if (at === 'distribution') return <Distribution key={x.project.id} x={x} />;
   if (at === 'send_out') return <SendOut key={x.project.id} x={x} />;
+  if (at === 'archive') return <Archive key={x.project.id} x={x} />;
   if (at === 'listings') return <Listings key={x.project.id} x={x} />;
   if (at === 'plan') return <ProjectPlan key={x.project.id} x={x} />;
   return (

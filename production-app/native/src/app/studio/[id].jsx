@@ -38,6 +38,7 @@ export default function Studio() {
     me.hasProfile === false && st.data?.team.some((t) => t.user_id === me.id) && { icon: 'card', to: '/profile', title: 'Fill in your profile', line: 'Your roles and gear, once, for every studio you\'re on' },
     !chooses && apps?.story_dept && { icon: 'ideas', to: `/studio/${id}/story`, title: 'Story Department', line: 'Napkin ideas and scripts, before they\'re projects' },
     !chooses && apps?.studio_list && { icon: 'team', to: `/studio/${id}/list`, title: 'What You Got', line: 'Your people, places and gear, for every project' },
+    !chooses && apps?.archive && { icon: 'delivery', to: `/studio/${id}/history`, title: 'History', line: 'The films you finished and kept' },
   ].filter(Boolean);
   const cols = width >= 1500 ? 3 : layout === 'compact' && width < 440 ? 1 : 2;
 
@@ -46,9 +47,10 @@ export default function Studio() {
     body: (
       <View>
         {(list.data?.studios ?? [{ id, name: studio.name }]).map((x) => <ListRow key={x.id} to={`/studio/${x.id}`} on={x.id === id} replace>{x.name}{x.role === 'admin' ? ` (${x.owner_name})` : ''}</ListRow>)}
-        {(apps?.story_dept || apps?.studio_list) && <View style={s.group}><T kind="strong">In this studio</T>
+        {(apps?.story_dept || apps?.studio_list || apps?.archive) && <View style={s.group}><T kind="strong">In this studio</T>
           {apps.story_dept && <Btn small accessibilityRole="link" onPress={() => router.push(`/studio/${id}/story`)}>Story Department</Btn>}
-          {apps.studio_list && <Btn small accessibilityRole="link" onPress={() => router.push(`/studio/${id}/list`)}>What You Got</Btn>}</View>}
+          {apps.studio_list && <Btn small accessibilityRole="link" onPress={() => router.push(`/studio/${id}/list`)}>What You Got</Btn>}
+          {apps.archive && <Btn small accessibilityRole="link" onPress={() => router.push(`/studio/${id}/history`)}>History</Btn>}</View>}
         <View style={s.group}><T kind="strong">{me.inviteOnly && !me.canCreateStudios ? 'A studio of your own' : 'New studio'}</T>{me.inviteOnly && !me.canCreateStudios ? <RequestAccess /> : <NewStudio onMade={(n) => { list.reload(); router.replace(`/studio/${n}`); }} />}</View>
       </View>
     ),

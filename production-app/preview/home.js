@@ -5,7 +5,7 @@ import { teamNeeds, yourNeeds } from '../worker/src/needs.js';
 import { actionsOf, NEWS } from '../web/src/lib/activity.js';
 import { sampleLog } from './activity.js';
 
-export function makeHome({ rec, studio, ok, copy, people, calls, money, dates, fests }) {
+export function makeHome({ rec, studio, ok, copy, people, calls, money, dates, fests, shelf }) {
   const me = rec['/api/me'].user; me.homeOn = true; const now = () => new Date().toISOString(); const admin = rec['/api/admin'];
   const label = [['story_plan', 'Logline, premise and beats'], ['story_board', 'Story board, timeline and characters'], ['beat_script', 'Script beside its beats'], ['review_lock', 'Script review, score and lock'], ['script_registry', 'Protect and register a script'], ['vision_book', 'Director\'s vision book'], ['my_dashboard', 'A dashboard for each person'], ['activity_log', 'Activity log for every studio and account']];
   for (const [id, l] of label) if (!admin.modules.some((m) => m.id === id)) admin.modules.push({ id, label: l, phase: 'phase2', enabled: true });
@@ -29,7 +29,7 @@ export function makeHome({ rec, studio, ok, copy, people, calls, money, dates, f
       const waiting = (list, ...st) => (list ?? []).filter((c) => st.includes(c.status)).length;
       const time = on('timecards') ? await read(money, `/api/projects/${id}/timecards`) : null; const spent = on('expenses') ? await read(money, `/api/projects/${id}/expenses`) : null;
       needs.push(...teamNeeds({ people: on('cast') ? cast.map((p) => ({ name: p.name, status: p.status, asked: Boolean(p.memoComment), items: plan(p).items })) : [], cards: waiting(time?.cards, 'submitted', 'dept_approved'), receipts: waiting(spent?.expenses, 'submitted') }).map((n) => ({ ...n, ...where })));
-      needs.push(...dates.needs(id).map((n) => ({ ...n, ...where })));
+      needs.push(...dates.needs(id).map((n) => ({ ...n, ...where }))); if (shelf?.need(id)) needs.push({ kind: 'archive', ...where });
       if (on('calls')) days.push(...calls.mine(id).map((d) => ({ ...d, ...where })));
     }
     days.sort((a, b) => (a.date < b.date ? -1 : 1));

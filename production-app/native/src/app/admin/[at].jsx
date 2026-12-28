@@ -5,6 +5,7 @@ import { get } from '../../lib/api';
 import { useLayout, useLoad } from '../../lib/hooks';
 import { useSession } from '../../lib/session';
 import ActivityLog from '../../components/ActivityLog';
+import { WholeHistory } from '../../components/ArchiveShelf';
 import { Access, Activity, AllPeople, AllStudios, Switches } from '../../components/AdminParts';
 import { Deletions, Reports, TermsPages } from '../../components/AdminSafety';
 import ListRow, { Strip } from '../../components/ListRow';
@@ -12,7 +13,7 @@ import { YouBar } from '../../components/PageBar';
 import { Btn, ErrorNote, Loading, T } from '../../components/ui';
 import Workspace from '../../components/Workspace';
 
-const PARTS = [['modules', 'Module switches', Switches], ['access', 'Access', Access], ['studios', 'Studios', AllStudios], ['people', 'People', AllPeople], ['reports', 'Reports', Reports], ['deletions', 'Account deletions', Deletions], ['terms', 'Terms', TermsPages], ['activity', 'Activity', Activity]];
+const PARTS = [['modules', 'Module switches', Switches], ['access', 'Access', Access], ['studios', 'Studios', AllStudios], ['people', 'People', AllPeople], ['reports', 'Reports', Reports], ['deletions', 'Account deletions', Deletions], ['history', 'History', WholeHistory], ['terms', 'Terms', TermsPages], ['activity', 'Activity', Activity]];
 
 export default function SuperAdmin() {
   const { at, studio, person, kind } = useLocalSearchParams(); const { me } = useSession(); const { layout } = useLayout(); const router = useRouter(); const mine = me.role === 'super_admin'; const r = useLoad(() => (mine ? get('/api/admin') : Promise.resolve(null)), [mine]);

@@ -9,15 +9,17 @@
 // Neither page lets the app say no, so there is an approve and no refuse, and a missed request can't get stuck.
 // Laws set limits on the wait too (EU: one month, GDPR article 12; California: 45 days), which is why it's a setting.
 //
-// ARCHIVE COPIES: the Collective means to keep an archive copy of every project. What it holds isn't decided, so nothing
-// makes one yet. Its place is in finishDeletion, before eraseStatements removes a studio, and KEPT has to name it.
+// ARCHIVE COPIES (modules/archive.js): the collective keeps an archive copy of every finished film. A studio that's about to go has its
+// finished films kept first, in finishDeletion, and the list of what stays says so while that part of the app is on. An unfinished
+// project isn't kept.
 //
 // The row in `users` stays, emptied ("Deleted account"), because agreements, pay records and other people's
 // productions point at it. Everything that says who the person was goes, except what KEPT lists.
 import { json, readJson, HttpError, nowIso, newId, sha256Hex, randomToken, underLimit, parseJson } from '../lib.js';
-import { requireUser, needModule, logStatement } from '../access.js';
+import { requireUser, moduleOn, needModule, logStatement } from '../access.js';
 import { queueMail, flushOutbox, emailReady, appLink } from '../mail.js';
 import { clearStore } from './sendout.js';
+import { keepBeforeErasing, KEPT_COPY } from './archive.js';
 
 export const HOLD_DAYS = 30;           // when the setting can't be read
 const STUCK_MS = 10 * 60e3;            // an approval that broke off half way can be started again after this
@@ -106,7 +108,7 @@ async function myDeletion({ env, actor }) {
   return json({
     request: shown(r), days: await holdDays(env),
     studios: await studioPlan(env, actor.id, parseJson(r?.studios, {})),
-    erased: ERASED, kept: KEPT,
+    erased: ERASED, kept: (await moduleOn(env, 'archive')) ? [...KEPT, KEPT_COPY] : KEPT,
     // A Collective member's own Collective account lives on the community site and has its own deletion there.
     collectiveAccount: actor.source === 'community' ? { separate: true, site: env.COMMUNITY_SITE_URL || null } : null,
     blocked: (await lastAdmin(env, actor)) ? LAST_ADMIN : null,
@@ -239,6 +241,7 @@ export async function finishDeletion(env, id) {
   let studios; let films = [];
   try {
     studios = await studioPlan(env, user.id, parseJson(claim.studios, {}));
+    await keepBeforeErasing(env, studios.filter((s) => s.outcome === 'deleted').map((s) => s.id));
     // Tables from migrations 0012, 0018, 0019, 0021, 0022 and 0034 may not be there yet.
     const tables = new Set((await all(env, `select name from sqlite_master where type = 'table' and name in ('user_blocks', 'terms_accepted', 'date_cards', 'activity_seen', 'ai_keys', 'script_asks', 'film_faces', 'film_channels', 'film_jobs', 'film_files')`)).map((t) => t.name));
     // Films kept in the store go with the studios that go. Their rows say where they are, so that's read first.

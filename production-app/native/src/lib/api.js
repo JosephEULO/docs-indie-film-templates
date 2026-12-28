@@ -57,7 +57,7 @@ export function putBytes(p, piece, { sent = () => {}, stop } = {}) {
   });
 }
 export const patch = (p, b) => send(BASE + p, 'PATCH', b, true);
-export const del = (p) => send(BASE + p, 'DELETE', undefined, true);
+export const del = (p, b) => send(BASE + p, 'DELETE', b, true);
 /** The community site's own sign-in. The app's token never goes there; the community's token is handed to our server once. */
 export const community = (base, path, body) => send(base.replace(/\/$/, '') + path, 'POST', body, false);
 export const communityToken = (d) => d.token || d.accessToken || d.sessionToken || d.session?.token || null;

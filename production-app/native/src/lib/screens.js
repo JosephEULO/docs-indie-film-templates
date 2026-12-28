@@ -38,6 +38,7 @@ export const SCREENS = [
   { id: 'budget', label: 'Budget Report', module: ['budget_report'] },
   { id: 'dates', label: 'Dates board', module: ['dates_board'] },
   { id: 'binder', label: 'Production binder', module: ['binder'], producer: true },
+  { id: 'archive', label: 'Archive copy', module: ['archive'], editor: true },
 ];
 export const labelOf = (id) => ({ modules: 'Modules', settings: 'Settings & activity' })[id] ?? SCREENS.find((s) => s.id === id)?.label ?? id;
 
@@ -85,4 +86,5 @@ export const ABOUT = {
   budget: 'What was planned against what was spent.',
   dates: 'Every date the film has, and how long is left.',
   binder: 'The whole project in folders, to take with you as a ZIP.',
+  archive: 'The film, the script, the poster and the credits, kept after the project is over.',
 };

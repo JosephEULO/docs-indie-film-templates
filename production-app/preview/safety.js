@@ -1,4 +1,5 @@
 // Deleting an account, reports, blocks and terms in the React Native preview, by the server's own lists and rules. Everyone here is made up.
+import { KEPT_COPY } from '../worker/src/modules/archive.js';
 import { ERASED, KEPT } from '../worker/src/modules/deletion.js';
 
 const DAY = 864e5;
@@ -28,7 +29,7 @@ export function makeSafety({ rec, studio, ok, copy }) {
       if (!live('account_delete')) return off();
       if (method === 'POST') { to = team.find((t) => t.id === b.studios?.[studio]) ?? to; const receipt = `sample${++seq}`; mine = { id: 'mine', status: 'waiting', requestedAt: now(), finishBy: on(days), approvedAt: null }; receipts.set(receipt, mine); tally(); return ok({ request: mine, receipt }); }
       if (method === 'DELETE') { if (mine) Object.assign(mine, { status: 'cancelled', finishedAt: now() }); mine = null; tally(); return ok({ ok: true }); }
-      return ok(copy({ request: mine, days, studios: fate(), erased: ERASED, kept: KEPT, collectiveAccount: null, blocked: null }));
+      return ok(copy({ request: mine, days, studios: fate(), erased: ERASED, kept: rec['/api/admin'].modules.some((m) => m.id === 'archive' && m.enabled) ? [...KEPT, KEPT_COPY] : KEPT, collectiveAccount: null, blocked: null }));
     }
     let m = /^\/api\/deletion-receipt\/(.+)$/.exec(path); if (m) { const x = receipts.get(m[1]); return x ? ok({ status: x.status, requestedAt: x.requestedAt, finishBy: x.finishBy, finishedAt: x.finishedAt ?? null }) : no('That receipt isn\'t one of ours.', 404); }
     if (path === '/api/admin/deletions') { const own = mine ? [{ ...mine, name: me.name, email: me.email, late: false, daysLeft: days, studios: fate() }] : []; return ok(copy({ waiting: [...waiting, ...own], done, days })); }
