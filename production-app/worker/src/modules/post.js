@@ -5,6 +5,7 @@ import { json, readJson, HttpError, nowIso, parseJson, sha256Hex, underLimit } f
 import { needProject, needModule, moduleOn } from '../access.js';
 import { note, rowOf, save, viewOf } from '../together.js';
 import { askAi, problem } from '../ai.js';
+import { SIGNED_STATUSES } from '../delivery.js';
 import { guideState, openKey, setTrouble } from './aikeys.js';
 import { setupsOf } from './production.js';
 import { takesFor } from './slate.js';
@@ -24,9 +25,9 @@ async function kept(env, id) {
 }
 /** The footage with everything that says what it is. */
 export async function footageOf(env, id) {
-  const [script, slate, shots, calls, ready] = await Promise.all(['script', 'slate', 'shots', 'calls', 'ready'].map((m) => moduleOn(env, m, id))); const q = (sql) => env.DB.prepare(sql).bind(id); const nothing = { results: [] };
-  const [mine, takes, scenes, setups, days, spots] = await Promise.all([kept(env, id), slate && shots ? takesFor(env, id) : [], script ? q('select number, heading, int_ext, location, time_of_day, characters from scenes where project_id = ?1 order by position').all() : nothing, shots ? setupsOf(env, id) : [], calls ? q('select id, day_number, shoot_date from call_sheets where project_id = ?1 order by day_number').all() : nothing, ready ? q('select spots from readies where project_id = ?1').first() : null]);
-  return { ...mine, takes, slateOn: slate && shots, scenes: scenes.results.map((s) => ({ ...s, characters: parseJson(s.characters, []) })), shots: setups.flatMap((s) => s.shots.map((h) => h.code)), days: days.results.map((d) => ({ id: d.id, day: d.day_number, date: d.shoot_date })),
+  const [script, slate, shots, calls, ready, cast] = await Promise.all(['script', 'slate', 'shots', 'calls', 'ready', 'cast'].map((m) => moduleOn(env, m, id))); const q = (sql) => env.DB.prepare(sql).bind(id); const nothing = { results: [] };
+  const [mine, takes, scenes, setups, days, spots, people] = await Promise.all([kept(env, id), slate && shots ? takesFor(env, id) : [], script ? q('select number, heading, int_ext, location, time_of_day, characters from scenes where project_id = ?1 order by position').all() : nothing, shots ? setupsOf(env, id) : [], calls ? q('select id, day_number, shoot_date from call_sheets where project_id = ?1 order by day_number').all() : nothing, ready ? q('select spots from readies where project_id = ?1').first() : null, cast ? q(`select name, role from people where project_id = ?1 and kind = 'actor' and status in (${SIGNED_STATUSES.map((x) => `'${x}'`).join(', ')}) order by created_at`).all() : nothing]);
+  return { ...mine, takes, slateOn: slate && shots, cast: people.results.map((x) => ({ name: x.name, character: x.role })), scenes: scenes.results.map((s) => ({ ...s, characters: parseJson(s.characters, []) })), shots: setups.flatMap((s) => s.shots.map((h) => h.code)), days: days.results.map((d) => ({ id: d.id, day: d.day_number, date: d.shoot_date })),
     spots: parseJson(spots?.spots, []).filter((s) => s.state === 'locked').map((s) => ({ place: s.place, name: s.name })) };
 }
 async function getFootage({ env, actor, params }) { const { project } = await footageFor(env, actor, params.id); return json({ ...(await footageOf(env, project.id)), film: { title: project.title } }); }

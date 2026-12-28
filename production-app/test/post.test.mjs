@@ -129,3 +129,6 @@ test('the binder\'s post folder holds the clips, the cuts and the LUTs', async (
   const now = { ...P.EMPTY, cuts: [P.blank('cuts', { id: 'c1', kind: 'rough' })], notes: [P.blank('notes', { cut: 'c1', at: 9, text: 'Longer' })], music: [P.blank('music', { title: 'Mine', rights: 'yes' })] }; assert.match(words(B.cutsPaper(c, now)), /Rough cut \(current\).*0:09.*Longer/); assert.match(words(B.effectsPaper(c, now)), /End credits/); assert.match(words(B.soundPaper(c, now, {})), /We have the rights/);
   const [name, text] = lutOf('Six: One', { name: 'Night/1' }, { name: 'The look', look: L.PLAIN, amount: 1 }); assert.equal(name, 'Six One - Night1 - The look.cube'); assert.match(text, /LUT_3D_SIZE/);
 });
+test('who could be in a clip is each person once, by character and actor', () => {
+  const scene = { characters: ['RHEA', 'COOK', 'JUNE'] }; const cast = [{ name: 'Rhea Vance', character: 'Rhea' }, { name: 'Mara Lin', character: 'JUNE' }]; assert.deepEqual(F.whoCould(['Rhea Vance'], scene, cast), ['Rhea Vance', 'COOK', 'JUNE (Mara Lin)']); assert.deepEqual(F.whoCould(['JUNE (Mara Lin)'], scene, cast), ['JUNE (Mara Lin)', 'RHEA (Rhea Vance)', 'COOK']); assert.deepEqual(F.whoCould([], null), []);
+});

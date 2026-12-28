@@ -124,3 +124,5 @@ export function worthALook(all, setup = SETUP) {
 export const rateWord = (n) => String(Math.round(n * 1000) / 1000);
 /** The frame rate most of the footage has, for a film nobody has set yet. */
 export function usualRate(clips) { const n = new Map(); for (const c of clips) { const r = RATES.find((x) => close(x, c.fps)); if (r) n.set(r, (n.get(r) ?? 0) + 1); } return [...n].sort((a, b) => b[1] - a[1])[0]?.[0] ?? SETUP.fps; }
+/** Who could be in a clip: the ones it has, then everybody else in its scene, each once, by character and actor. */
+export function whoCould(has, scene, cast = []) { const said = [...new Set(has)]; const heard = said.map((w) => w.toLowerCase()); const rest = (scene?.characters ?? []).map((ch) => ({ ch, name: cast.find((p) => (p.character ?? '').toLowerCase() === ch.toLowerCase())?.name ?? '' })).filter(({ ch, name }) => !heard.some((w) => w === ch.toLowerCase() || w.startsWith(`${ch.toLowerCase()} (`) || (name && w.includes(name.toLowerCase())))); return [...said, ...rest.map(({ ch, name }) => (name ? `${ch} (${name})` : ch))]; }
