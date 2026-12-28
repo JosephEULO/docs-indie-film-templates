@@ -11,6 +11,7 @@ const list = (names, n) => (n > names.length ? `${names.join(', ')} and ${n - na
 /** Its name, and one line on what it is. A card the app reads from somewhere else says where that is. */
 export function titleOf(d) {
   if (!d.auto) return d.title;
+  if (d.auto === 'deliver') return d.what === 'offer' ? `Answer ${d.name || 'the offer'}` : d.name;
   if (d.auto === 'festival') return { deadline: `Submit to ${d.name}`, hears: `${d.name} answers`, show: `Screening at ${d.name}`, ask: `${d.ask || 'Something they asked for'}, for ${d.name}` }[d.what];
   return { prep: 'Prep starts', shoot_start: 'First shoot day', shoot_end: 'Last shoot day', lock: 'Picture lock', release: 'Release', sheet: `Send the call sheet for day ${d.n}`, right: `${d.name} runs out`,
     copies: d.state === 'done' ? (d.what === 'scenes' ? 'Scenes sent to the cast' : `Copies sent to the ${d.crew ? 'crew' : 'cast'}`) : `Send ${list(d.names ?? [], d.n)} ${d.what === 'scenes' ? 'their scenes' : d.n > 1 ? 'their copies' : 'their copy'}` }[d.auto] ?? 'A date';
@@ -21,6 +22,7 @@ export function aboutOf(d) {
   if (d.auto === 'right') return 'From Chain of Title. Renew it there, and the day here moves with it.';
   if (d.auto === 'copies') return d.waits ? `Counted ${many(d.waits.days, 'day')} from ${d.waits.from === 'their scenes are cut' ? 'the day their scenes are cut' : d.waits.from}.${d.waits.maybe ? ` That's ${day(d.waits.maybe)} if the plan holds.` : ''}` : 'What their agreement promises. It\'s done here once the copies are sent from Cast & Crew.';
   if (d.auto === 'festival') return { deadline: `${d.fee ? `It costs ${cash(d.fee)} until this day. ` : ''}It's done here once you say it's sent, in Festivals.`, hears: 'The day they said they\'d answer.', show: `${[d.at, d.venue].filter(Boolean).join(', ')}${d.at || d.venue ? '. ' : ''}From Festivals.`, ask: 'They asked for it when they said yes. Tick it off in Festivals.' }[d.what];
+  if (d.auto === 'deliver') return d.what === 'offer' ? 'This is the day they need to hear back about their offer. Only producers see it.' : 'From the checklist in Distribution. It\'s done here once it\'s done there.';
   if (d.auto === 'lock') return 'Copies owed to the cast can count from this day. It\'s done here once picture lock is logged in Cast & Crew.';
   if (d.auto === 'release') return 'It\'s done here once the release is logged in Cast & Crew.';
   return 'One of the project\'s own days.';

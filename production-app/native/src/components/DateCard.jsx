@@ -30,7 +30,8 @@ const pageOf = (id) => PAGES.find((p) => p.id === id)?.label;
 const Read = ({ card }) => <View style={{ gap: 12 }}><Top card={card} /><View><Fact k="Due" v={day(card.due)} /><Fact k="Who" v={card.whoName} /><Fact k="Part" v={pageOf(card.page)} /><Fact k="Progress" v={STATES[card.state]} /><Fact k="Note" v={card.note} /></View></View>;
 
 // Where each kind of date is really kept, and the button that goes there.
-const HOME = { copies: ['cast', 'Open Cast & Crew'], lock: ['cast', 'Open Cast & Crew'], release: ['cast', 'Open Cast & Crew'], sheet: ['calls', 'Open Call Sheets'], right: ['cot', 'Open Chain of Title'] };
+const HOME = { copies: ['cast', 'Open Cast & Crew'], lock: ['cast', 'Open Cast & Crew'], release: ['cast', 'Open Cast & Crew'], sheet: ['calls', 'Open Call Sheets'], right: ['cot', 'Open Chain of Title'], festival: ['festivals', 'Open Festivals'], deliver: ['distribution', 'Open Distribution'] };
+const CARD = { right: 'item', festival: 'fest', deliver: 'item' };
 const DAYS = { prep: 'prep', shoot_start: 'shootStart', shoot_end: 'shootEnd', lock: 'lock', release: 'release' };
 function Auto({ x, d, card }) {
   const home = HOME[card.auto]; const own = DAYS[card.auto];
@@ -40,7 +41,7 @@ function Auto({ x, d, card }) {
       <View><Fact k="Day" v={day(card.due)} />{card.doneOn ? <Fact k="Done" v={day(card.doneOn)} /> : null}{card.auto === 'copies' && card.n > 3 ? <Fact k="People" v={`${card.n} in all`} /> : null}</View>
       <T>{aboutOf(card)}</T>
       <View style={s.line}>
-        {home && x.has(home[0]) && <Btn main={!own} onPress={() => x.go(home[0], card.opens && card.auto === 'right' ? { kind: 'item', id: card.opens } : null)}>{home[1]}</Btn>}
+        {home && x.has(home[0]) && <Btn main={!own} onPress={() => x.go(home[0], card.opens && CARD[card.auto] ? { kind: card.what === 'offer' ? 'offer' : CARD[card.auto], id: card.opens } : null)}>{home[1]}</Btn>}
         {own && d.canSetDays && <Btn onPress={() => x.card.show({ id: 'days' })}>Change the day</Btn>}
       </View>
     </View>

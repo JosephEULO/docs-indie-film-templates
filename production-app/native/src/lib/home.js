@@ -29,7 +29,7 @@ const WORDS = {
   memo_out: (n) => [`Send ${list(n.names, n.n)} ${n.n === 1 ? 'a deal memo' : 'their deal memos'}`, n.project, `/project/${n.projectId}/cast`, 'team'],
   copies: (n) => [`Send ${list(n.names, n.n)} ${n.n === 1 ? 'their copy' : 'their copies'}`, `${n.project}, ${n.late ? 'was due' : n.n === 1 ? 'due' : 'the first is due'} ${day(n.due)}`, `/project/${n.projectId}/cast`, 'delivery'],
   cards: (n) => [`Check ${many(n.n, 'timecard')}`, n.project, `/project/${n.projectId}/pay`, 'clock'],
-  date: (n) => [n.auto === 'right' ? `Renew ${n.name}` : n.auto === 'festival' ? titleOf(n) : DATE[n.auto] ?? n.title, `${n.project}, ${n.auto === 'right' ? (n.late ? 'it ran out' : 'it runs out') : n.late ? 'was due' : 'due'} ${day(n.due)}`, `/project/${n.projectId}/${n.auto === 'festival' ? 'festivals' : 'dates'}`, 'schedule'],
+  date: (n) => [n.auto === 'right' ? `Renew ${n.name}` : ['festival', 'deliver'].includes(n.auto) ? titleOf(n) : DATE[n.auto] ?? n.title, `${n.project}, ${n.auto === 'right' ? (n.late ? 'it ran out' : 'it runs out') : n.late ? 'was due' : 'due'} ${day(n.due)}`, `/project/${n.projectId}/${{ festival: 'festivals', deliver: 'distribution' }[n.auto] ?? 'dates'}`, 'schedule'],
   receipts: (n) => [`Check ${many(n.n, 'receipt')}`, n.project, `/project/${n.projectId}/expenses`, 'pay'],
 };
 export const say = (n) => { const w = WORDS[n.kind]?.(n); return w && { key: [n.kind, n.card ? n.projectId + n.card : n.personId ?? n.projectId ?? n.id ?? ''].join(), ask: w[0], why: w[1], to: w[2], icon: w[3], late: Boolean(n.late) }; };

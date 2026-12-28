@@ -2,10 +2,10 @@
 // Page names and what sits on each one are a proposal, kept here in one place so they're easy to change.
 export const PAGES = [
   { id: 'story', label: 'Story', rooms: ['idea', 'plan', 'board', 'vision', 'editor', 'registry', 'cot'], next: '' },
-  { id: 'prep', label: 'Prep', rooms: ['business', 'script', 'schedule', 'budgets', 'vision', 'shots', 'floors', 'boards', 'casting', 'union', 'info', 'cast', 'ready', 'pay'], next: '' },
+  { id: 'prep', label: 'Prep', rooms: ['business', 'script', 'schedule', 'budgets', 'vision', 'shots', 'floors', 'boards', 'casting', 'union', 'info', 'cast', 'ready', 'pay', 'distribution'], next: '' },
   { id: 'shoot', label: 'Shoot', rooms: ['calls', 'slate', 'info', 'pay', 'expenses', 'budget'], next: '' },
   { id: 'post', label: 'Post', rooms: ['footage', 'cuts', 'effects', 'color', 'sound', 'vision'], next: '' },
-  { id: 'delivery', label: 'Delivery', rooms: ['marketing', 'film_page', 'listings', 'festivals', 'cast', 'cot', 'binder'], next: 'Actor packages come to this page once they\'re built.' },
+  { id: 'delivery', label: 'Delivery', rooms: ['marketing', 'film_page', 'listings', 'festivals', 'distribution', 'cast', 'cot', 'binder'], next: 'Actor packages come to this page once they\'re built.' },
 ];
 
 /** Screens that belong to the whole project, not to one page. */

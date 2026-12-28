@@ -5,6 +5,7 @@ import { STATES } from '../../../web/src/lib/datesBoard.js';
 import { addUp } from '../../../web/src/lib/twoBudgets.js';
 import { noticeOf, sidesOf, whoHas } from '../../../web/src/lib/casting.js';
 import * as R from '../../../web/src/lib/ready.js';
+import * as D from '../../../web/src/lib/distribution.js';
 import * as Fest from '../../../web/src/lib/festivals.js';
 import { kindName } from '../../../web/src/lib/infoPage.js';
 import { MARKS, nameOf as takeName } from '../../../web/src/lib/slate.js';
@@ -208,4 +209,12 @@ export function festivalPaper(c, now, home) {
   return only([top(c, 'Festivals', [['Spent on fees', cash(money.paid)]]), { kind: 'table', title: 'Every festival', head: ['Festival', 'Where', 'Where it stands', 'Paid'], widths: [0, 0, 100, 60], bold: 0, rows: Fest.groupsOf(now, c.today).flatMap(([, , l]) => l).map((f) => ({ cells: [Fest.nameOf(f), Fest.placeOf(f), state(f), f.paid ? cash(f.paid) : ''] })) },
     yes.some((f) => f.shows.length) && { kind: 'table', title: 'Screenings', head: ['Day', 'Festival', 'Where', 'What it counts as'], widths: [130, 0, 0, 120], bold: 0, rows: yes.flatMap((f) => Fest.showsOf(f).map((q) => ({ cells: [Fest.showWords(q), Fest.nameOf(f), q.venue, Fest.premiereAt(now.list, f, home)] }))) },
     yes.some((f) => f.awards.length) && facts('Awards', yes.flatMap((f) => f.awards.map((a) => [Fest.nameOf(f), [Fest.AWARDS.find(([k]) => k === a.kind)[1], a.name].filter(Boolean).join(', ')])))]);
+}
+
+/** Where the film is headed and what each place still needs, then the whole checklist. Offers and quotes are left out, because a binder gets handed on. */
+export function distributionPaper(c, now, found) {
+  const t = D.settingsOf(now, found); const pick = (k, l) => l.find(([v]) => v === t[k].value)?.[1]; const word = (i) => D.STATES.find(([k]) => k === i.state)[1];
+  return only([top(c, 'Distribution'), facts('Camera and sound', [['Frames a second', t.fps.value], ['Picture size', pick('size', D.SIZES)], ['Shape', t.shape.value], ['Sound', pick('audio', D.AUDIO)], ['Made with AI', now.ai.length ? many(now.ai.length, 'thing') : now.no_ai && 'Nothing']].filter(([, v]) => v)),
+    now.places.length > 0 && { kind: 'table', title: 'Where it\'s headed', head: ['Place', 'The file it wants', 'Still missing'], widths: [110, 0, 0], bold: 0, rows: now.places.map((id) => D.placeNow(id, now, found)).map((p) => ({ cells: [p.name, p.file, p.ready ? 'Nothing' : p.items.filter((i) => i.state !== 'done').map((i) => D.NEED[i.id]).join(', ')] })) },
+    ...D.stagesOf(now, found).filter((q) => q.items.length).map((q) => ({ kind: 'table', title: q.name, head: ['What', 'Who', 'Where it\'s kept', ''], widths: [0, 90, 130, 80], bold: 0, rows: q.items.map((i) => ({ cells: [i.name, [i.who, i.by && `by ${day(i.by)}`].filter(Boolean).join(', '), i.where, word(i)] })) }))]);
 }

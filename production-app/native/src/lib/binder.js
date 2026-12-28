@@ -9,6 +9,7 @@ import { isLink } from '../../../web/src/lib/visionBook.js';
 import { clipsCsv, fileName, luaScript } from '../../../web/src/lib/davinci.js';
 import { looksFor } from '../../../web/src/lib/postPlan.js';
 import { pageHtml as filmHtml, snapshotOf } from '../../../web/src/lib/filmPage.js';
+import * as D from '../../../web/src/lib/distribution.js';
 import { packOf } from '../../../web/src/lib/festivals.js';
 import { imdbPack, mdbFile } from '../../../web/src/lib/listings.js';
 import { faceOk, posterOf } from '../../../web/src/lib/marketing.js';
@@ -145,8 +146,10 @@ export const FOLDERS = [
     } },
   { id: 'marketing', name: '08_MARKETING', page: 'delivery', about: 'The words, the poster and stills, the photos people have said yes to, the film\'s page, what IMDb, indieMdb and magazines ask for, and the festival run.', what: (h) => [phrase(h, [['kitPics', 'picture'], ['faces', 'photo of cast and crew', 'photos of cast and crew'], ['festivals', 'festival']]), h.kitWords > 0 && 'the words', h.filmPage > 0 && 'the film\'s page'].filter(Boolean).join(', ').replace(/^t/, 'T'),
     async make(b) { await theMarketing(b); } },
-  { id: 'delivery', name: '09_DELIVERY_&_DISTRIBUTION', page: 'delivery', about: 'The credits, and what the cast and crew are owed.', what: (h) => phrase(h, [['people', 'credit']]),
-    async make(b) { const people = ((await b.ask(['cast'], '/people', 'Cast and crew'))?.people ?? []).filter((p) => p.status !== 'Invited'); if (!people.length) return; b.paper('Credits', P.creditsPaper(b.c, people)); b.paper('Copies owed', P.copiesPaper(b.c, people.filter((p) => ['Signed', 'Wrapped'].includes(p.storedStatus)))); } },
+  { id: 'delivery', name: '09_DELIVERY_&_DISTRIBUTION', page: 'delivery', about: 'The credits, what the cast and crew are owed, where the film is headed with its checklist, and the music cue sheet. Offers stay in the app.', what: (h) => phrase(h, [['people', 'credit'], ['places', 'place it\'s headed', 'places it\'s headed'], ['cues', 'piece of music', 'pieces of music']]),
+    async make(b) {
+      const out = await b.ask(['distribution'], '/distribution', 'Distribution'); if (out?.sheet.version) { const { sheet: now, found } = out; b.paper('Distribution checklist', P.distributionPaper(b.c, now, found)); const cues = D.cueRows(now, found); if (cues.length) b.put('Music cue sheet.csv', D.cueSheet(cues)); if (now.ai.length) b.put('Made with AI.csv', D.aiSheet(now.ai)); }
+      const people = ((await b.ask(['cast'], '/people', 'Cast and crew'))?.people ?? []).filter((p) => p.status !== 'Invited'); if (!people.length) return; b.paper('Credits', P.creditsPaper(b.c, people)); b.paper('Copies owed', P.copiesPaper(b.c, people.filter((p) => ['Signed', 'Wrapped'].includes(p.storedStatus)))); } },
 ];
 export const binderName = (title, today) => `${safeName(title, 'Production')} - production binder ${today}`;
 

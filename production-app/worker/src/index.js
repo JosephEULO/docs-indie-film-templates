@@ -25,6 +25,7 @@ import { castingRoutes } from './modules/casting.js';
 import { readyRoutes } from './modules/ready.js';
 import { postRoutes } from './modules/post.js';
 import { filmAt, filmPage, marketingRoutes } from './modules/marketing.js';
+import { distributionRoutes } from './modules/distribution.js';
 import { festivalRoutes } from './modules/festivals.js';
 import { aiKeyRoutes } from './modules/aikeys.js';
 import { storyPlanRoutes } from './modules/storyplan.js';
@@ -38,7 +39,7 @@ import { binderRoutes } from './modules/binder.js';
 import { deletionRoutes, runDeletions } from './modules/deletion.js';
 import { safetyRoutes, needTerms } from './modules/safety.js';
 
-const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...csPlusRoutes, ...infoPageRoutes, ...slateRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...guideRoutes, ...reviewRoutes, ...registryRoutes, ...breakdownRoutes, ...scheduleRoutes, ...previsRoutes, ...budgetsRoutes, ...castingRoutes, ...readyRoutes, ...postRoutes, ...marketingRoutes, ...festivalRoutes, ...aiKeyRoutes, ...storyPlanRoutes, ...visionRoutes, ...bizSetupRoutes, ...studioListRoutes, ...homeRoutes, ...datesRoutes, ...activityRoutes, ...binderRoutes, ...deletionRoutes, ...safetyRoutes].map((r) => {
+const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...csPlusRoutes, ...infoPageRoutes, ...slateRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...guideRoutes, ...reviewRoutes, ...registryRoutes, ...breakdownRoutes, ...scheduleRoutes, ...previsRoutes, ...budgetsRoutes, ...castingRoutes, ...readyRoutes, ...postRoutes, ...marketingRoutes, ...festivalRoutes, ...distributionRoutes, ...aiKeyRoutes, ...storyPlanRoutes, ...visionRoutes, ...bizSetupRoutes, ...studioListRoutes, ...homeRoutes, ...datesRoutes, ...activityRoutes, ...binderRoutes, ...deletionRoutes, ...safetyRoutes].map((r) => {
   const keys = [];
   const re = new RegExp('^' + r.path.replace(/:([a-zA-Z]+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
   return { ...r, re, keys };

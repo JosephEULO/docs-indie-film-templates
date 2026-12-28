@@ -46,7 +46,8 @@ export async function cotGate(env, person, project) {
   return `Chain of Title found ${open.length === 1 ? 'a problem' : `${open.length} problems`} to fix before this memo goes out: ${open.map((i) => i.text).join(' ')}`;
 }
 
-async function report(env, project) {
+/** Everything Chain of Title knows about a film. Distribution reads it too. */
+export async function report(env, project) {
   const defaults = await loadDefaults(env, project.id);
   const people = (await env.DB.prepare('select * from people where project_id = ?1 order by kind, created_at').bind(project.id).all()).results;
   const t = today();
