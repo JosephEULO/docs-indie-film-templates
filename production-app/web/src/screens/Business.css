@@ -1,0 +1,43 @@
+/* Production business setup: one path of four steps, the next one open. */
+.biz{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px;align-items:start}
+.biz .btn,.bask .btn{min-height:42px}
+.kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:10px;border:0;margin:0;padding:0}
+.kinds legend{padding:0;margin-bottom:10px;font:700 18px/1.25 var(--f-display)}
+.kinds label{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:start;padding:13px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer}
+.kinds label:has(input:checked){border-color:var(--gold);background:var(--gold-soft)}
+.kinds label:has(:focus-visible){outline:2px solid var(--gold);outline-offset:2px}
+.kinds input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--gold)}
+.kinds b{display:block}
+.kinds span span{color:var(--muted);font-size:13px}
+.two-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:0 14px}
+.bpath{list-style:none;margin:20px 0 0;padding:0}
+.bpath>li{position:relative;padding:0 0 18px 46px}
+.bpath>li::before{content:"";position:absolute;left:14px;top:32px;bottom:0;width:2px;background:var(--line)}
+.bpath>li:last-child::before{display:none}
+.bpath>li.done::before{background:var(--ok)}
+.bpath .dot{position:absolute;left:0;top:7px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 14px/1 var(--f-display);border:2px solid var(--line);background:var(--bg);color:var(--muted)}
+.bpath .done .dot{background:var(--ok);border-color:var(--ok);color:#0b1f13}
+.bpath .open .dot{border-color:var(--gold);color:var(--gold)}
+.bpath .open.done .dot{color:#0b1f13}
+.bhead{display:flex;width:100%;min-height:44px;gap:4px 12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:none;border:0;padding:0;color:var(--fg);text-align:left;cursor:pointer}
+.bhead b{font:700 17px/1.25 var(--f-display)}
+.bhead small{font-size:12.5px;color:var(--muted)}
+.bbody{display:grid;gap:12px;padding:8px 0 4px;max-width:66ch}
+.bbody ul{margin:0;padding-left:18px;display:grid;gap:5px}
+.bbody a:not(.btn),.baside a{color:var(--gold)}
+.tick{display:flex;gap:11px;align-items:center;min-height:44px;padding:4px 0;cursor:pointer;font-size:14px}
+.tick input{width:20px;height:20px;flex:none;accent-color:var(--gold)}
+.bdue{margin:4px 0 6px;font-size:13.5px;color:var(--warn);max-width:66ch}
+.btools{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:end}
+.btools .field{margin:0;flex:1 1 170px}
+.baside{display:grid;gap:16px;position:sticky;top:76px}
+.baside p{font-size:13.5px;margin-top:7px;color:var(--muted)}
+/* the question that starts it, beside the script */
+.bask{display:flex;gap:12px 20px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r);margin-bottom:16px}
+.bask p{margin:0;font-size:13.5px;color:var(--muted)}
+.bask .row{margin:0}
+.bask.asks{border-color:var(--gold);background:var(--gold-soft);padding:18px}
+.bask.asks h2{font-size:20px;text-wrap:balance}
+.bask.asks p{margin-top:5px;color:var(--fg);max-width:60ch}
+@media (max-width:860px){.biz{grid-template-columns:minmax(0,1fr)}.baside{position:static}}
+@media (min-width:861px) and (max-width:1000px){.biz{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}}

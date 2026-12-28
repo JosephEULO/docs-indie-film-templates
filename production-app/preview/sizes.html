@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Preview at each device size</title>
+<style>body{margin:0;padding:16px;background:#2b2b2b;color:#eee;font:14px system-ui}main{display:flex;gap:20px;overflow-x:auto;align-items:start}figure{margin:0;flex:none}iframe{border:0;display:block;background:#000}figcaption{padding-bottom:6px}</style></head>
+<body><main id="m"></main>
+<script>{
+// A check of the preview at the sizes the app is designed for. Folding phone sizes are estimates from published screen specs.
+// Address: #phone,duo|the address of the preview, with its own #/screen at the end. Leave the part before the bar empty for all of them.
+const sizes = { phone: ['Phone', 393, 852], duo: ['iPhone Duo, closed', 466, 678], duoOpen: ['iPhone Duo, open', 951, 669], duoTall: ['iPhone Duo, open, upright', 669, 951], fold: ['Samsung Fold, closed', 446, 704], foldOpen: ['Samsung Fold, open', 932, 696], ipad: ['iPad', 1180, 820], desk: ['Computer', 1440, 900], mac: ['Mac window', 1440, 860], promax: ['iPhone 18 Pro Max', 440, 956], promaxSide: ['iPhone 18 Pro Max, on its side', 956, 440], galaxy: ['Samsung Galaxy', 360, 780], mini: ['iPad mini', 756, 1158], ipadWide: ['iPad Pro 13, wide', 1376, 1032] };
+const [, only, to] = /^#([^|]*)\|(.*)$/.exec(decodeURI(location.hash)) || ['', '', ''];
+document.getElementById('m').innerHTML = (only ? only.split(',') : Object.keys(sizes)).filter((k) => sizes[k]).map((k) => `<figure><figcaption>${sizes[k][0]}, ${sizes[k][1]} by ${sizes[k][2]}</figcaption><iframe title="${sizes[k][0]}" width="${sizes[k][1]}" height="${sizes[k][2]}"></iframe></figure>`).join('');
+if (/^https:\/\/htmlpreview\.github\.io\//.test(to)) document.querySelectorAll('iframe').forEach((f) => { f.src = to; });
+}</script></body></html>

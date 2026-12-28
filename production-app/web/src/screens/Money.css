@@ -1,0 +1,29 @@
+/* Money screens (rates, timecards, expenses, budget). Uses the app's tokens from styles.css. */
+.money input[type=time], .money input[type=url], .money input[type=search]{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--fg);border-radius:9px;padding:10px 12px;font:inherit;color-scheme:dark}
+.money .m-grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.money .m-grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 12px}
+@media (max-width:560px){.money .m-grid2,.money .m-grid3{grid-template-columns:1fr}}
+.money .m-num{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.money th.m-num{font-family:var(--f-body)}
+.money .m-strip{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:760px){.money .m-strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.money .m-cat td{background:var(--surface-2);font-weight:600}
+.money .m-line td:first-child{padding-left:26px}
+.money .m-bar{height:6px;border-radius:999px;background:var(--line);overflow:hidden;min-width:70px;margin-top:6px}
+.money .m-bar > span{display:block;height:100%;background:var(--ok)}
+.money .m-bar.over > span{background:var(--bad)}
+.money .m-bar.near > span{background:var(--warn)}
+.money .m-preview{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin-top:14px}
+.money .m-preview div{background:var(--bg);border:1px solid var(--line-soft);border-radius:8px;padding:8px 10px}
+.money .m-preview b{display:block;font-family:var(--f-mono);font-size:15px}
+.money .m-preview span{font-size:11.5px;color:var(--muted)}
+.money .m-rate{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.money .m-rate div{background:var(--bg);border:1px solid var(--line-soft);border-radius:8px;padding:10px 12px}
+.money .m-rate b{display:block;font-size:16px}
+.money .m-rate span{font-size:12px;color:var(--muted)}
+.money .m-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.money .m-small{font-size:12px}
+.money .m-tags{display:flex;gap:4px;flex-wrap:wrap}
+.money .m-reject{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.money .m-reject input{flex:1 1 180px;padding:6px 10px}
+.money label.m-check{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:13.5px}

@@ -36,3 +36,13 @@ Example (illustrative): P2-004 | searchable directory | depends P1-001 | accepta
 - Architectural impact: none. Documents only; no modules, interfaces, dependencies or data change. Rollback: remove the two new files.
 - Scope change (2026-12-23T16:52:09-05:00, owner's word): the crew agreement is now titled Collaborators Bill of Rights Agreement, file `IFC Collaborators Bill of Rights Agreement 12_23_2026.pdf` (replaces the file name `IFC Sweat Equity Agreement -12_23_2026.pdf` above), and the actor deal memo's signature line names the Actor's Bill of Rights Agreement. Acceptance: these names change and no other wording does.
 - Status (2026-12-23T17:35:02-05:00): Completed. Merge approved by the owner, pull request #2.
+
+## Task STUDIO-RN-001 — Studio app in React Native (2026-12-28T08:55:46-05:00)
+- Scope, status by module, what it waits on and test evidence are kept in one place: `production-app/BUILD-PLAN.md`. Owner: Claude Code (cloud). Branch: claude/react-native-app. Status: In Progress (built and switched off; going live and independent review are open).
+
+## Task DUET-SYNC-210: bring this app and its records up to protocol v2.1.0 (2026-12-28T09:52:00-05:00)
+- Objective: main's v2.1.0 files on claude/react-native-app, records filled in from the code, open work written down. Owner: Claude Duet. Branch: claude/react-native-app. Depends on ROLL-210 (merged). Status: Completed by the builder, pending independent verification.
+- Acceptance: PROTOCOL-VERSION reads 2.1.0; every earlier log entry is still there word for word; ARCHITECTURE.md and MODULE-REGISTRY.md describe the real app; no application code, migration or setting changes; no secret or personal detail; a draft pull request to main, not merged; the live branch and live version unchanged.
+- Test plan: compare each record with both parents of the merge; `git diff` limited to record files; secret scan; read the pushed commit back; read the live version before and after.
+- Architectural impact: none. Documents only. Rollback: revert the commits.
+- Correction to STUDIO-RN-001 above: it had no entry in this log at its start (2026-12-27); its day by day record is `production-app/BUILD-LOG.md`.

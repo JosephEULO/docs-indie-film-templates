@@ -1,0 +1,45 @@
+# IFC Production Workflow on Cloudflare (free plan): one Worker serves the React app and the /api routes,
+# with its own D1 database. Live on workers.dev since Dec 2, 2026; each go-live step waits for Joey's yes.
+name = "ifc-production"
+main = "worker/src/index.js"
+compatibility_date = "2025-09-01"
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+# /f/ is a film's own page, which the Worker draws. Names under the film domain need this to be `true`, plus FILM_DOMAIN below and a route.
+run_worker_first = ["/api/*", "/f/*"]
+
+# Finished films (module 'send_out') need a private R2 bucket. Until there is one there's no store, and the app says so. To add it:
+#   [[r2_buckets]]
+#   binding = "FILMS"
+#   bucket_name = "the bucket's name"
+# FILM_MAX_GB under [vars] changes how big one film can be (15 without it).
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ifc-production"
+database_id = "f919b940-e897-4476-8f61-b28db67253b7"
+migrations_dir = "migrations"
+
+# Daily reminder run (delivery deadlines), 14:00 UTC, and every ten minutes for a call sheet somebody set to go out later.
+[triggers]
+crons = ["0 14 * * *", "*/10 * * * *"]
+
+# Address: studio.theindiefilmcollective.org, added as a Custom Domain in the dashboard (Joey, Dec 2, 2026).
+# No routes here on purpose: deploys leave that domain as it is. The workers.dev address stays on too.
+
+[vars]
+APP_URL = "https://studio.theindiefilmcollective.org"
+COMMUNITY_API_URL = "https://api.theindiefilmcollective.org"
+COMMUNITY_SITE_URL = "https://community.theindiefilmcollective.org"
+MAIL_FROM = "support@theindiefilmcollective.org"
+MAIL_FROM_NAME = "IFC Production Workflow"
+# Secrets, set by Joey in the Cloudflare dashboard (never in this file or in chat):
+#   AUTH_SECRET         a long random value (32+ characters) for hashing sign-in codes
+#   SUPER_ADMIN_EMAILS  email address(es) that get Super Admin, comma separated (kept out of this public file)
+#   BREVO_API_KEY       only if the Email module is switched on
+#   YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET   the app's own sign-up with Google, for sending films to a person's YouTube. It comes back to
+#                                              /api/channels/return/youtube on this address.
+#   VIMEO_CLIENT_ID, VIMEO_CLIENT_SECRET       the same with Vimeo, which comes back to /api/channels/return/vimeo and has to allow uploads.
