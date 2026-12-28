@@ -51,8 +51,8 @@ export default function Budgets({ x }) {
       {!n ? <Start x={x} p={p} add={add} /> : (
         <>
           <View style={{ gap: 14 }}>
-            <View style={[s.figures, tight && { rowGap: 12 }]}>
-              <Figure label="A budget" cents={t.A} say="Everything at full price. This is the one investors see." /><Figure label="B budget" cents={t.B} color={c.gold} say="The cash you need to make it." /><Figure label="You bring" cents={t.gap} color="#8cc79d" say="What the film gets that nobody has to pay for." />
+            <View style={s.figures}>
+              <Figure room={room} label="A budget" cents={t.A} say="Everything at full price. This is the one investors see." /><Figure room={room} label="B budget" cents={t.B} color={c.gold} say="The cash you need to make it." /><Figure room={room} wide={tight} label="You bring" cents={t.gap} color="#8cc79d" say="What the film gets that nobody has to pay for." />
             </View>
             {t.A > 0 && <Cover x={{ ...t.parts, b: t.B }} scale={t.A} height={30} />}
             {t.gap > 0 && <View style={s.key}>{PARTS.map(([k, color, word]) => { const v = k === 'b' ? t.B : t.parts[k]; return v > 0 ? <View key={k} style={s.keyOne}><View style={{ width: 10, height: 10, borderRadius: 2, backgroundColor: color }} /><T kind="small">{word}, {cash(v)}</T></View> : null; })}</View>}
@@ -97,7 +97,8 @@ export default function Budgets({ x }) {
     </View>
   );
 }
-const Figure = ({ label, cents, color, say }) => <View style={s.figure}><T kind="small">{label}</T><T kind="title" color={color} style={{ fontSize: 34, lineHeight: 40 }}>{cash(cents)}</T><T kind="small" style={{ maxWidth: 220 }}>{say}</T></View>;
+// Always side by side, because they're one sum. On a small phone the difference goes underneath.
+const Figure = ({ label, cents, color, say, room, wide }) => <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: wide ? '100%' : room < 420 ? '40%' : 0, maxWidth: wide ? undefined : 260 }}><T kind="small">{label}</T><T kind="title" color={color} style={room < 560 ? { fontSize: 27, lineHeight: 33 } : { fontSize: 34, lineHeight: 40 }}>{cash(cents)}</T><T kind="small">{say}</T></View>;
 const Num = ({ label, cents, color }) => <View style={{ width: 92 }}><T kind="small" style={{ textAlign: 'right' }} color={c.faint}>{label}</T><T style={{ textAlign: 'right' }} color={color}>{cash(cents)}</T></View>;
 
 function Start({ x, p, add }) {
@@ -119,6 +120,6 @@ function OnPaper({ x, kind, now, shoot, onBack }) {
 }
 const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 }, undo: { width: 36, height: 36, borderRadius: 5, alignItems: 'center', justifyContent: 'center' }, line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: 10 },
-  figures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 34, rowGap: 16 }, figure: { minWidth: 150, flexShrink: 1 }, key: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 5 }, keyOne: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  figures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 22, rowGap: 14 }, key: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 5 }, keyOne: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   note: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 12, padding: 14, borderRadius: 6, borderWidth: 1, borderColor: c.line, backgroundColor: c.head }, catHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 12 }, end: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 16, paddingTop: 16, borderTopWidth: 1, borderTopColor: c.line },
 });
