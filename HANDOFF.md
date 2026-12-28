@@ -30,3 +30,8 @@ Example (illustrative): P2-004 | branch [actual] | tests pending | next agent mu
 - [2026-12-23T12:26:28-05:00 | Claude Code (cloud) | Claude | model not recorded | AGR-001 | In Progress] Two updated agreement PDFs on agent/claude-code/agr-001-updated-agreements, pull request open. Completed: files and text checks. Pending: owner merge approval. Next authorized action: none beyond review; do not merge without the owner's word.
 - [2026-12-23T16:52:09-05:00 | Claude Code (cloud) | Claude | model not recorded | AGR-001 | In Progress] Names fixed at the owner's word; the crew file is now `IFC Collaborators Bill of Rights Agreement 12_23_2026.pdf`. Pending: second agent review of the new commit, owner merge approval.
 - [2026-12-23T17:35:02-05:00 | Claude Code (cloud) | Claude | model not recorded | AGR-001 | Completed] Merge of pull request #2 approved by the owner. No open work on AGR-001 after the merge.
+
+- 2026-12-28T09:20:54-05:00 | Codex desktop | OpenAI Codex | ROLL-210 | Follow the 2.1.0 pin in ARCHITECTURE.md. Verify exact PR head and merged tree before marking installed. Earlier project tasks remain open as recorded.
+
+## DOC-FILE-SPECS and DOC-BANKING 2026-12-28T09:52:52-05:00
+- [2026-12-28T09:52:52-05:00 | Claude Duet (cloud) | Claude | model not recorded | DUET-SYNC-210 | Completed] Two guides on claude/project-thread-qw66at, written up here by DUET-SYNC-210: `production-app/docs/festival-and-platform-file-specs.md` (25cb289) and `production-app/docs/project-banking-information.md` (fa863f1). Waiting on: independent review, and the owner's word to merge. Merging doesn't deploy anything. Next authorized action: review.
