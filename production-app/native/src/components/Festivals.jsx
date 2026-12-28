@@ -57,7 +57,7 @@ function Next({ x, next, today, roomy }) {
     <View style={[s.strip, !roomy && { flexDirection: 'column' }]}>
       {next.map((u, i) => { const n = daysLeft(u.on, today); const soon = n <= 7 && u.kind !== 'show'; return (
         <Pressable key={`${u.f.id}${u.kind}${u.on}${i}`} accessibilityRole="button" onPress={() => x.card.show({ kind: 'fest', id: u.f.id })} style={({ hovered }) => [s.next, roomy ? { flex: 1, borderLeftWidth: i ? 1 : 0 } : { flexDirection: 'row', alignItems: 'center', gap: 14, borderTopWidth: i ? 1 : 0 }, hovered && { backgroundColor: c.head }]}>
-          <Text maxFontSizeMultiplier={1.3} style={[s.big, !roomy && { width: 86 }, soon && { color: '#f2b66a' }, u.kind === 'show' && { color: c.gold }]}>{n < 0 ? 'Late' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : short(u.on)}</Text>
+          <Text maxFontSizeMultiplier={1.3} style={[s.big, !roomy && { width: 86, flexShrink: 0 }, soon && { color: '#f2b66a' }, u.kind === 'show' && { color: c.gold }]}>{n < 0 ? 'Late' : n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : short(u.on)}</Text>
           <View style={{ flexShrink: 1 }}><T kind="strong">{R.nameOf(u.f)}</T><T kind="small">{SAY[u.kind](u)}{n > 1 && n < 60 ? `, in ${n} days` : ''}</T></View>
         </Pressable>); })}
     </View>
