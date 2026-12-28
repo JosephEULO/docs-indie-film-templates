@@ -33,5 +33,7 @@ export function makeDistributions({ rec, project, ok, copy, ask, sends }) {
   }
   /** For the dates board and the dashboard. */
   answer.days = (p) => (on(p, 'distribution') ? D.daysOf(sheetOf(p), dealsOf(p).offers) : []);
+  /** The offers, for cash in and cash out. */
+  answer.offers = (p) => dealsOf(p).offers;
   return answer;
 }

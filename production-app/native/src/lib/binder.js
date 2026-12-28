@@ -9,6 +9,7 @@ import { isLink } from '../../../web/src/lib/visionBook.js';
 import { clipsCsv, fileName, luaScript } from '../../../web/src/lib/davinci.js';
 import { looksFor } from '../../../web/src/lib/postPlan.js';
 import { pageHtml as filmHtml, snapshotOf } from '../../../web/src/lib/filmPage.js';
+import * as O from '../../../web/src/lib/obligations.js';
 import * as D from '../../../web/src/lib/distribution.js';
 import { packOf } from '../../../web/src/lib/festivals.js';
 import { imdbPack, mdbFile } from '../../../web/src/lib/listings.js';
@@ -113,13 +114,14 @@ export const FOLDERS = [
         const r = b.on('cs_report') && (await b.read(`/api/callsheets/${s.id}/report`, `The production report for ${day.toLowerCase()}`)); if (r?.report.exists) b.paper(`Production reports/${day}${s.shoot_date ? `, ${s.shoot_date}` : ''}${r.report.status === 'locked' ? '' : ' (draft)'}`, reportBlocks({ ...r, actuals: r.report.actuals }), `${b.c.project.title}, production report, day ${s.day_number}`);
       }
     } },
-  { id: 'money', name: '04_FINANCIALS', page: 'shoot', about: 'The two budgets, rates, timecards, receipts and the budget report, with spreadsheets.', what: (h) => phrase(h, [['budgets', 'line on the two budgets', 'lines on the two budgets'], ['rates', 'rate'], ['timecards', 'timecard'], ['expenses', 'receipt'], ['budget', 'budget line']]),
+  { id: 'money', name: '04_FINANCIALS', page: 'shoot', about: 'The two budgets, rates, timecards, receipts, the budget report, and cash in and out with who\'s owed, with spreadsheets.', what: (h) => phrase(h, [['budgets', 'line on the two budgets', 'lines on the two budgets'], ['rates', 'rate'], ['timecards', 'timecard'], ['expenses', 'receipt'], ['budget', 'budget line'], ['money', 'line of cash in and out', 'lines of cash in and out']]),
     async make(b) {
       const two = await b.ask(['two_budgets'], '/budgets', 'The two budgets'); if (two?.budget.lines.length) { b.paper('Budgets/A budget, for investors', P.aPaper(b.c, two.budget, two.shoot), `${b.c.project.title}, budget`); b.paper('Budgets/B budget', P.bPaper(b.c, two.budget, two.shoot)); await b.sheet(['two_budgets'], '/budgets.csv', 'Budgets/Both budgets.csv', 'The spreadsheet of the two budgets'); }
       const rates = (await b.ask(['rates'], '/rates', 'Rates'))?.people ?? []; if (rates.some((p) => p.rate)) b.paper('Rates', P.ratesPaper(b.c, rates));
       const t = await b.ask(['timecards'], '/timecards', 'Timecards'); if (t?.cards.some((x) => x.status !== 'draft')) { b.paper('Timecards', P.timecardsPaper(b.c, t)); await b.sheet(['timecards'], '/timecards.csv', 'Timecards.csv', 'The timecard spreadsheet'); }
       const e = await b.ask(['expenses'], '/expenses', 'Expenses'); const petty = (await b.ask(['expenses'], '/petty-cash', 'Petty cash'))?.entries ?? []; if (e?.expenses.length || petty.length) b.paper('Expenses', P.expensesPaper(b.c, e ?? { expenses: [], totals: { approvedCents: 0, waitingCents: 0 } }, petty));
       const g = await b.ask(['budget_report'], '/budget', 'The budget report'); if (g?.categories.length) { b.paper('Budget report', P.budgetPaper(b.c, g)); await b.sheet(['budget_report'], '/budget.csv', 'Budget report.csv', 'The budget spreadsheet'); }
+      const m = await b.ask(['obligations'], '/obligations', 'Cash in, cash out'); if (m?.money.version) { b.paper('Cash in, cash out', P.moneyPaper(b.c, m.money, m.found)); b.put('Cash in, cash out.csv', O.ledger(m.money, m.found)); }
     } },
   { id: 'camera', name: '05_TECHNICAL_&_CAMERA', page: 'shoot', about: 'The shot list by camera setup, the floor plans, the storyboard, and every take that was slated.', what: (h) => phrase(h, [['setups', 'camera setup'], ['floors', 'floor plan'], ['boards', 'frame'], ['takes', 'take']]),
     async make(b) {

@@ -8,7 +8,7 @@ const add = (ymd, n) => new Date(Date.parse(`${ymd}T00:00:00Z`) + n * 86400e3).t
 const firstOf = (events, kind) => events.filter((e) => e.kind === kind).map((e) => e.happened_on).sort()[0] ?? null;
 
 /** `people` each carry { row, plan }: their database row and their delivery plan. A list left out is a module that's off. */
-export function autoDates({ project, dates = {}, events = [], people = [], sheets = [], rights = [], festivals = [], delivery = [], sends = [], today }) {
+export function autoDates({ project, dates = {}, events = [], people = [], sheets = [], rights = [], festivals = [], delivery = [], sends = [], money = [], today }) {
   const out = []; const put = (auto, page, due, more = {}) => out.push({ id: `~${auto}${more.key ? `:${more.key}` : ''}`, auto, page, due: due || null, state: 'todo', doneOn: null, remind: 7, ...more });
   // A day that simply arrives is done once it has passed.
   if (dates.prep) put('prep', 'prep', dates.prep, { passes: true });
@@ -40,6 +40,8 @@ export function autoDates({ project, dates = {}, events = [], people = [], sheet
   for (const d of delivery) put('deliver', 'delivery', d.on, { key: d.key, what: d.what, opens: d.key, name: d.name, remind: d.what === 'offer' ? 7 : 14, ...(d.done && { state: 'done' }) });
   // The day a film is meant to go somewhere.
   for (const d of sends) put('send', 'delivery', d.on, { key: d.key, opens: d.key, name: d.name, ...(d.done && { state: 'done' }) });
+  // A report promised to somebody, and the day a share of the profit comes up. Only producers are handed these.
+  for (const d of money) put('money', 'delivery', d.on, { key: d.key, what: d.what, ...(d.what === 'report' && { opens: d.key }), name: d.name, n: d.n ?? 0, remind: 14 });
   return out;
 }
 

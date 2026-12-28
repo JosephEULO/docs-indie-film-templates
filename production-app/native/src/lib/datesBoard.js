@@ -12,6 +12,7 @@ const list = (names, n) => (n > names.length ? `${names.join(', ')} and ${n - na
 export function titleOf(d) {
   if (!d.auto) return d.title;
   if (d.auto === 'deliver') return d.what === 'offer' ? `Answer ${d.name || 'the offer'}` : d.name;
+  if (d.auto === 'money') return d.what === 'pay' ? 'Pay the shares that are due' : `Send ${d.name || 'somebody'} their money report`;
   if (d.auto === 'send') return `Send the film to ${d.name}`;
   if (d.auto === 'festival') return { deadline: `Submit to ${d.name}`, hears: `${d.name} answers`, show: `Screening at ${d.name}`, ask: `${d.ask || 'Something they asked for'}, for ${d.name}` }[d.what];
   return { prep: 'Prep starts', shoot_start: 'First shoot day', shoot_end: 'Last shoot day', lock: 'Picture lock', release: 'Release', sheet: `Send the call sheet for day ${d.n}`, right: `${d.name} runs out`,
@@ -24,6 +25,7 @@ export function aboutOf(d) {
   if (d.auto === 'copies') return d.waits ? `Counted ${many(d.waits.days, 'day')} from ${d.waits.from === 'their scenes are cut' ? 'the day their scenes are cut' : d.waits.from}.${d.waits.maybe ? ` That's ${day(d.waits.maybe)} if the plan holds.` : ''}` : 'What their agreement promises. It\'s done here once the copies are sent from Cast & Crew.';
   if (d.auto === 'festival') return { deadline: `${d.fee ? `It costs ${cash(d.fee)} until this day. ` : ''}It's done here once you say it's sent, in Festivals.`, hears: 'The day they said they\'d answer.', show: `${[d.at, d.venue].filter(Boolean).join(', ')}${d.at || d.venue ? '. ' : ''}From Festivals.`, ask: 'They asked for it when they said yes. Tick it off in Festivals.' }[d.what];
   if (d.auto === 'deliver') return d.what === 'offer' ? 'This is the day they need to hear back about their offer. Only producers see it.' : 'From the checklist in Distribution. It\'s done here once it\'s done there.';
+  if (d.auto === 'money') return d.what === 'pay' ? 'Their deal memos say shares are paid by this day. It comes off here once the payments are written down in Cash in, cash out.' : 'You promised this report. Say it\'s sent in Cash in, cash out, and the next one shows up here.';
   if (d.auto === 'send') return 'The day you picked in Send it out. It\'s done here once the film has gone.';
   if (d.auto === 'lock') return 'Copies owed to the cast can count from this day. It\'s done here once picture lock is logged in Cast & Crew.';
   if (d.auto === 'release') return 'It\'s done here once the release is logged in Cast & Crew.';

@@ -5,6 +5,7 @@ import { needProject, needModule, moduleOn, logStatement, ROLE_RANK } from '../a
 import { deliveryPlan } from '../delivery.js';
 import { deliveryDays } from './distribution.js';
 import { runsOf } from './festivals.js';
+import { moneyDays } from './obligations.js';
 import { sendDays } from './sendout.js';
 import { autoDates } from '../dates.js';
 import { cleanDate, cleanSteps, POST_STEPS } from '../../../web/src/lib/datesBoard.js';
@@ -26,18 +27,18 @@ async function needMember(env, project, who) {
 
 async function getDates({ env, actor, params }) {
   const { project, role, asAdmin } = await ctxFor(env, actor, params.id); const id = project.id; const day = today();
-  const all = (sql) => env.DB.prepare(sql).bind(id).all().then((r) => r.results); const rank = asAdmin ? 9 : ROLE_RANK[role]; const [cast, calls, cot, kit, fests, dist, out] = await Promise.all(['cast', 'calls', 'cot', 'marketing', 'festivals', 'distribution', 'send_out'].map((m) => moduleOn(env, m, id)));
-  const [cards, events, people, copies, sheets, rights, members, runs, delivery, sends] = await Promise.all([
+  const all = (sql) => env.DB.prepare(sql).bind(id).all().then((r) => r.results); const rank = asAdmin ? 9 : ROLE_RANK[role]; const [cast, calls, cot, kit, fests, dist, out, owing] = await Promise.all(['cast', 'calls', 'cot', 'marketing', 'festivals', 'distribution', 'send_out', 'obligations'].map((m) => moduleOn(env, m, id)));
+  const [cards, events, people, copies, sheets, rights, members, runs, delivery, sends, money] = await Promise.all([
     all('select d.*, coalesce(nullif(u.name, \'\'), u.email) as who_name from date_cards d left join users u on u.id = d.who_id where d.project_id = ?1 order by d.created_at'),
     all('select kind, happened_on from project_events where project_id = ?1'),
     cast ? all('select * from people where project_id = ?1 order by created_at') : [],
     cast ? all('select d.* from deliveries d join people p on p.id = d.person_id where p.project_id = ?1') : [],
     calls ? all('select id, day_number, shoot_date, status from call_sheets where project_id = ?1 order by shoot_date') : [],
     cot ? all('select id, title, status, expires_on from cot_items where project_id = ?1') : [],
-    team(env, project.studio_id), kit && fests && ROLE_RANK[role] !== ROLE_RANK.viewer ? runsOf(env, [id]) : null, dist && rank >= ROLE_RANK.editor ? deliveryDays(env, [id], rank >= ROLE_RANK.producer ? [id] : []) : null, out && rank >= ROLE_RANK.editor ? sendDays(env, [id]) : null,
+    team(env, project.studio_id), kit && fests && ROLE_RANK[role] !== ROLE_RANK.viewer ? runsOf(env, [id]) : null, dist && rank >= ROLE_RANK.editor ? deliveryDays(env, [id], rank >= ROLE_RANK.producer ? [id] : []) : null, out && rank >= ROLE_RANK.editor ? sendDays(env, [id]) : null, owing && rank >= ROLE_RANK.producer ? moneyDays(env, [project]) : null,
   ]);
   const dates = parseJson(project.dates, {});
-  const auto = autoDates({ project, dates, events, sheets, rights, festivals: runs?.get(id) ?? [], delivery: delivery?.get(id) ?? [], sends: sends?.get(id) ?? [], today: day, people: people.map((row) => ({ row, plan: deliveryPlan(row, project, events, copies.filter((d) => d.person_id === row.id), day) })) });
+  const auto = autoDates({ project, dates, events, sheets, rights, festivals: runs?.get(id) ?? [], delivery: delivery?.get(id) ?? [], sends: sends?.get(id) ?? [], money: money?.get(id) ?? [], today: day, people: people.map((row) => ({ row, plan: deliveryPlan(row, project, events, copies.filter((d) => d.person_id === row.id), day) })) });
   return json({ cards: [...cards.map(cardOf), ...auto], days: dates, team: members, canEdit: rank >= ROLE_RANK.editor, canSetDays: rank >= ROLE_RANK.producer });
 }
 

@@ -29,6 +29,7 @@ import Ready from '../../../components/Ready';
 import Footage from '../../../components/Footage';
 import FilmPage from '../../../components/FilmPage';
 import Distribution from '../../../components/Distribution';
+import Obligations from '../../../components/Obligations';
 import SendOut from '../../../components/SendOut';
 import Festivals from '../../../components/Festivals';
 import Listings from '../../../components/Listings';
@@ -64,6 +65,7 @@ export default function Center() {
   if (at === 'film_page') return <FilmPage key={x.project.id} x={x} />;   // the page itself scrolls
   if (at === 'festivals') return <Festivals key={x.project.id} x={x} />;
   if (at === 'distribution') return <Distribution key={x.project.id} x={x} />;
+  if (at === 'money') return <Obligations key={x.project.id} x={x} />;
   if (at === 'send_out') return <SendOut key={x.project.id} x={x} />;
   if (at === 'archive') return <Archive key={x.project.id} x={x} />;
   if (at === 'listings') return <Listings key={x.project.id} x={x} />;

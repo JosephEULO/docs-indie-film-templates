@@ -15,6 +15,7 @@ import Flag from '../../components/Flag';
 import { Check } from '../../components/forms';
 import { Btn, ErrorNote, Fact, Field, Loading, T } from '../../components/ui';
 import MyFestivals from '../../components/MyFestivals';
+import MyOwed from '../../components/MyOwed';
 import MyPay from '../../components/MyPay';
 import MyPhoto from '../../components/MyPhoto';
 import Workspace from '../../components/Workspace';
@@ -40,7 +41,7 @@ export default function Work() {
       {at === 'Awaiting countersign' && <T>You signed. The producer countersigns next, and then the agreement counts for both of you.</T>}
       {['Signed', 'Wrapped'].includes(at) && <><MyFestivals id={id} /><Copies {...x} /></>}
       {at !== 'Invited' && <MyPhoto id={id} />}
-      <MyDays id={id} /><MyPay id={id} title={project.title} />
+      <MyDays id={id} /><MyPay id={id} title={project.title} /><MyOwed id={id} />
     </View>
   );
   const papers = (

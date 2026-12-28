@@ -31,6 +31,7 @@ const COUNTS = [
   [['script_registry'], { registered: OF_PROJECT('script_registrations', " and status = 'registered'") }], [['cot'], { rights: OF_PROJECT('cot_items') }], [['biz_setup'], { business: OF_PROJECT('biz_setups', " and answer = 'yes'") }], [['dates_board'], { dates: OF_PROJECT('date_cards') }],
   [['info_page'], { info: 'select coalesce(sum(json_array_length(places) + json_array_length(vendors)), 0) as n from film_infos where project_id = ?1' }], [['shots', 'slate'], { takes: OF_PROJECT('slate_takes', ' and gone = 0') }],
   [['calls'], { sheets: OF_PROJECT('call_sheets') }], [['cs_report'], { reports: OF_PROJECT('production_reports') }],
+  [['obligations'], { money: 'select coalesce(sum(json_array_length(came) + json_array_length(went) + json_array_length(paid)), 0) as n from film_money where project_id = ?1' }],
   [['rates'], { rates: OF_PROJECT('deal_rates') }], [['timecards'], { timecards: OF_PROJECT('timecards', " and status <> 'draft'") }], [['expenses'], { expenses: OF_PROJECT('expenses') }], [['budget_report'], { budget: OF_PROJECT('budget_lines') }], [['two_budgets'], { budgets: 'select coalesce(sum(json_array_length(lines)), 0) as n from budgets where project_id = ?1' }],
 ];
 async function counts(env, id) {

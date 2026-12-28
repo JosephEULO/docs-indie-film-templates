@@ -6,6 +6,7 @@ import { addUp } from '../../../web/src/lib/twoBudgets.js';
 import { noticeOf, sidesOf, whoHas } from '../../../web/src/lib/casting.js';
 import * as R from '../../../web/src/lib/ready.js';
 import * as D from '../../../web/src/lib/distribution.js';
+import * as O from '../../../web/src/lib/obligations.js';
 import * as Out from '../../../web/src/lib/sendOut.js';
 import * as Fest from '../../../web/src/lib/festivals.js';
 import { kindName } from '../../../web/src/lib/infoPage.js';
@@ -225,4 +226,23 @@ export function sendPaper(c, all) {
   const { mine } = Out.placesOf(all.out, all.jobs, []); const rows = mine.map((q) => ({ q, w: Out.standing(all.out, all.jobs, q.id) })).filter(({ w }) => w.s.state || w.s.on || w.s.link || w.j); if (!rows.length && !all.files.length) return null;
   return only([top(c, 'Where the film was sent'), all.files.length > 0 && { kind: 'table', title: 'The finished files', head: ['File', 'What it is', 'Where it\'s kept'], widths: [0, 120, 0], bold: 0, rows: all.files.map((f) => ({ cells: [f.name, [Out.codecWord(f), Out.pictureWord(f.facts)].filter(Boolean).join(', '), f.state === 'here' ? 'In the app' : f.place || 'On a drive'] })) },
     rows.length > 0 && { kind: 'table', title: 'Where it went', head: ['Place', 'Where it stands', 'Who', 'Link'], widths: [110, 0, 90, 0], bold: 0, rows: rows.map(({ q, w }) => ({ cells: [q.name, w.tag?.[0] ?? `Planned for ${day(w.s.on)}`, w.s.who || w.j?.by || '', w.s.link || w.j?.link || ''] })) }]);
+}
+
+const GUIDE = 'This is a guide worked out from what was written down in the app. The agreements people signed decide who is paid, how much and when.';
+/** Cash in, cash out. `from` and `to` pick the days. `outside` is for an investor or a distributor, so nobody's pay is on it. */
+export function moneyPaper(c, now, found, { from = '', to = '', outside = false } = {}) {
+  const s = O.split(now, found); const l = O.between(now, from, to); const add = (list) => list.reduce((t, m) => t + m.cents, 0); const when = [from && `From ${day(from)}`, to && `to ${day(to)}`].filter(Boolean).join(' ') || 'From the start'; const date = (m) => (m.on ? day(m.on) : 'No day');
+  return only([top(c, 'Cash in, cash out', [['Days', when], ['Came in', cash(add(l.came))], ['Paid out', cash(add(l.paid.filter((m) => m.step !== 'work')))]]),
+    { kind: 'table', title: 'Money in', head: ['Day', 'Who', 'What for', 'Amount'], widths: [96, 0, 0, 90], bold: 1, none: 'Nothing came in on these days.', rows: l.came.map((m) => ({ cells: [date(m), outside && m.from === 'invested' ? 'An investor' : m.who || 'No name', O.word(O.FROM, m.from), cash(m.cents)] })) },
+    { kind: 'table', title: 'Money out', head: ['Day', 'What', 'What for', 'Amount'], widths: [96, 0, 0, 90], bold: 1, none: 'Nothing was typed in for these days.', rows: l.went.map((m) => ({ cells: [date(m), [m.what || 'No name', m.who].filter(Boolean).join(', '), O.word(O.FOR, m.for), cash(m.cents)] })), foot: found.spent ? `Expenses and Timecards add ${cash(found.spent.make + found.spent.release)}, approved so far.` : '' },
+    { kind: 'table', title: `Who gets paid first, as of ${day(c.today)}`, head: ['Step', 'Owed', 'Covered', 'Left'], widths: [0, 90, 90, 90], bold: 0, rows: s.steps.map((q) => ({ cells: [q.name, q.id === 'share' ? '' : cash(q.need), cash(q.got), q.id === 'share' ? '' : cash(q.need - q.got)] })), foot: `The film has earned ${cash(s.earned)} so far.` },
+    !outside && s.who.length > 0 && { kind: 'table', title: 'Who is owed', head: ['Name', 'What they were promised', 'Paid', 'Owed now'], widths: [120, 0, 80, 80], bold: 0, rows: s.who.map((p) => ({ cells: [p.name, p.promises.map((q) => O.promiseWord(q, cash)).join('\n'), cash(p.paid), p.held ? 'Left out' : p.signed ? cash(p.owed) : 'Not signed'] })) },
+    !outside && l.paid.length > 0 && { kind: 'table', title: 'Payments', head: ['Day', 'Who', 'What for', 'How', 'Amount'], widths: [96, 0, 0, 90, 80], bold: 1, rows: l.paid.map((m) => ({ cells: [date(m), m.name || 'No name', O.STEPS.find((q) => q.id === m.step)?.name ?? 'Work in return', m.how ? O.word(O.HOW, m.how) : '', m.step === 'work' ? '' : cash(m.cents)] })) },
+    { kind: 'text', text: GUIDE }]);
+}
+/** One person's own statement. Nobody else is on it, and neither is what the film earned. */
+export function owedPaper(c, now, found, id, { from = '', to = '' } = {}) {
+  const p = O.split(now, found).who.find((q) => q.id === id); if (!p) return null; const paid = O.between(now, from, to).paid.filter((m) => m.who === id);
+  return [top(c, 'Payment statement', [['For', p.name], ['Paid so far', cash(p.paid)], ['Owed now', p.counts ? cash(p.owed) : '']]), { kind: 'table', title: p.kind === 'investor' ? 'What was agreed' : 'What the deal memo promises', head: ['', 'Paid so far'], widths: [0, 100], bold: 0, rows: p.promises.map((q) => ({ cells: [O.promiseWord(q, cash), q.step === 'work' ? (p.done ? 'Done' : 'Not yet') : cash(q.paid)] })) },
+    { kind: 'table', title: 'Payments', head: ['Day', 'What for', 'How', 'Amount'], widths: [110, 0, 110, 90], bold: 1, none: 'No payments on these days.', rows: paid.map((m) => ({ cells: [m.on ? day(m.on) : 'No day', O.STEPS.find((q) => q.id === m.step)?.name ?? 'Work in return', m.how ? O.word(O.HOW, m.how) : '', m.step === 'work' ? '' : cash(m.cents)] })) }, { kind: 'text', text: GUIDE }];
 }

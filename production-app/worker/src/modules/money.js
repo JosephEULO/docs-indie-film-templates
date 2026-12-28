@@ -711,7 +711,7 @@ async function myPay({ env, actor, params }) {
 const lineOut = (l) => ({ id: l.id, category: l.category, name: l.name, plannedCents: l.planned_cents, position: l.position });
 
 /** Budget vs actual. Counts approved timecards only if Timecards is on, approved expenses only if Expenses is on. */
-async function buildReport(env, project) {
+export async function buildReport(env, project) {
   const sources = { timecards: await moduleOn(env, 'timecards', project.id), expenses: await moduleOn(env, 'expenses', project.id) };
   const lines = await linesFor(env, project.id);
   const lineById = new Map(lines.map((l) => [l.id, l]));

@@ -14,6 +14,7 @@ import { activityNews } from './activity.js';
 import { deletionsWaiting } from './deletion.js';
 import { reportsOpen } from './safety.js';
 import { deliveryDays } from './distribution.js';
+import { moneyDays } from './obligations.js';
 import { sendDays } from './sendout.js';
 import { runsOf, unseenNews } from './festivals.js';
 import { unkept } from './archive.js';
@@ -49,7 +50,7 @@ async function home({ env, actor }) {
   // Dates from the board, read only when a project they're on the team of has it on.
   const dated = new Set(projects.filter((x) => x.role && on(x.id, 'dates_board')).map((x) => x.id)); const some = (sql) => (dated.size ? all(sql) : []);
   const [cardRows, rights] = await Promise.all([some(`select * from date_cards where project_id in (${MINE}) and state <> 'done' and due is not null`), some(`select id, project_id, title, status, expires_on from cot_items where project_id in (${MINE}) and expires_on is not null`)]);
-  const fest = projects.filter((x) => on(x.id, 'marketing') && on(x.id, 'festivals')).map((x) => x.id); const [runs, due, news, sends] = await Promise.all([runsOf(env, fest.filter((id) => dated.has(id))), deliveryDays(env, projects.filter((x) => dated.has(x.id) && x.role !== 'viewer' && on(x.id, 'distribution')).map((x) => x.id), projects.filter((x) => RUN.includes(x.role)).map((x) => x.id)), unseenNews(env, people.filter((p) => p.user_id === actor.id && fest.includes(p.project_id)).map((p) => p.id)), sendDays(env, projects.filter((x) => dated.has(x.id) && x.role !== 'viewer' && on(x.id, 'send_out')).map((x) => x.id))]);
+  const fest = projects.filter((x) => on(x.id, 'marketing') && on(x.id, 'festivals')).map((x) => x.id); const [runs, due, news, sends, money] = await Promise.all([runsOf(env, fest.filter((id) => dated.has(id))), deliveryDays(env, projects.filter((x) => dated.has(x.id) && x.role !== 'viewer' && on(x.id, 'distribution')).map((x) => x.id), projects.filter((x) => RUN.includes(x.role)).map((x) => x.id)), unseenNews(env, people.filter((p) => p.user_id === actor.id && fest.includes(p.project_id)).map((p) => p.id)), sendDays(env, projects.filter((x) => dated.has(x.id) && x.role !== 'viewer' && on(x.id, 'send_out')).map((x) => x.id)), moneyDays(env, projects.filter((x) => dated.has(x.id) && RUN.includes(x.role) && on(x.id, 'obligations')))]);
   const toKeep = new Set(await unkept(env, projects.filter((x) => RUN.includes(x.role) && on(x.id, 'archive')).map((x) => x.id)));
   const needs = []; const work = []; const days = []; const films = [];
   for (const x of projects) {
@@ -68,7 +69,7 @@ async function home({ env, actor }) {
     }
     if (toKeep.has(x.id)) needs.push({ kind: 'archive', ...where });
     if (dated.has(x.id)) {
-      const cards = [...cardRows.filter((d) => d.project_id === x.id).map(cardOf), ...autoDates({ project: x, dates: parseJson(x.dates, {}), events: of('events'), rights: on(x.id, 'cot') ? rights.filter((r) => r.project_id === x.id) : [], festivals: x.role === 'viewer' ? [] : runs.get(x.id) ?? [], delivery: due.get(x.id) ?? [], sends: sends.get(x.id) ?? [], today: day })];
+      const cards = [...cardRows.filter((d) => d.project_id === x.id).map(cardOf), ...autoDates({ project: x, dates: parseJson(x.dates, {}), events: of('events'), rights: on(x.id, 'cot') ? rights.filter((r) => r.project_id === x.id) : [], festivals: x.role === 'viewer' ? [] : runs.get(x.id) ?? [], delivery: due.get(x.id) ?? [], sends: sends.get(x.id) ?? [], money: money.get(x.id) ?? [], today: day })];
       needs.push(...dateNeeds({ cards, me: actor.id, run, today: day }).map((n) => ({ ...n, ...where })));
     }
     if (x.role && on(x.id, 'expenses')) { const n = of('spent').filter((r) => r.user_id === actor.id && !r.person_id && r.status === 'rejected').length; if (n) needs.push({ kind: 'receipt_back', n, ...where }); }

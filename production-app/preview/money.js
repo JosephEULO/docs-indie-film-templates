@@ -48,7 +48,7 @@ export function makeMoney({ rec, project, other, ok, copy, people }) {
 
   /** The B budget as the plan: its own lines are replaced, and the ones added by hand stay. */
   function plan(id, list) { const f = film(id); const mark = `two-${id}-`; f.lines = [...f.lines.filter((l) => !l.id.startsWith(mark)), ...list.map((l) => ({ id: mark + l.id, category: l.category, name: l.name, plannedCents: l.cents }))]; for (const e of f.expenses) if (e.budgetLineId?.startsWith(mark)) { const l = f.lines.find((x) => x.id === e.budgetLineId); if (l) e.category = l.category; else e.budgetLineId = null; } for (const r of rates.values()) if (r.budgetLineId?.startsWith(mark) && !f.lines.some((l) => l.id === r.budgetLineId)) r.budgetLineId = null; }
-  return Object.assign(answer, { plan });
+  return Object.assign(answer, { plan, spent: (id) => ({ report: budget(id), back: film(id).expenses.filter((e) => e.status === 'approved' && e.paidWith === 'own_money').reduce((t, e) => t + e.amountCents, 0) }) });
   function answer(method, path, b) {
     let m = /^\/api\/projects\/([^/]+)\/(pay-rules|rates|timecards|expenses|petty-cash|budget)(?:\/(\w+))?$/.exec(path);
     if (m && rec[`/api/projects/${m[1]}`]) {

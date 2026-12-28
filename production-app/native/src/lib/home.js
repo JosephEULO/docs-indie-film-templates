@@ -29,7 +29,7 @@ const WORDS = {
   memo_out: (n) => [`Send ${list(n.names, n.n)} ${n.n === 1 ? 'a deal memo' : 'their deal memos'}`, n.project, `/project/${n.projectId}/cast`, 'team'],
   copies: (n) => [`Send ${list(n.names, n.n)} ${n.n === 1 ? 'their copy' : 'their copies'}`, `${n.project}, ${n.late ? 'was due' : n.n === 1 ? 'due' : 'the first is due'} ${day(n.due)}`, `/project/${n.projectId}/cast`, 'delivery'],
   cards: (n) => [`Check ${many(n.n, 'timecard')}`, n.project, `/project/${n.projectId}/pay`, 'clock'],
-  date: (n) => [n.auto === 'right' ? `Renew ${n.name}` : ['festival', 'deliver', 'send'].includes(n.auto) ? titleOf(n) : DATE[n.auto] ?? n.title, `${n.project}, ${n.auto === 'right' ? (n.late ? 'it ran out' : 'it runs out') : n.late ? 'was due' : 'due'} ${day(n.due)}`, `/project/${n.projectId}/${{ festival: 'festivals', deliver: 'distribution', send: 'send_out' }[n.auto] ?? 'dates'}`, 'schedule'],
+  date: (n) => [n.auto === 'right' ? `Renew ${n.name}` : ['festival', 'deliver', 'send', 'money'].includes(n.auto) ? titleOf(n) : DATE[n.auto] ?? n.title, `${n.project}, ${n.auto === 'right' ? (n.late ? 'it ran out' : 'it runs out') : n.late ? 'was due' : 'due'} ${day(n.due)}`, `/project/${n.projectId}/${{ festival: 'festivals', deliver: 'distribution', send: 'send_out', money: 'money' }[n.auto] ?? 'dates'}`, 'schedule'],
   archive: (n) => ['Keep an archive copy of the film', `${n.project} is finished`, `/project/${n.projectId}/archive`, 'delivery'],
   receipts: (n) => [`Check ${many(n.n, 'receipt')}`, n.project, `/project/${n.projectId}/expenses`, 'pay'],
 };
