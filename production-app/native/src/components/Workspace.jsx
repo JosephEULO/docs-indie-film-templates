@@ -1,7 +1,7 @@
 // The frame every signed-in screen sits in. On a Mac: a panel each side of the work, the schedule under it, and the pages along the
 // bottom. On anything smaller the panels fold away behind the same toolbar buttons and slide over the work; the pages stay put.
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { docks, startOpen } from '../lib/layout';
 import { useKeyboardUp, useLayout } from '../lib/hooks';
@@ -40,6 +40,14 @@ export default function Workspace({ title, under, back, left, right, beside = 'l
   const side = (k, p) => open[k] && p && docks(layout, k, beside) && <Panel title={p.label} fill={p.fill} style={{ width: k === 'left' ? (layout === 'desk' ? 256 : 216) : layout === 'desk' ? (p.wide ? 380 : 312) : '46%' }}>{p.body}</Panel>;
   const over = ['left', 'right', 'account'].find((k) => open[k] && !docks(layout, k, beside) && (k === 'account' || (k === 'left' ? left : right)));
   const sheet = over === 'account' ? { label: 'You', body: <Account /> } : over === 'left' ? left : right;
+  // Escape on a keyboard and Back on Android shut what slid over the work, before they do anything else.
+  const shut = useRef(null); shut.current = over ? () => flip(over) : null;
+  useEffect(() => {
+    if (!over) return undefined;
+    if (Platform.OS !== 'web') { const on = BackHandler.addEventListener('hardwareBackPress', () => { shut.current?.(); return true; }); return () => on.remove(); }
+    const key = (e) => { if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[aria-modal="true"]')) shut.current?.(); };
+    window.addEventListener('keydown', key); return () => window.removeEventListener('keydown', key);
+  }, [over]);
   const strip = schedule && open.schedule; const short = layout === 'short'; const hidden = short && strip;
   // The work keeps its place in the tree at every size, so unfolding or turning a phone never drops what someone is typing.
   const main = (

@@ -20,7 +20,7 @@ export default function GuardianPhoto() {
   return page(<>
     <T kind="small">ifc production</T><T kind="title" accessibilityRole="header">Is this photo of {g.minorName} OK?</T>
     <T>{g.guardianName ? `${g.guardianName}, ` : ''}{g.minorName} is in {g.title} and is under 18. The film would like to show this photo{g.bio ? ', these words' : ''} and their name on its public page and to the press. It isn&apos;t used until you say yes.</T>
-    <Image source={{ uri: g.picture }} accessibilityLabel={`Photo of ${g.minorName}`} resizeMode="contain" style={{ width: '100%', aspectRatio: 4 / 5, maxHeight: 460, backgroundColor: c.head, borderRadius: 4 }} />
+    <Image source={{ uri: g.picture }} accessibilityLabel={`Photo of ${g.minorName}`} resizeMode="contain" style={{ width: '80%', maxWidth: 300, aspectRatio: 4 / 5, backgroundColor: c.head, borderRadius: 4 }} />
     {g.bio ? <T>{g.bio}</T> : null}
     {g.ok ? <Tag tone="ok">You said yes</Tag> : null}
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{!g.ok && <Btn main disabled={a.busy} onPress={() => answer(true)}>Yes, it&apos;s OK</Btn>}<Btn disabled={a.busy} onPress={() => answer(false)}>{g.ok ? 'Take back my yes' : 'No'}</Btn></View>

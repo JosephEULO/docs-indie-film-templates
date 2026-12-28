@@ -25,7 +25,7 @@ export default function MyPhoto({ id }) {
   return (
     <View style={s.panel}>
       <T kind="h2" accessibilityRole="header">Your photo for the film</T>
-      <T style={{ marginTop: 6 }}>{d.byProducer && !d.ok ? `The producer put this photo of you in. It isn't used until you say it's OK, or you can add your own.` : `It goes on ${d.title}'s page and out to press. Nothing is used until you say it's OK.`}</T>
+      <T style={{ marginTop: 6 }}>{d.byProducer && !d.ok ? `The producer put this photo of you in. It isn't used until you say it's OK, or you can add your own.` : `It goes on the film's page and out to press. Nothing is used until you say it's OK.`}</T>
       <View style={s.pair}>
         <View style={s.frame}>{d.picture ? <Image source={{ uri: d.picture }} accessibilityLabel="Your photo" resizeMode="cover" style={StyleSheet.absoluteFill} /> : <T kind="small" style={{ textAlign: 'center' }}>No photo yet</T>}</View>
         <View style={{ flex: 1, minWidth: 190, gap: 8, alignItems: 'flex-start' }}>
