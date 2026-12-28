@@ -11,6 +11,7 @@ import { many } from './calls.js';
 import { packetBlocks } from './cot.js';
 import { certificateBlocks, certificateTitle, doneOnes } from './registry.js';
 import { reportBlocks, sheetBlocks } from './paper.js';
+import { takesCsv, takesOf, standing } from '../../../web/src/lib/slate.js';
 import { pageHtml } from './paperHtml.js';
 import { paperPdf } from './pdfPaper.js';
 
@@ -89,8 +90,10 @@ export const FOLDERS = [
       const people = (await b.ask(['cast'], '/people', 'Cast and crew'))?.people ?? []; if (people.length) b.paper('Cast and crew list', P.peoplePaper(b.c, people));
       const dates = await b.ask(['dates_board'], '/dates', 'The dates'); if (dates?.cards.length) b.paper('Dates', P.datesPaper(b.c, dates.cards));
     } },
-  { id: 'shoot', name: '06_SHOOT', page: 'shoot', about: 'Every call sheet and production report, a day at a time.', what: (h) => phrase(h, [['sheets', 'call sheet'], ['reports', 'production report']]),
+  { id: 'shoot', name: '06_SHOOT', page: 'shoot', about: 'Every call sheet and production report, a day at a time, the places and vendors, and every take that was slated.', what: (h) => phrase(h, [['sheets', 'call sheet'], ['reports', 'production report'], ['info', 'place and vendor', 'places and vendors'], ['takes', 'take']]),
     async make(b) {
+      const info = await b.ask(['info_page'], '/info', 'The information page'); if (info?.info.places.length || info?.info.vendors.length) b.paper('Places and vendors', P.infoPaper(b.c, info.info));
+      const slate = await b.ask(['shots', 'slate'], '/slate', 'The slate'); const takes = standing(slate?.takes ?? []); if (takes.length) { b.paper('Takes', P.takesPaper(b.c, takes, slate.days)); b.put('Takes.csv', strToU8(takesCsv(takes))); }
       for (const s of (await b.ask(['calls'], '/callsheets', 'Call sheets'))?.sheets ?? []) {
         const day = `Day ${pad(s.day_number)}`; const full = await b.read(`/api/callsheets/${s.id}`, `The call sheet for ${day.toLowerCase()}`); if (full) b.paper(`Call sheets/${day}${s.shoot_date ? `, ${s.shoot_date}` : ''}${s.status === 'published' ? '' : ' (draft)'}`, sheetBlocks(full), `${b.c.project.title}, day ${s.day_number}`);
         const r = b.on('cs_report') && (await b.read(`/api/callsheets/${s.id}/report`, `The production report for ${day.toLowerCase()}`)); if (r?.report.exists) b.paper(`Production reports/${day}${s.shoot_date ? `, ${s.shoot_date}` : ''}${r.report.status === 'locked' ? '' : ' (draft)'}`, reportBlocks({ ...r, actuals: r.report.actuals }), `${b.c.project.title}, production report, day ${s.day_number}`);

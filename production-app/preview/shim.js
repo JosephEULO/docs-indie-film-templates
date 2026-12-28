@@ -21,6 +21,8 @@ import { makeShoots } from './shoot.js';
 import { makeBudgets } from './budgets.js';
 import { makeCastings } from './casting.js';
 import { makeReadies } from './ready.js';
+import { makeInfos } from './info.js';
+import { makeSlates } from './slate.js';
 
 const { rec, studio, project, other, day1, rhea } = sample;
 window.IFC_PREVIEW = true;
@@ -100,7 +102,10 @@ const onList = (body, email = body.email) => { const roles = body.kind === 'acto
 // The React Native preview keeps its people; the web one still shows them as they were recorded.
 const people = window.IFC_NATIVE ? makePeople({ rec, project, other, ok, copy, addToList: onList }) : null;
 const scenes = window.IFC_NATIVE ? makeScenes({ rec, ok, copy }) : null;
-const calls = window.IFC_NATIVE ? makeCalls({ rec, ok, copy, people: people.on }) : null;
+const asks = async (x) => { const r = await window.fetch(x); return r.ok ? r.json() : null; };
+const infos = window.IFC_NATIVE ? makeInfos({ rec, project, ok, copy, got, ask: asks }) : null;
+const calls = window.IFC_NATIVE ? makeCalls({ rec, ok, copy, people: people.on, places: infos.places, takes: (p) => slates.takes(p) }) : null;
+const slates = window.IFC_NATIVE ? makeSlates({ rec, project, ok, copy, calls, people: people.on }) : null;
 const cot = window.IFC_NATIVE ? makeCot({ rec, project, ok, copy, people }) : null;
 const money = window.IFC_NATIVE ? makeMoney({ rec, project, other, ok, copy, people }) : null;
 const safety = window.IFC_NATIVE ? makeSafety({ rec, studio, ok, copy }) : null;
@@ -128,7 +133,7 @@ window.fetch = async (input, opts = {}) => {
   if (!calls) path = path.replace(/^\/api\/c\/[^/]+/, '/api/c/sample');
   path = path.replace(/^\/api\/guardian\/[^/]+/, '/api/guardian/sample');
   const body = opts.body ? JSON.parse(opts.body) : {};
-  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') && !path.startsWith('/api/c/') && !path.startsWith('/api/deletion-receipt/') ? null : talks.keys(method, path, body) ?? safety?.(method, path, body) ?? homes?.(method, path + (path.endsWith('/invites') || path === '/api/admin/log' ? url.search : ''), body) ?? binder?.on(method, path, body) ?? dates?.(method, path, body) ?? shoots?.(method, path, body) ?? previs?.(method, path, body) ?? budgets?.(method, path, body) ?? castings?.(method, path, body) ?? readies?.(method, path, body) ?? plans?.on(method, path, body) ?? visions?.on(method, path, body) ?? scripts?.(method, path, body) ?? money?.(method, path, body) ?? calls?.(method, path, body) ?? people?.(method, path, body) ?? scenes?.(method, path, body) ?? cot?.(method, path, body); if (held) return held;
+  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') && !path.startsWith('/api/c/') && !path.startsWith('/api/deletion-receipt/') ? null : talks.keys(method, path, body) ?? safety?.(method, path, body) ?? homes?.(method, path + (path.endsWith('/invites') || path === '/api/admin/log' ? url.search : ''), body) ?? binder?.on(method, path, body) ?? dates?.(method, path, body) ?? shoots?.(method, path, body) ?? previs?.(method, path, body) ?? budgets?.(method, path, body) ?? castings?.(method, path, body) ?? readies?.(method, path, body) ?? infos?.(method, path, body) ?? slates?.(method, path, body) ?? plans?.on(method, path, body) ?? visions?.on(method, path, body) ?? scripts?.(method, path, body) ?? money?.(method, path, body) ?? calls?.(method, path, body) ?? people?.(method, path, body) ?? scenes?.(method, path, body) ?? cot?.(method, path, body); if (held) return held;
   if (method === 'GET') {
     if (path === '/api/me' && !localStorage.getItem('ifc_prod_token')) return ok({ user: null });
     if (path === `/api/studios/${studio}/story`) return ok(story.list());

@@ -4,11 +4,12 @@ import { StyleSheet, View } from 'react-native';
 import { post } from '../lib/api';
 import { clock, PEOPLE_STATE, SCENE_STATE } from '../lib/calls';
 import { useAction, useDraft } from '../lib/hooks';
+import { beforeLine, slateRows } from '../lib/paper';
 import { pagesOf } from '../lib/scenes';
 import { c } from '../theme';
 import { Ask } from './DayExtras';
 import { Check, Pick, TimeField } from './forms';
-import { Btn, Choice, ErrorNote, Field, Loading, T } from './ui';
+import { Btn, Choice, ErrorNote, Fact, Field, Loading, T } from './ui';
 
 export default function DayReport({ x, id, d }) {
   const { all, now: n, error } = useDraft(d); const a = useAction(); const [ask, setAsk] = useState(false); const [reason, setReason] = useState('');
@@ -23,6 +24,8 @@ export default function DayReport({ x, id, d }) {
       {n.meals.map((m, i) => <View key={i} style={s.two}>{[['start', 'starts'], ['end', 'ends']].map(([k, w]) => <TimeField key={k} label={`Meal${n.meals.length > 1 ? ` ${i + 1}` : ''} ${w}`} value={m[k]} near={p.general} clearable disabled={off} onChange={(v) => row('meals', i, { [k]: v })} style={{ flex: 1, minWidth: 0 }} />)}</View>)}
       {!off && <View style={[s.two, { marginTop: 8 }]}>{n.meals.length < 3 && <Btn small onPress={() => set({ meals: [...n.meals, { start: null, end: null }] })}>Add a meal</Btn>}{n.meals.length > 0 && <Btn small quiet onPress={() => set({ meals: n.meals.slice(0, -1) })}>Remove the last meal</Btn>}</View>}
       {time(`Camera wrap, planned ${clock(p.wrap)}`, 'cameraWrap')}{time('Last person out', 'lastOut')}
+
+      {p.slate?.takes > 0 && <><T kind="h2" accessibilityRole="header" style={s.part}>From the slate</T>{slateRows(p.slate).map(([k, v]) => <Fact key={k} k={k} v={v} />)}</>}{p.before?.days > 0 && <T kind="small" style={{ marginTop: 10 }}>Before today: {beforeLine(p.before)}</T>}
 
       <T kind="h2" accessibilityRole="header" style={s.part}>Scenes</T>
       {n.scenes.map((z, i) => <View key={z.number} style={s.block}><T kind="strong">Scene {z.number}</T><T kind="small">{p.scenes.find((y) => y.number === z.number)?.heading}</T><Pick label={`Scene ${z.number}, how it went`} bare value={z.status} options={SCENE_STATE} disabled={off} onChange={(status) => row('scenes', i, { status })} style={{ marginTop: 8 }} /><Field bare label={`Scene ${z.number}, note`} placeholder="Note" value={z.note} maxLength={200} editable={!off} onChangeText={(note) => row('scenes', i, { note })} style={{ marginTop: 6 }} /></View>)}

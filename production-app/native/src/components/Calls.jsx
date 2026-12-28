@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { get, post, PREVIEW } from '../lib/api';
-import { many } from '../lib/calls';
+import { clock, many } from '../lib/calls';
 import { asTyped, dayOf } from '../lib/day';
 import { savedWord } from '../lib/draft';
 import { useAction, useDraft, useLayout, useLoad } from '../lib/hooks';
@@ -15,10 +15,11 @@ import { day as dayText } from '../lib/schedule';
 import { c, f } from '../theme';
 import { Tag } from './CastParts';
 import DayPanel from './DayPanel';
-import { Pick } from './forms';
+import { useAddon } from './DayExtras';
+import { DayField, Pick, Pop } from './forms';
 import Paper from './Paper';
 import PhoneSheet from './PhoneSheet';
-import { Btn, Choice, ErrorNote, Loading, T } from './ui';
+import { Btn, Choice, ErrorNote, Field, Loading, T } from './ui';
 
 export default function Calls({ x }) {
   const { project, tick } = x; const { day } = useLocalSearchParams();
@@ -31,21 +32,40 @@ const isOut = (s) => s.status === 'published';
 function Days({ x, sheets }) {
   const { project, canEdit, modules, card } = x; const router = useRouter(); const a = useAction(); const on = modules.find((m) => m.id === 'cs_templates')?.on;
   const kits = useLoad(() => (on && canEdit ? get(`/api/projects/${project.id}/cs-templates`).then((d) => d.templates, () => []) : Promise.resolve([])), [project.id, on, canEdit]);
+  const plus = canEdit && modules.find((m) => m.id === 'cs_plus')?.on; const others = useAddon(plus ? `/api/projects/${project.id}/shoot-days` : null, [project.id, plus, sheets.length]).data?.days ?? []; const [copy, setCopy] = useState(null);
   useEffect(() => { card.show(null); }, []);   // eslint-disable-line react-hooks/exhaustive-deps
   const go = (id) => router.push(`${x.to('calls')}?day=${id}`); const make = (path, body) => a.run(async () => { const o = await post(`/api/projects/${project.id}/callsheets${path}`, body); x.changed(); go(o.id); });
   return (
     <View style={{ gap: 18, maxWidth: 820 }}>
-      <View style={s.head}><T kind="title" accessibilityRole="header">Call Sheets</T>{canEdit && <Btn main={!sheets.length} disabled={a.busy} onPress={() => make('', {})}>New shoot day</Btn>}</View>
+      <View style={s.head}><T kind="title" accessibilityRole="header">Call Sheets</T>{canEdit && <View style={s.line}>{plus && sheets.length > 0 && <Btn disabled={a.busy} onPress={() => setCopy({ from: sheets.at(-1).id, date: '', kind: 'next' })}>Copy a day</Btn>}<Btn main={!sheets.length} disabled={a.busy} onPress={() => make('', {})}>New shoot day</Btn></View>}</View>
       <ErrorNote error={a.error} />
       {!sheets.length && <View style={{ gap: 6, maxWidth: 480 }}><T kind="h2">No shoot days yet</T><T>Make one for each day you shoot. It fills in from your cast, crew, script and shot list, and everyone gets their own link with their own call time.</T></View>}
       <View>{sheets.map((d) => (
         <Pressable key={d.id} accessibilityRole="link" onPress={() => go(d.id)} style={({ hovered }) => [s.day, hovered && { backgroundColor: c.head }]}>
           <Text style={s.no}>{d.day_number}</Text>
-          <View style={{ flex: 1 }}><T kind="strong">Day {d.day_number} of {d.total_days}</T><T kind="small">{d.shoot_date ? dayText(d.shoot_date) : 'No date yet'}</T></View>
+          <View style={{ flex: 1 }}><T kind="strong">Day {d.day_number} of {d.total_days}</T><T kind="small">{[d.shoot_date ? dayText(d.shoot_date) : 'No date yet', d.unit].filter(Boolean).join(', ')}</T></View>
           <Tag tone={isOut(d) ? 'ok' : ''}>{isOut(d) ? `Sent, version ${d.version}` : 'Not sent yet'}</Tag>
         </Pressable>))}</View>
+      {others.length > 0 && <View style={{ gap: 2 }}><T kind="h2" accessibilityRole="header">Your other films on these days</T>{others.map((o) => <View key={o.projectId + o.dayNumber + o.date} style={s.other}><View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 220 }}><T kind="strong">{dayText(o.date)}: {o.title}, day {o.dayNumber}</T><T kind="small">{[`${clock(o.general)} to ${clock(o.wrap)}`, o.location].filter(Boolean).join(', ')}</T></View>{o.both.length > 0 && <Tag tone="warn">{o.both.length > 3 ? `${o.both.length} people are on both` : `${o.both.join(', ')} on both`}</Tag>}</View>)}</View>}
+      {copy && <CopyDay sheets={sheets} copy={copy} set={setCopy} busy={a.busy} error={a.error} onGo={() => make('/copy', { from: copy.from, date: copy.kind === 'unit' ? undefined : copy.date, sameDay: copy.kind === 'unit', unit: copy.kind === 'unit' ? copy.unit : undefined })} />}
       {canEdit && kits.data?.length > 0 && <Pick label="Start the next day from a studio template" empty="Pick a template" value="" options={kits.data.map((k) => [k.id, k.name])} onChange={(templateId) => make('/from-template', { templateId })} disabled={a.busy} style={{ marginTop: 0, maxWidth: 340 }} />}
     </View>
+  );
+}
+
+/** A new day from an earlier one, or a second unit shooting beside it. */
+function CopyDay({ sheets, copy, set, busy, error, onGo }) {
+  const unit = copy.kind === 'unit';
+  return (
+    <Pop title="Copy a day" onClose={() => set(null)}>
+      <View style={{ gap: 12 }}>
+        <Pick label="Copy from" value={copy.from} options={sheets.map((z) => [z.id, `Day ${z.day_number}${z.shoot_date ? `, ${dayText(z.shoot_date)}` : ''}`])} onChange={(from) => set({ ...copy, from })} style={{ marginTop: 0 }} />
+        <Choice label="What to make" options={[['next', 'A new day'], ['unit', 'A second unit']]} value={copy.kind} onChange={(kind) => set({ ...copy, kind, unit: copy.unit ?? 'Second unit' })} />
+        {unit ? <Field label="Unit name" value={copy.unit} maxLength={40} onChangeText={(v) => set({ ...copy, unit: v })} style={{ marginTop: 0 }} /> : <DayField label="Shoot date" value={copy.date} onChange={(date) => set({ ...copy, date })} style={{ marginTop: 0 }} />}
+        <T kind="small">{unit ? 'It shoots on the same day with a call sheet of its own.' : 'The times, places, layout and reminders come along.'} Scenes, visitors, files and the hospital check start fresh.</T>
+        <Btn main disabled={busy} onPress={onGo}>Make it</Btn><ErrorNote error={error} />
+      </View>
+    </Pop>
   );
 }
 
@@ -64,7 +84,7 @@ function Day({ x, id, sheets }) {
     <View style={{ gap: 14 }}>
       <View style={s.head}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1 }}><Btn small quiet style={{ marginLeft: -12, alignSelf: 'center' }} accessibilityRole="link" onPress={() => router.navigate(to('calls'))}>All days</Btn>
-          {sheets.length > 1 ? <Pick label="Shoot day" bare value={id} options={sheets.map((z) => [z.id, `Day ${z.day_number}${z.shoot_date ? `, ${dayText(z.shoot_date)}` : ''}`])} onChange={(v) => router.navigate(`${to('calls')}?day=${v}`)} style={{ marginTop: 0, width: 222 }} /> : <T kind="strong">Day {no}</T>}</View>
+          {sheets.length > 1 ? <Pick label="Shoot day" bare value={id} options={sheets.map((z) => [z.id, `Day ${z.day_number}${z.shoot_date ? `, ${dayText(z.shoot_date)}` : ''}${z.unit ? `, ${z.unit}` : ''}`])} onChange={(v) => router.navigate(`${to('calls')}?day=${v}`)} style={{ marginTop: 0, width: 222 }} /> : <T kind="strong">Day {no}</T>}</View>
         <T kind="small" accessibilityLiveRegion="polite" color={(report ? rep : s1).saveError ? c.bad : undefined}>{word}</T>
       </View>
       {(report ? rep : s1).saveError && <View style={s.line}><ErrorNote error={(report ? rep : s1).saveError} /><Btn small onPress={(report ? d.report : d.sheet).save}>Save again</Btn></View>}
@@ -95,6 +115,7 @@ function OnAPhone({ sheet }) {
 const s = StyleSheet.create({
   mid: { alignSelf: 'center' },
   head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 10 }, line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  other: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, minHeight: 52, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.soft },
   day: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 66, paddingHorizontal: 10, marginHorizontal: -10, borderBottomWidth: 1, borderBottomColor: c.soft, borderRadius: 4 }, no: { fontFamily: f.display, fontSize: 34, lineHeight: 38, minWidth: 34, color: c.fg },
   phone: { width: '100%', maxWidth: 390, height: 680, borderRadius: 26, borderWidth: 6, borderColor: c.line, overflow: 'hidden' },
 });

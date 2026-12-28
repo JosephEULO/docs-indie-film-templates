@@ -11,6 +11,7 @@
     "android": { "package": "org.theindiefilmcollective.production" },
     "web": { "bundler": "metro", "output": "single", "name": "ifc production", "backgroundColor": "#0b0a08", "themeColor": "#0b0a08" },
     "plugins": ["expo-router", "expo-secure-store", "expo-font", "expo-web-browser",
-      ["expo-image-picker", { "photosPermission": "Pick reference pictures for your film's vision book.", "cameraPermission": false, "microphonePermission": false }]]
+      ["expo-image-picker", { "photosPermission": "Pick reference pictures for your film's vision book.", "cameraPermission": false, "microphonePermission": false }],
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }]]
   }
 }

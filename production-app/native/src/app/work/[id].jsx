@@ -1,15 +1,16 @@
 // One person's own page on a project: their profile, the deal memo, signing, and later their copy and their credit. Only they see it.
 import { useState } from 'react';
-import { Linking, ScrollView, StyleSheet, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { get, post } from '../../lib/api';
 import { COPIES, doing, memoLines, owedLine } from '../../lib/cast';
 import { useAction, useLayout, useLoad } from '../../lib/hooks';
+import { clock } from '../../lib/calls';
 import { day } from '../../lib/schedule';
 import { useSession } from '../../lib/session';
 import { c } from '../../theme';
 import { Agreement, SendLink, Tag, Track } from '../../components/CastParts';
-import { TextConsent } from '../../components/DayExtras';
+import { TextConsent, useAddon } from '../../components/DayExtras';
 import Flag from '../../components/Flag';
 import { Check } from '../../components/forms';
 import { Btn, ErrorNote, Fact, Field, Loading, T } from '../../components/ui';
@@ -36,7 +37,7 @@ export default function Work() {
       {at === 'Awaiting guardian' && <T>You signed. Your guardian, {p.guardianName}, signs next. Nothing counts as signed until they do.</T>}
       {at === 'Awaiting countersign' && <T>You signed. The producer countersigns next, and then the agreement counts for both of you.</T>}
       {['Signed', 'Wrapped'].includes(at) && <Copies {...x} />}
-      <MyPay id={id} title={project.title} />
+      <MyDays id={id} /><MyPay id={id} title={project.title} />
     </View>
   );
   const papers = (
@@ -60,6 +61,16 @@ export default function Work() {
   );
 }
 
+/** The call sheets they were on, so they can show they worked that set. */
+function MyDays({ id }) {
+  const r = useAddon(`/api/me/work/${id}/days`, [id]); if (!r.data?.days.length) return null;
+  return (
+    <View>
+      <T kind="h2" accessibilityRole="header">Your days on set</T><T kind="small">Each one opens the call sheet you were on, as it went out. Print it when you need to show you were there.</T>
+      {r.data.days.map((d) => <Link key={d.id} href={`/call/${d.id}`} asChild><Pressable style={StyleSheet.flatten([s.dayRow])}><View style={{ flex: 1 }}><T kind="strong">Day {d.dayNumber}{d.date ? `, ${day(d.date)}` : ''}{d.unit ? `, ${d.unit}` : ''}</T><T kind="small">{[d.role, `${clock(d.call)} to ${clock(d.wrap)}`, d.location].filter(Boolean).join(', ')}</T></View>{d.confirmed && <Tag tone="ok">Confirmed</Tag>}</Pressable></Link>)}
+    </View>
+  );
+}
 function Profile({ p, act, busy, own }) {
   const [f, setF] = useState({ legalName: p.profile.legalName || p.name, phone: p.phone || own?.phone || '', imdb: p.profile.imdb || own?.imdb || '', noImdb: Boolean(p.profile.noImdb), address: p.profile.address || '', under18: p.isMinor, guardianName: p.guardianName || '', guardianEmail: p.guardianEmail || '' });
   const box = (k, label, q) => <Field label={label} value={f[k]} onChangeText={(v) => setF({ ...f, [k]: v })} autoCorrect={false} {...q} />;
@@ -118,5 +129,6 @@ function Copies({ p, act, busy }) {
   );
 }
 const s = StyleSheet.create({
+  dayRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: c.soft },
   panel: { padding: 16, borderRadius: 6, backgroundColor: c.head }, copy: { gap: 10, paddingVertical: 14, borderTopWidth: 1, borderTopColor: c.line, marginTop: 6 }, line: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
 });

@@ -35,7 +35,7 @@ export default function DaySend({ x, id, d, all }) {
       {!cast.length && !crew.length && <T style={{ marginTop: 14 }}>No one has signed yet, so only the studio team would get it.</T>}
       {waiting.length > 0 && <T kind="small" style={{ marginTop: 12 }}>Left off until they sign: {waiting.map((w) => w.name).join(', ')}.</T>}
       {x.isProducer && ask !== 'send' && <Btn main={!out} style={{ marginTop: 18 }} disabled={a.busy} onPress={() => { say(''); setAsk('send'); }}>{out ? 'Send a new version' : 'Send it out'}</Btn>}
-      {ask === 'send' && <Ask title="Ready to send?" yes={a.busy ? 'Sending' : 'Send it'} no="Not yet" busy={a.busy} onNo={() => setAsk(null)} onYes={publish}><T>Version {sheet.version + 1} goes to {cast.length + crew.length} signed cast and crew and {team.length} on the studio team.{waiting.length ? ` ${waiting.length} not signed yet ${waiting.length === 1 ? 'is' : 'are'} left off.` : ''}{out ? ' Links to the earlier version stop working.' : ''}{smsOn ? ' Anyone who said yes to texts also gets one.' : ''}</T></Ask>}
+      {ask === 'send' && <Ask title="Ready to send?" yes={a.busy ? 'Sending' : 'Send it'} no="Not yet" busy={a.busy} onNo={() => setAsk(null)} onYes={publish}><T>Version {sheet.version + 1} goes to {cast.length + crew.length} signed cast and crew and {team.length} on the studio team.{waiting.length ? ` ${waiting.length} not signed yet ${waiting.length === 1 ? 'is' : 'are'} left off.` : ''}{out ? ' Links they already have open the new version.' : ''}{smsOn ? ' Anyone who said yes to texts also gets one.' : ''}</T></Ask>}
       {x.isProducer && track.data && ask !== 'send' && (unopened.length > 0 || unsure.length > 0) && !['unopened', 'unconfirmed'].includes(ask) && <View style={{ gap: 8, marginTop: 14 }}>{unopened.length > 0 && <Btn small onPress={() => { say(''); setAsk('unopened'); }}>Remind {unopened.length} who haven't opened it</Btn>}{unsure.length > 0 && <Btn small onPress={() => { say(''); setAsk('unconfirmed'); }}>Remind {unsure.length} who haven't confirmed</Btn>}</View>}
       {['unopened', 'unconfirmed'].includes(ask) && <Ask title="Send it again?" yes="Send again" busy={a.busy} onNo={() => setAsk(null)} onYes={again}><T>{whom.map((p) => p.name).join(', ')} {whom.length === 1 ? 'gets' : 'each get'} a new link to version {sheet.version}. Links they already have keep working.</T></Ask>}
       {said ? <T color={c.ok} accessibilityLiveRegion="polite" style={{ marginTop: 12 }}>{said}</T> : null}<ErrorNote error={a.error || saveError || track.error} />
@@ -45,7 +45,7 @@ export default function DaySend({ x, id, d, all }) {
   );
 }
 
-function LinkRow({ name, link }) {
+export function LinkRow({ name, link }) {
   const [said, say] = useState(''); const router = useRouter();
   return (
     <View style={s.link}><T kind="strong">{name}</T><T kind="small" selectable numberOfLines={1}>{link}</T>

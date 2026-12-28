@@ -1,6 +1,7 @@
 // Who is signed in, and what the server says about sign-in.
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { askForTerms, get, post, useTokenFor as holdToken } from './api';
+import { clearKept } from './keep';
 import { readToken, writeToken } from './store';
 
 const Session = createContext(null);
@@ -12,7 +13,7 @@ export function SessionProvider({ children }) {
   const loadTerms = useCallback(async () => { try { setTerms((await get('/api/me/terms')).terms ?? null); } catch { setTerms(null); } }, []);
   const load = useCallback(async () => {
     setOffline(null);
-    const t = await readToken(); holdToken(t, () => setMe(null));
+    const t = await readToken(); holdToken(t, () => { clearKept(); setMe(null); });
     get('/api/config').then(setConfig, () => setConfig({}));
     if (!t) { setMe(null); return; }
     // Only the server saying "not signed in" signs someone out. No signal on set shouldn't.
@@ -22,6 +23,6 @@ export function SessionProvider({ children }) {
   useEffect(() => { askForTerms(() => { setLater(false); loadTerms(); }); }, [loadTerms]);
   useEffect(() => { setLater(false); if (me?.id) loadTerms(); else setTerms(null); }, [me?.id, loadTerms]);
   const signIn = async (t) => { await writeToken(t); holdToken(t); setMe((await get('/api/me')).user); };
-  const signOut = async () => { try { await post('/api/auth/sign-out'); } catch { /* already gone */ } await writeToken(null); holdToken(null); setMe(null); };
+  const signOut = async () => { try { await post('/api/auth/sign-out'); } catch { /* already gone */ } await writeToken(null); await clearKept(); holdToken(null); setMe(null); };
   return <Session.Provider value={{ me, config, offline, reload: load, signIn, signOut, terms, loadTerms, later, putOff: () => setLater(true), askTerms: () => setLater(false) }}>{children}</Session.Provider>;
 }

@@ -3,7 +3,7 @@
 // over a page starts the next one with its headings.
 import { linesOf, makePdf, widthOf } from '../../../web/src/lib/pdf.js';
 
-const INK = '#1c1914'; const SOFT = '#6b6353'; const RULE = '#cfc8b8'; const HAIR = '#e4dece'; const BAND = '#f7e2a0'; const M = 42; const FOOT = 40;
+const INK = '#1c1914'; const SOFT = '#6b6353'; const RULE = '#cfc8b8'; const HAIR = '#e4dece'; const BAND = '#f7e2a0'; const M = 42; const FOOT = 40; const TINT = { amber: BAND, red: '#f4c9be', green: '#cfe6c4', blue: '#cbdff0' };
 /** See-through colors come out as what they'd look like on this paper, since these PDFs have none. */
 const thin = (hex, a) => (!hex || a === undefined || a >= 1 ? hex : `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * a + [251, 248, 239][(i - 1) / 2] * (1 - a)).toString(16).padStart(2, '0')).join('')}`);
 const LH = 12.5; const S = 9.5;   // the size of ordinary words, and the room a line of them takes
@@ -55,7 +55,8 @@ export function paperPdf(title, blocks) {
       for (const t of linesOf(mid.foot ?? '', midW)) { m += 13; pdf.text(t, c, m, { size: S, color: INK, align: 'center' }); }
       y = Math.max(a, b, m) + 9; pdf.line(L, y, R, y, INK, 1.4); y += 2;
     },
-    banner({ text }) { const lines = linesOf(text, wide - 24, 'bold', 10.5); const h = lines.length * 14 + 11; room(h); pdf.box(L, y, wide, h, BAND); lines.forEach((t, i) => pdf.text(t, L + wide / 2, y + 16 + i * 14, { face: 'bold', size: 10.5, color: INK, align: 'center' })); y += h; },
+    banner({ text, tone }) { const lines = linesOf(text, wide - 24, 'bold', 10.5); const h = lines.length * 14 + 11; room(h); pdf.box(L, y, wide, h, TINT[tone] ?? BAND); lines.forEach((t, i) => pdf.text(t, L + wide / 2, y + 16 + i * 14, { face: 'bold', size: 10.5, color: INK, align: 'center' })); y += h; },
+    quote({ text, by }) { for (const [t, face, size, color] of [[text, 'bold', 10.5, INK], [by, 'regular', 8.5, SOFT]]) for (const l of t ? linesOf(t, wide - 80, face, size) : []) { room(size * 1.4); pdf.text(l, L + wide / 2, y + size, { face, size, color, align: 'center' }); y += size * 1.4; } },
     cols: ({ items }) => across(items),
     table,
     depts: ({ groups, none }) => table({ head: ['Name', 'Role', 'Call'], widths: [0, 0, 92], none, rows: groups.flatMap((g) => [{ cells: [`${g.name}${g.note ? `, ${g.note}` : ''}`, '', ''], tone: 'group' }, ...g.rows.map((r) => ({ cells: [r.name, r.role, r.time], tone: r.tone }))]) }),

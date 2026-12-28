@@ -214,8 +214,8 @@ export function cleanSheetData(d, old) {
 async function listSheets({ env, actor, params }) {
   const { project } = await needProject(env, actor, params.id);
   await needModule(env, 'calls', project.id);
-  const rows = (await env.DB.prepare('select id, day_number, total_days, shoot_date, status, version, published_at from call_sheets where project_id = ?1 order by day_number').bind(project.id).all()).results;
-  return json({ sheets: rows });
+  const rows = (await env.DB.prepare("select id, day_number, total_days, shoot_date, status, version, published_at, coalesce(json_extract(data, '$.more.unit'), '') as unit from call_sheets where project_id = ?1 order by day_number, rowid").bind(project.id).all()).results;
+  if (!(await moduleOn(env, 'cs_plus', project.id))) for (const r of rows) r.unit = ''; return json({ sheets: rows });
 }
 
 async function addSheet({ env, request, actor, params }) {

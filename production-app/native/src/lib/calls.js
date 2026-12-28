@@ -1,5 +1,6 @@
 // Call Sheets: the clock, who is called when, and the words the builder, the paper and the phone page share. A time is minutes after
 // midnight on the shoot day, and runs past 1440 for the hours after midnight, so a 2 AM wrap still comes last.
+import { callFor, mine, statusWord, TIMES } from '../../../web/src/lib/callPlus.js';
 import { MONTHS } from './dates.js';
 import { pagesOf } from './scenes.js';
 
@@ -35,8 +36,12 @@ export function dayLong(ymd) {
 /** When something happened, in the reader's own time: "Dec 27, 12:04 PM". */
 export function when(iso) { const d = iso ? new Date(iso) : null; return !d || Number.isNaN(d.getTime()) ? '' : `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}, ${clock(d.getHours() * 60 + d.getMinutes())}`; }
 
-export const crewCall = (p, data) => data.general - (data.precalls?.[p.department] || 0) + (p.offset || 0);
-export const castCall = (p, data) => data.general + (p.offset || 0);
+export const crewCall = (p, data) => callFor(p, data, data.precalls?.[p.department] || 0);
+export const castCall = (p, data) => callFor(p, data);
+/** The other times somebody has of their own that day, in the order they happen: pickup, makeup, rehearsal, on set. */
+export const ownTimes = (data, id) => { const m = mine(data, id); return m ? TIMES.filter(([k]) => m[k] !== null && m[k] !== undefined).map(([k, label]) => ({ k, label, at: m[k] })).sort((a, b) => a.at - b.at) : []; };
+/** "On call", "Fitting"... or '' for someone who's simply working. */
+export const dayIs = (data, id) => { const s = mine(data, id)?.status; return s && s !== 'work' ? statusWord(s) : ''; };
 /** One person on the sheet: when they're called and what they're doing. Someone on the studio team has no line of their own. */
 export function lineOf({ cast, crew, team = [], data }, id) {
   const a = cast.find((p) => p.id === id); if (a) return { id, name: a.name, as: a.character, call: castCall(a, data), character: a.character };
@@ -50,9 +55,9 @@ export function dayPlan({ data, setups = [], scenes = [] }, line) {
   return rows.map((r) => { const sc = scenes.find((s) => s.number === r.scene && r.scene); return { ...r, scenePages: sc?.eighths ? pagesOf(sc.eighths) : '', mine: Boolean(me && sc?.characters?.some((n) => n.toLowerCase() === me)) }; });
 }
 /** The few times that shape someone's day, in order, theirs lit. */
-export function keyTimes({ data }, call) {
-  const meals = data.schedule.filter((r) => r.meal).map((r) => ({ at: r.time, label: r.text || 'Meal' }));
-  return [{ at: call, label: 'Your call', me: true }, ...(call === data.general ? [] : [{ at: data.general, label: 'General crew call' }]), { at: data.shooting, label: 'First shot' }, ...meals, { at: data.wrap, label: 'Estimated wrap' }]
+export function keyTimes({ data }, call, id) {
+  const meals = data.schedule.filter((r) => r.meal).map((r) => ({ at: r.time, label: r.text || 'Meal' })); const own = id ? ownTimes(data, id).map((t) => ({ at: t.at, label: t.label, own: true })) : [];
+  return [{ at: call, label: 'Your call', me: true }, ...own, ...(call === data.general ? [] : [{ at: data.general, label: 'General crew call' }]), { at: data.shooting, label: 'First shot' }, ...meals, { at: data.wrap, label: 'Estimated wrap' }]
     .map((x, i) => ({ ...x, i })).sort((a, b) => a.at - b.at || a.i - b.i).map(({ i, ...x }) => x);   // eslint-disable-line no-unused-vars
 }
 export const inOrder = (rows) => rows.every((r, i) => !i || rows[i - 1].time <= r.time);
@@ -71,4 +76,6 @@ export const mapFor = (address) => `https://www.google.com/maps/search/?api=1&qu
 export const SCENE_STATE = [['', 'Not marked'], ['complete', 'Complete'], ['partial', 'Partial'], ['not_shot', 'Not shot']];
 export const PEOPLE_STATE = [['present', 'Present'], ['late', 'Late'], ['absent', 'Absent']];
 export const wordFor = (list, v) => list.find(([k]) => k === v)?.[1] ?? '';
+/** "in 45 minutes", "1 h 30 min". */
+export const spell = (m) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}`);
 export const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;

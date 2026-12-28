@@ -20,6 +20,7 @@ import EditorCard from '../../../components/EditorCard';
 import ExpenseCard, { expenseTitle } from '../../../components/ExpenseCard';
 import FloorCard, { floorTitle } from '../../../components/FloorCard';
 import FrameCard, { frameTitle } from '../../../components/FrameCard';
+import InfoCard, { infoTitle } from '../../../components/InfoCard';
 import PayCard from '../../../components/PayCard';
 import ReadyCard, { readyTitle } from '../../../components/ReadyCard';
 import SceneCard from '../../../components/SceneCard';
@@ -46,6 +47,7 @@ const PANELS = {
   expenses: { Card: ExpenseCard, title: expenseTitle },
   floors: { Card: FloorCard, title: floorTitle },
   boards: { Card: FrameCard, title: frameTitle },
+  info: { Card: InfoCard, title: infoTitle },
   pay: { Card: PayCard, title: (o) => (o.kind === 'rate' ? 'Rate' : 'Timecard') },
   ready: { Card: ReadyCard, title: readyTitle },
   script: { Card: SceneCard, title: (o) => `Scene ${o.number}` },

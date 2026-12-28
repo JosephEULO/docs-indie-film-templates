@@ -19,6 +19,7 @@ import Dates from '../../../components/Dates';
 import Union from '../../../components/Union';
 import Editor from '../../../components/Editor';
 import Expenses from '../../../components/Expenses';
+import Info from '../../../components/Info';
 import Pay from '../../../components/Pay';
 import FloorPlan from '../../../components/FloorPlan';
 import { ProjectPlan } from '../../../components/Plan';
@@ -28,12 +29,13 @@ import Registry from '../../../components/Registry';
 import Script from '../../../components/Script';
 import Settings from '../../../components/Settings';
 import Shots from '../../../components/Shots';
+import Slate from '../../../components/Slate';
 import Storyboards from '../../../components/Storyboards';
 import Stripboard from '../../../components/Stripboard';
 import { ProjectVision } from '../../../components/Vision';
 import { ErrorNote, OnTheWeb, T, Toggle } from '../../../components/ui';
 
-const HERE = { idea: ProjectIdea, business: Business, cast: Cast, union: Union, calls: Calls, registry: Registry, cot: Cot, script: Script, shots: Shots, pay: Pay, expenses: Expenses, budget: Budget, budgets: Budgets, dates: Dates, binder: Binder, settings: Settings };
+const HERE = { idea: ProjectIdea, business: Business, cast: Cast, union: Union, calls: Calls, registry: Registry, cot: Cot, script: Script, shots: Shots, slate: Slate, pay: Pay, expenses: Expenses, budget: Budget, budgets: Budgets, dates: Dates, binder: Binder, settings: Settings };
 
 export default function Center() {
   const { at = '' } = useLocalSearchParams(); const x = useProject(); const { layout } = useLayout();
@@ -45,6 +47,7 @@ export default function Center() {
   if (at === 'boards') return <Storyboards key={x.project.id} x={x} />;
   if (at === 'vision') return <ProjectVision key={x.project.id} x={x} />;
   if (at === 'casting') return <Casting key={x.project.id} x={x} />;   // its tabs stay put while the lists scroll
+  if (at === 'info') return <Info key={x.project.id} x={x} />;
   if (at === 'ready') return <Ready key={x.project.id} x={x} />;
   if (at === 'plan') return <ProjectPlan key={x.project.id} x={x} />;
   return (

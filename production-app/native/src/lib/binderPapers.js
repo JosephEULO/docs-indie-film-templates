@@ -5,6 +5,8 @@ import { STATES } from '../../../web/src/lib/datesBoard.js';
 import { addUp } from '../../../web/src/lib/twoBudgets.js';
 import { noticeOf, sidesOf, whoHas } from '../../../web/src/lib/casting.js';
 import * as R from '../../../web/src/lib/ready.js';
+import { kindName } from '../../../web/src/lib/infoPage.js';
+import { MARKS, nameOf as takeName } from '../../../web/src/lib/slate.js';
 import * as U from '../../../web/src/lib/unionCheck.js';
 import { laidOut, spanOf, whoWorks } from '../../../web/src/lib/shootPlan.js';
 import { FRAME, fromAbove, hasPlan, lettersOf, planOf } from '../../../web/src/lib/floorPlan.js';
@@ -113,6 +115,14 @@ export function peoplePaper(c, people) {
 /** The roles and who has each one. Everyone else who auditioned, and what was said about anybody, stays out of the binder. */
 export const rolesPaper = (c, { casting: now, scenes }) => [top(c, 'Roles', [['Cast', `${now.roles.filter((r) => whoHas(now, r)).length} of ${now.roles.length}`]]), { kind: 'table', title: '', head: ['Role', 'Size', 'Played by', 'Pages read at the audition'], widths: [0, 82, 0, 0], bold: 0, rows: now.roles.map((r) => ({ cells: [r.name || 'No name yet', r.type, whoHas(now, r)?.name ?? 'Not cast yet', sidesOf(r, scenes).map((s) => `Scene ${s.number}`).join(', ')] })) }];
 const sheet = (c, title, count, head, widths, rows) => [top(c, title, [count]), { kind: 'table', title: '', head, widths, bold: 0, rows: rows.map((cells) => ({ cells })) }];
+/** The information page's own two lists. The people on it are in the cast and crew list. */
+export const infoPaper = (c, { places, vendors }) => only([top(c, 'Places and vendors', [['Places', String(places.length)], ['Vendors', String(vendors.length)]]), places.length > 0 && { kind: 'table', title: 'Places', head: ['Where', 'For', 'Contact', 'Good to know'], widths: [0, 82, 0, 0], bold: 0, rows: places.map((p) => ({ cells: [[p.name || 'No name yet', p.address].filter(Boolean).join('\n'), kindName(p.kind), [p.contact, p.phone].filter(Boolean).join('\n'), p.note] })) },
+  vendors.length > 0 && { kind: 'table', title: 'Vendors', head: ['Who', 'What', 'Contact', 'When'], widths: [0, 0, 0, 0], bold: 0, rows: vendors.map((v) => ({ cells: [[v.name || 'No name yet', v.note].filter(Boolean).join('\n'), v.what, [v.contact, v.phone, v.email, v.link].filter(Boolean).join('\n'), v.when] })) }]);
+/** Every take that was slated, a day at a time, the way a script supervisor's list reads. */
+export function takesPaper(c, takes, days) {
+  const known = new Map(days.map((d) => [d.id, `Day ${d.day}${d.date ? `, ${day(d.date)}` : ''}`])); const by = new Map(); for (const t of takes) { const k = known.has(t.day) ? t.day : ''; by.set(k, [...(by.get(k) ?? []), t]); }
+  return [top(c, 'Takes', [['Takes', String(takes.length)], ['Good', String(takes.filter((t) => t.mark === 'good').length)]]), ...[...by].map(([k, list]) => ({ kind: 'table', title: known.get(k) ?? 'Not on a day', head: ['Shot', 'Take', 'Cameras', 'Sound', 'In it', 'Note', ''], widths: [52, 36, 74, 50, 0, 0, 66], bold: 0, rows: list.map((t) => ({ cells: [takeName(t), String(t.take), Object.values(t.rolls).join(' '), t.sound, t.who.join(', '), t.note, MARKS.find(([m]) => m === t.mark)?.[1] ?? ''] })) }))];
+}
 export const placesPaper = (c, all) => { const list = R.placesOf(all.ready, all); return sheet(c, 'Places', ['Locked', `${list.filter((p) => p.id && p.locked).length} of ${list.filter((p) => p.id).length}`], ['In the script', 'Where', 'Contact', ''], [0, 0, 0, 70], list.flatMap((p) => (p.spots.length ? (p.locked ? [p.locked] : p.spots) : [null]).map((s) => [[p.id ? p.name : '', placeLine(p)].filter(Boolean).join('\n'), s ? [s.name || 'No name yet', s.address].filter(Boolean).join('\n') : 'Not found yet', s ? [s.contact, s.phone].filter(Boolean).join('\n') : '', s ? spotWord(s)[0] : '']))); };
 export const thingsPaper = (c, all) => { const list = R.thingsOf(all.ready, all); return sheet(c, 'Props, wardrobe and equipment', ['In hand', `${list.filter((t) => t.a.got).length} of ${list.filter((t) => t.a.source !== 'without').length}`], ['What', 'Needed', 'From', 'In hand'], [0, 0, 0, 60], list.map((t) => [t.name || 'No name yet', needLine(t), t.settled ? thingLine(t) : 'Not settled yet', t.a.got ? 'Yes' : ''])); };
 export const papersPaper = (c, all) => { const list = R.papersOf(all.ready, all); return sheet(c, 'Paperwork', ['Done', `${list.filter((p) => p.state === 'done').length} of ${list.filter((p) => p.state !== 'none').length}`], ['Paper', 'With', 'Good until', ''], [0, 0, 90, 80], list.map((p) => [p.name, p.cot?.party || p.a.who, p.a.until ? day(p.a.until) : '', p.later && !p.state ? 'Can wait' : paperWord(p)[0]])); };

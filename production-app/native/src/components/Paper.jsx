@@ -4,6 +4,8 @@ import { Linking, StyleSheet, Text, View } from 'react-native';
 import { f } from '../theme';
 
 const INK = '#1c1914'; const SOFT = '#665e4e'; const LINE = '#dcd5c4';
+/** A banner in the colour somebody picked for it, light enough to print. */
+const TINT = { amber: '#f7e2a0', red: '#f4c9be', green: '#cfe6c4', blue: '#cbdff0' };
 const P = ({ kind, style, ...p }) => <Text maxFontSizeMultiplier={1.6} {...p} style={[s.p, kind && s[kind], style]} />;
 const Facts = ({ list }) => list.map(([k, v]) => <P key={k}><Text style={s.dim}>{k}  </Text>{v}</P>);
 
@@ -25,7 +27,8 @@ const DRAW = {
     const right = <View key="r" style={wide && { flex: 1 }}><P kind="label">{b.right.label}</P><Facts list={b.right.facts} /></View>;
     return <View style={[s.head, wide && { flexDirection: 'row', alignItems: 'flex-start' }]}>{wide ? [left, mid, right] : [mid, right, left]}</View>;
   },
-  banner: ({ b }) => <P kind="banner">{b.text}</P>,
+  banner: ({ b }) => <P kind="banner" style={b.tone && { backgroundColor: TINT[b.tone] }}>{b.text}</P>,
+  quote: ({ b }) => <View><P kind="h" style={{ textAlign: 'center' }}>{b.text}</P>{b.by ? <P kind="dim" style={{ textAlign: 'center' }}>{b.by}</P> : null}</View>,
   cols: ({ b, w }) => { const n = w >= 720 ? Math.min(3, b.items.length) : w >= 460 ? 2 : 1; return <View style={s.cols}>{b.items.map((i) => <View key={i.label} style={{ width: `${100 / n}%`, paddingRight: 14, paddingBottom: 8 }}><P kind="label">{i.label}</P><P>{i.text}</P>{i.small ? <P kind="dim">{i.small}</P> : null}{i.map ? <P accessibilityRole="link" onPress={() => Linking.openURL(i.map)} style={{ textDecorationLine: 'underline' }}>Open the map</P> : null}</View>)}</View>; },
   table: ({ b }) => {
     const cell = (i) => (b.widths[i] ? { width: b.widths[i] } : { flex: 1, minWidth: 0 });
