@@ -96,3 +96,6 @@ export const asAdmin = (row) => Boolean(row.studio_id) && row.action.startsWith(
 
 /** What a Super Admin hears about on their own dashboard. Everything else waits in the log until it's looked for. */
 export const NEWS = ['account_deletion_requested', 'account_deletion_cancelled', 'account_deletion_approved', 'account_deleted', 'studio_deleted_with_account', 'studio_handed_over', 'studio_created', 'admin_user_changed'];
+
+/** What stays with Super Admins even in a studio's own log: a report is private, and its owner may be who it's about. */
+export const NOT_FOR_STUDIOS = ['report_closed', 'admin_report_closed'];

@@ -3,7 +3,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { startWorker, seedProduction } from './harness.mjs';
-import { actionsOf, asAdmin, baseOf, KINDS, kindOf, NEWS, sentence, tell } from '../web/src/lib/activity.js';
+import { actionsOf, asAdmin, baseOf, KINDS, kindOf, NEWS, NOT_FOR_STUDIOS, sentence, tell } from '../web/src/lib/activity.js';
 import { byDay, foldRows } from '../native/src/lib/activity.js';
 import { board, say } from '../native/src/lib/home.js';
 
@@ -12,10 +12,10 @@ const log = async (q = '', who = S.dana) => (await w.call('GET', `/api/admin/log
 before(async () => { w = await startWorker('activity'); S = await seedProduction(w, { modules: ['cast'] }); });
 after(async () => { await w?.dispose(); });
 
-test('it has its own switch, off, no project switches it, and only a Super Admin reads it', async () => {
+test('it has its own switch, off, no project switches it, and only a Super Admin reads all of it', async () => {
   const m = (await w.call('GET', '/api/admin', undefined, S.dana)).data.modules.find((x) => x.id === 'activity_log'); assert.deepEqual([m.enabled, m.label], [false, 'Activity log for every studio and account']);
   assert.ok(!(await w.call('GET', `/api/projects/${S.project}`, undefined, S.joey)).data.modules.some((x) => x.id === 'activity_log')); assert.equal((await log()).code, 'module_off'); assert.equal((await me(S.dana)).activityNew, null); assert.equal((await me(S.joey)).activityNew, undefined);
-  await on('activity_log'); assert.ok((await log()).rows.length > 5); assert.equal((await w.call('GET', '/api/admin/log', undefined, S.joey)).status, 403, 'a studio\'s owner doesn\'t read it'); assert.equal((await w.call('GET', `/api/admin/log?studio=${S.studio}`, undefined, S.joey)).status, 403); assert.equal((await w.call('GET', '/api/admin/log')).status, 401);
+  await on('activity_log'); assert.ok((await log()).rows.length > 5); assert.equal((await w.call('GET', '/api/admin/log', undefined, S.joey)).status, 403, 'a studio\'s owner doesn\'t read the whole log'); assert.equal((await w.call('GET', `/api/admin/log?studio=${S.studio}`, undefined, S.joey)).status, 403); assert.equal((await w.call('GET', '/api/admin/log')).status, 401);
 });
 test('everything the server writes down has its own sentence', () => {
   const src = readdirSync('worker/src/modules').map((f) => readFileSync(`worker/src/modules/${f}`, 'utf8')).join('\n'); const found = new Set();
@@ -43,9 +43,33 @@ test('one studio\'s log, one account\'s log, and one kind at a time', async () =
   assert.equal((await w.call('GET', '/api/admin/log?person=nobody', undefined, S.dana)).status, 404); const people = (await log(`?studio=${S.studio}&kind=people`)).rows; assert.ok(people.length && people.every((r) => kindOf(r.action) === 'people')); assert.ok((await log(`?kind=nonsense`)).rows.length);
   await w.call('PATCH', `/api/projects/${S.project}`, { title: 'Static Bloom' }, S.dana); const r = (await log(`?person=${await idOf(S.dana)}&kind=studio`)).rows[0]; assert.deepEqual([sentence(r), asAdmin(r), r.project_title], ['Dana Admin changed the title', true, 'Static Bloom']);
 });
+test('a studio\'s owner reads their own studio\'s log and nobody else\'s', async () => {
+  const kira = await w.community('tok-member-kira-000000000000'); const hers = (await w.call('GET', '/api/studios', undefined, kira)).data.studios.find((s) => s.name === 'Kira Films').id; const at = (id, q = '') => `/api/studios/${id}/log${q}`; const read = async (path, who) => { const r = await w.call('GET', path, undefined, who); return { status: r.status, ...r.data }; };
+  const own = await read(at(S.studio), S.joey); assert.equal(own.status, 200); assert.ok(own.rows.length > 5 && own.rows.every((r) => r.studio_id === S.studio)); assert.ok(own.people.some((p) => p.name === 'Joseph A. Eulo') && own.people.every((p) => !('email' in p))); assert.deepEqual(own.projects.map((p) => p.id), [S.project]); assert.equal(own.news, undefined);
+  assert.deepEqual(says((await read(at(hers), kira)).rows), ['Kira Santos started a studio, Kira Films']);
+  for (const [path, who, status] of [[at(hers), S.joey, 404], [at(S.studio), kira, 404], [at(S.studio), undefined, 401], [at('nobody'), S.joey, 404], ['/api/admin/log', kira, 403], [`/api/admin/log?studio=${hers}`, kira, 403]]) { const r = await read(path, who); assert.deepEqual([r.status, r.rows], [status, undefined], path); }
+  // Asking for another studio in the address, another studio's project or another studio's person never widens it.
+  assert.ok((await read(at(S.studio, `?studio=${hers}`), S.joey)).rows.every((r) => r.studio_id === S.studio)); assert.deepEqual((await read(at(hers, `?project=${S.project}`), kira)).rows, []); const idOf = async (who) => (await me(who)).id;
+  const dana = await idOf(S.dana); assert.deepEqual((await read(at(hers, `?person=${dana}`), kira)).rows, []); assert.deepEqual((await read(at(hers, '?person=nobody'), kira)).rows, [], 'an account that isn\'t there answers the same'); assert.deepEqual((await read(at(hers, `?before=99999999&studio=${S.studio}`), kira)).rows.map((r) => r.studio_id), [hers]);
+  // What a Super Admin does in their studio shows, with who it was.
+  const by = (await read(at(S.studio, `?person=${dana}`), S.joey)).rows; assert.ok(by.length && by.every((r) => r.actor_id === dana)); assert.ok(by.some((r) => asAdmin(r) && r.actor_name === 'Dana Admin'));
+});
+test('only the owner: teammates don\'t read it, and being taken off the team ends it', async () => {
+  const kira = await w.community('tok-member-kira-000000000000'); const id = (await me(kira)).id; const path = `/api/studios/${S.studio}/log`; const st = async (who) => (await w.call('GET', `/api/studios/${S.studio}`, undefined, who)).data;
+  for (const role of ['viewer', 'editor', 'producer']) { await w.call('POST', `/api/studios/${S.studio}/team`, { email: 'kira@example.com', role }, S.joey); const r = await w.call('GET', path, undefined, kira); assert.deepEqual([r.status, r.data.rows], [403, undefined], role); assert.equal((await st(kira)).apps.log, false); }
+  await w.db.prepare("update studio_members set role = 'owner' where studio_id = ?1 and user_id = ?2").bind(S.studio, id).run(); assert.equal((await w.call('GET', path, undefined, kira)).status, 200); await w.call('DELETE', `/api/studios/${S.studio}/team/${id}`, undefined, S.joey); assert.equal((await w.call('GET', path, undefined, kira)).status, 404);
+  assert.deepEqual([(await st(S.joey)).apps.log, (await st(S.dana)).apps.log, (await w.call('GET', path, undefined, S.dana)).status], [true, true, 200]);
+  await on('activity_log', false); assert.deepEqual([(await st(S.joey)).apps.log, (await w.call('GET', path, undefined, S.joey)).data.code], [false, 'module_off']); await on('activity_log');
+});
+test('a report about something in the studio stays between Super Admins', async () => {
+  await w.db.prepare('insert into activity_log (actor_id, studio_id, action, detail) values (?1, ?2, \'admin_report_closed\', \'{"report":"r1","kind":"story","outcome":"removed"}\')').bind((await me(S.dana)).id, S.studio).run(); assert.ok(NOT_FOR_STUDIOS.includes('admin_report_closed'));
+  for (const q of ['', '?kind=access', `?person=${(await me(S.dana)).id}`]) assert.ok(!(await w.call('GET', `/api/studios/${S.studio}/log${q}`, undefined, S.joey)).data.rows.some((r) => /report_closed/.test(r.action)), q);
+  assert.ok((await log(`?studio=${S.studio}`)).rows.some((r) => r.action === 'admin_report_closed'), 'they still see it themselves');
+});
 test('long logs come a page at a time', async () => {
   for (let i = 0; i < 70; i += 1) await w.db.prepare('insert into activity_log (studio_id, action, detail) values (?1, \'cot_defaults_saved\', \'{}\')').bind(S.studio).run();
   const a = await log(`?studio=${S.studio}`); assert.deepEqual([a.rows.length, a.more], [60, true]); const b = await log(`?studio=${S.studio}&before=${a.rows.at(-1).id}`); assert.ok(b.rows.length > 10 && !b.more && b.rows[0].id < a.rows.at(-1).id);
+  const own = async (q) => (await w.call('GET', `/api/studios/${S.studio}/log${q}`, undefined, S.joey)).data; const c = await own(''); const d = await own(`?before=${c.rows.at(-1).id}`); assert.deepEqual([c.rows.length, c.more, d.more, d.people], [60, true, false, undefined]); assert.ok(d.rows.every((r) => r.studio_id === S.studio));
 });
 test('a Super Admin hears about what matters, until they\'ve looked', async () => {
   await on('my_dashboard'); const need = async (who = S.dana) => (await w.call('GET', '/api/me/home', undefined, who)).data.needs.find((n) => n.kind === 'news'); const first = await log(); assert.deepEqual(says(first.news), ['Kira Santos started a studio, Kira Films', 'Joseph A. Eulo started a studio, First Frame Films']);

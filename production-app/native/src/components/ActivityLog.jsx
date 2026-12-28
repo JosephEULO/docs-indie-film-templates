@@ -1,5 +1,6 @@
-// The activity log (module 'activity_log'), for Super Admins: everything done in the app in plain words, day by day, for one studio, one
-// account or one kind of thing. What's new since they last looked sits on top, and opening this is what counts as looking.
+// The activity log (module 'activity_log'): everything done in the app in plain words, day by day, for one studio, one account or one kind
+// of thing. Super Admins read all of it, with what's new since they last looked on top (opening it counts as looking). A studio's owner
+// reads their own studio's part.
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -16,28 +17,40 @@ import { Btn, ErrorNote, Loading, T } from './ui';
 const TINT = { studio: c.prep, people: c.story, money: c.delivery, story: c.post, shoot: c.shoot, access: c.gold };
 const timeOf = (iso) => { const d = new Date(iso); return clock(d.getHours() * 60 + d.getMinutes()); };
 
+/** Super Admin's own: every studio and every account. */
 export default function ActivityLog({ d, q }) {
-  const { reload: again } = useSession(); const router = useRouter(); const a = useAction(); const [room, setRoom] = useState(0); const [older, setOlder] = useState({ key: '', rows: [], more: false });
-  const want = ['studio', 'person', 'kind'].filter((k) => q[k]).map((k) => `${k}=${encodeURIComponent(q[k])}`).join('&'); const r = useLoad(() => get(`/api/admin/log${want ? `?${want}` : ''}`), [want]);
-  const names = Object.fromEntries(d.modules.map((m) => [m.id, m.label])); const newest = r.data?.newest; const [seen, setSeen] = useState(0);
-  useEffect(() => { if (newest && newest !== seen) { setSeen(newest); put('/api/admin/log/seen', { upTo: newest }).then(again, () => {}); } }, [newest, seen, again]);
-  const set = (k, v) => { const n = { ...q, [k]: v }; router.setParams({ studio: n.studio || undefined, person: n.person || undefined, kind: n.kind || undefined }); };
+  const { reload: again } = useSession(); const [seen, setSeen] = useState(0); const names = Object.fromEntries(d.modules.map((m) => [m.id, m.label]));
+  const looked = (newest) => { if (newest && newest !== seen) { setSeen(newest); put('/api/admin/log/seen', { upTo: newest }).then(again, () => {}); } };
+  return <LogView base="/api/admin/log" q={q} names={names} looked={looked} intro="Every studio and every account. A studio's owner can read their own studio's part. Only Super Admins see the rest."
+    picks={() => [['studio', 'Studio', [['', 'Every studio'], ...d.studios.map((x) => [x.id, x.name])]], ['person', 'Account', [['', 'Everyone'], ...d.users.map((u) => [u.id, `${u.name || u.email}`])]]]} />;
+}
+
+/** One studio's, for its owner: the same list, without the studio to pick and without what's private to Super Admins. */
+export function StudioLog({ id, q, modules }) {
+  return <LogView base={`/api/studios/${id}/log`} q={q} names={Object.fromEntries(modules.map((m) => [m.id, m.label]))} oneStudio intro="Who did what in this studio, and when. Only its owner and Super Admins see this."
+    picks={(r) => [['person', 'Who', [['', 'Everyone'], ...(r?.people ?? []).map((u) => [u.id, u.name || 'Someone'])]], ['project', 'Project', [['', 'Every project'], ...(r?.projects ?? []).map((p) => [p.id, p.title])]]]} />;
+}
+
+function LogView({ base, q, names, picks, intro, looked, oneStudio }) {
+  const router = useRouter(); const a = useAction(); const [room, setRoom] = useState(0); const [older, setOlder] = useState({ key: '', rows: [], more: false });
+  const chosen = (n) => ({ studio: n.studio || undefined, project: n.project || undefined, person: n.person || undefined, kind: n.kind || undefined });
+  const want = ['studio', 'project', 'person', 'kind'].filter((k) => q[k]).map((k) => `${k}=${encodeURIComponent(q[k])}`).join('&'); const r = useLoad(() => get(`${base}${want ? `?${want}` : ''}`), [base, want]);
+  const newest = r.data?.newest; useEffect(() => { looked?.(newest); }, [newest]);
+  const set = (k, v) => router.setParams(chosen({ ...q, [k]: v })); const all = [...picks(r.data), ['kind', 'What was done', [['', 'Everything'], ...KINDS]]];
   const extra = older.key === want ? older : null; const rows = [...(r.data?.rows ?? []), ...(extra?.rows ?? [])]; const more = extra ? extra.more : r.data?.more; const news = r.data?.news ?? []; const wide = room >= 600; const half = { marginTop: 0, width: wide ? Math.min(220, Math.floor((room - 20) / 3)) : room ? Math.floor((room - 10) / 2) : '48%' };
-  const next = () => a.run(async () => { const o = await get(`/api/admin/log?${want ? `${want}&` : ''}before=${rows.at(-1).id}`); setOlder({ key: want, rows: [...(extra?.rows ?? []), ...o.rows], more: o.more }); });
+  const next = () => a.run(async () => { const o = await get(`${base}?${want ? `${want}&` : ''}before=${rows.at(-1).id}`); setOlder({ key: want, rows: [...(extra?.rows ?? []), ...o.rows], more: o.more }); });
   return (
     <View key="log" onLayout={(e) => setRoom(e.nativeEvent.layout.width)} style={{ gap: 18 }}>
-      <T>Every studio and every account. Only Super Admins see this.</T>
+      <T>{intro}</T>
       {news.length > 0 && <View style={s.news}><T kind="h2" accessibilityRole="header">New since you last looked</T>{news.map((x) => <Entry key={x.id} x={x} names={names} wide={wide} dated />)}</View>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
-        <Pick bare label="Studio" value={q.studio ?? ''} options={[['', 'Every studio'], ...d.studios.map((x) => [x.id, x.name])]} onChange={(v) => set('studio', v)} style={wide ? half : { ...half, width: '100%' }} />
-        <Pick bare label="Account" value={q.person ?? ''} options={[['', 'Everyone'], ...d.users.map((u) => [u.id, `${u.name || u.email}`])]} onChange={(v) => set('person', v)} style={half} />
-        <Pick bare label="What was done" value={q.kind ?? ''} options={[['', 'Everything'], ...KINDS]} onChange={(v) => set('kind', v)} style={half} />
-        {want ? <Btn small quiet style={{ alignSelf: 'center' }} onPress={() => router.setParams({ studio: undefined, person: undefined, kind: undefined })}>Show it all</Btn> : null}
+        {all.map(([k, label, options], i) => <Pick key={k} bare label={label} value={q[k] ?? ''} options={options} onChange={(v) => set(k, v)} style={wide || i > 0 ? half : { ...half, width: '100%' }} />)}
+        {want ? <Btn small quiet style={{ alignSelf: 'center' }} onPress={() => router.setParams(chosen({}))}>Show it all</Btn> : null}
       </View>
       <ErrorNote error={r.error ?? a.error} />
       {!r.data ? (r.error ? <Btn onPress={r.reload}>Try again</Btn> : <Loading />) : (
         <View style={[{ gap: 22 }, r.loading && { opacity: 0.5 }]}>
-          {byDay(rows).map((g) => <View key={g.key}><T kind="h2" accessibilityRole="header" style={{ marginBottom: 2 }}>{g.name}</T>{g.runs.map((run) => <Run key={run[0].id} run={run} names={names} wide={wide} q={q} />)}</View>)}
+          {byDay(rows).map((g) => <View key={g.key}><T kind="h2" accessibilityRole="header" style={{ marginBottom: 2 }}>{g.name}</T>{g.runs.map((run) => <Run key={run[0].id} run={run} names={names} wide={wide} q={oneStudio ? { ...q, studio: 'this' } : q} />)}</View>)}
           {!rows.length && <T>{want ? 'Nothing like that yet.' : 'Nothing has been done yet.'}</T>}
           {more && <Btn disabled={a.busy} onPress={next}>Show older</Btn>}
         </View>

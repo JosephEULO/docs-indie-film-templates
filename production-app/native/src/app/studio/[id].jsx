@@ -39,6 +39,7 @@ export default function Studio() {
     !chooses && apps?.story_dept && { icon: 'ideas', to: `/studio/${id}/story`, title: 'Story Department', line: 'Napkin ideas and scripts, before they\'re projects' },
     !chooses && apps?.studio_list && { icon: 'team', to: `/studio/${id}/list`, title: 'What You Got', line: 'Your people, places and gear, for every project' },
     !chooses && apps?.archive && { icon: 'delivery', to: `/studio/${id}/history`, title: 'History', line: 'The films you finished and kept' },
+    !chooses && apps?.log && { icon: 'activity', to: `/studio/${id}/log`, title: 'Activity log', line: 'Who did what in this studio, and when' },
   ].filter(Boolean);
   const cols = width >= 1500 ? 3 : layout === 'compact' && width < 440 ? 1 : 2;
 
@@ -47,10 +48,11 @@ export default function Studio() {
     body: (
       <View>
         {(list.data?.studios ?? [{ id, name: studio.name }]).map((x) => <ListRow key={x.id} to={`/studio/${x.id}`} on={x.id === id} replace>{x.name}{x.role === 'admin' ? ` (${x.owner_name})` : ''}</ListRow>)}
-        {(apps?.story_dept || apps?.studio_list || apps?.archive) && <View style={s.group}><T kind="strong">In this studio</T>
+        {(apps?.story_dept || apps?.studio_list || apps?.archive || apps?.log) && <View style={s.group}><T kind="strong">In this studio</T>
           {apps.story_dept && <Btn small accessibilityRole="link" onPress={() => router.push(`/studio/${id}/story`)}>Story Department</Btn>}
           {apps.studio_list && <Btn small accessibilityRole="link" onPress={() => router.push(`/studio/${id}/list`)}>What You Got</Btn>}
-          {apps.archive && <Btn small accessibilityRole="link" onPress={() => router.push(`/studio/${id}/history`)}>History</Btn>}</View>}
+          {apps.archive && <Btn small accessibilityRole="link" onPress={() => router.push(`/studio/${id}/history`)}>History</Btn>}
+          {apps.log && <Btn small accessibilityRole="link" onPress={() => router.push(`/studio/${id}/log`)}>Activity log</Btn>}</View>}
         <View style={s.group}><T kind="strong">{me.inviteOnly && !me.canCreateStudios ? 'A studio of your own' : 'New studio'}</T>{me.inviteOnly && !me.canCreateStudios ? <RequestAccess /> : <NewStudio onMade={(n) => { list.reload(); router.replace(`/studio/${n}`); }} />}</View>
       </View>
     ),
@@ -65,7 +67,7 @@ export default function Studio() {
       schedule={chooses && pick ? <Schedule project={full ?? pick} narrow={layout !== 'desk'} /> : null}
       bar={chooses && pick ? (x) => <PageBar to={(at) => `/project/${pick.id}/${at}`} {...x} /> : null}>
       <ScrollView contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, gap: 18 }}>
-        {asAdmin && <T kind="small">You're viewing this studio as Super Admin. What you change here is logged.</T>}
+        {asAdmin && <T kind="small">You're viewing this studio as Super Admin. What you change here is logged{apps?.log ? ', and the studio\'s owner can read it' : ''}.</T>}
         <View style={s.head}><T kind="title" accessibilityRole="header" style={{ flexShrink: 1 }}>{many}</T>{canEdit && <Btn small main={!chooses} accessibilityRole="link" onPress={() => router.push(`/studio/${id}/new`)}>Set up a new project</Btn>}</View>
         {doors.length > 0 && <View style={width >= 600 ? s.doors : { gap: 12 }}>{doors.map((d) => <Door key={d.to} {...d} grow={width >= 600} />)}</View>}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', margin: -7 }}>

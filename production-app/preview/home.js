@@ -2,7 +2,7 @@
 // cast, sheets, hours and receipts as every other screen, so signing or approving something there takes it off the list here.
 import { deliveryPlan, personState, SIGNED_STATUSES } from '../worker/src/delivery.js';
 import { teamNeeds, yourNeeds } from '../worker/src/needs.js';
-import { actionsOf, NEWS } from '../web/src/lib/activity.js';
+import { actionsOf, NEWS, NOT_FOR_STUDIOS } from '../web/src/lib/activity.js';
 import { sampleLog } from './activity.js';
 
 export function makeHome({ rec, studio, ok, copy, people, calls, money, dates, fests, shelf }) {
@@ -44,6 +44,14 @@ export function makeHome({ rec, studio, ok, copy, people, calls, money, dates, f
       const q = new URLSearchParams(path.split('?')[1]); const u = admin.users.find((x) => x.id === q.get('person')); const kind = q.get('kind') && actionsOf(q.get('kind')); const any = ['studio', 'person', 'kind', 'before'].some((k) => q.get(k));
       const rows = log.filter((x) => (!q.get('studio') || x.studio_id === q.get('studio')) && (!u || x.actor_id === u.id || [x.detail.user, x.detail.person, x.detail.email].includes(u.email)) && (!kind || kind.includes(x.action)) && (!q.get('before') || x.id < Number(q.get('before'))));
       return ok(copy({ rows: rows.slice(0, 60), more: rows.length > 60, ...(any ? {} : { news: news(), newest: log[0].id }) }));
+    }
+    let own = /^\/api\/studios\/([^/?]+)\/log(?:\?|$)/.exec(path);
+    if (own) {
+      if (!logOn()) return ok({ error: 'This part of the app is switched off.', code: 'module_off' }, 403);
+      const q = new URLSearchParams(path.split('?')[1]); const kind = q.get('kind') && actionsOf(q.get('kind')); const mine = log.filter((x) => x.studio_id === own[1] && !NOT_FOR_STUDIOS.includes(x.action));
+      const rows = mine.filter((x) => (!q.get('person') || x.actor_id === q.get('person')) && (!q.get('project') || x.project_id === q.get('project')) && (!kind || kind.includes(x.action)) && (!q.get('before') || x.id < Number(q.get('before'))));
+      const once = (list) => [...new Map(list.filter(([id]) => id).map((x) => [x[0], x])).values()].sort((a, b) => a[1].localeCompare(b[1]));
+      return ok(copy({ rows: rows.slice(0, 60), more: rows.length > 60, people: once(mine.map((x) => [x.actor_id, x.actor_name])).map(([id, name]) => ({ id, name })), projects: once(mine.map((x) => [x.project_id, x.project_title])).map(([id, title]) => ({ id, title })) }));
     }
     if (path === '/api/admin/modules/invite_only') access.inviteOnly = Boolean(b.enabled);
     if (path === '/api/admin/access') return ok(copy(access));

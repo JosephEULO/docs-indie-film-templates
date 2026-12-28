@@ -24,7 +24,7 @@ export function Shelf({ copies, admin, onChanged }) {
 }
 function Drop({ k, onChanged }) {
   const a = useAction(); const [on, set] = useState(false); const [why, setWhy] = useState(''); if (!on) return <View style={{ flexDirection: 'row' }}><Btn small quiet onPress={() => set(true)}>Take it out of the history</Btn></View>;
-  return <View style={{ gap: 10, maxWidth: 520, alignItems: 'flex-start' }}><Field label="Why it's coming out" value={why} onChangeText={setWhy} maxLength={300} style={{ alignSelf: 'stretch' }} /><T kind="small">Your reason goes in the activity log.</T>
+  return <View style={{ gap: 10, maxWidth: 520, alignItems: 'flex-start' }}><Field label="Why it's coming out" value={why} onChangeText={setWhy} maxLength={300} style={{ alignSelf: 'stretch' }} /><T kind="small">Your reason goes in the activity log, where the studio's owner can read it.</T>
     <Sure ask="Take it out" sure="Yes, take it out" why={k.live ? 'The project keeps its own film and script.' : 'The project is deleted, so this is the last copy the app has. This can\'t be undone.'} disabled={a.busy || !why.trim()} onSure={() => a.run(async () => { await del(`/api/admin/archive/${k.id}`, { why }); await onChanged(); })} /><ErrorNote error={a.error} /></View>;
 }
 /** Super Admin's page. */
