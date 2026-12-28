@@ -66,3 +66,9 @@ What was built, when, and where it stands. Newest last. Times are US Eastern. `B
 - No real AI key, film upload, YouTube or Vimeo send, time stamp or DaVinci project has been tried. All of those ran on stand-ins.
 - Nothing has run on a real phone, tablet or folding phone.
 - The signed-in screens on the live site have not been confirmed in a browser.
+
+## December 28, 2026, protocol v2.1.0 (DUET-SYNC-210)
+
+- The branch now carries DEV Master Protocol v2.1.0 and its architecture, module and error records are filled in from the code. No app code changed.
+- Why the Cloudflare check is red on this branch: the web build passes, then the preview command isn't in the installed wrangler. It doesn't deploy anything and says nothing about the code.
+- Not run here: the full test run. The 501 passing tests are from earlier the same day.

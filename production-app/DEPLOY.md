@@ -87,3 +87,5 @@ npm test
 ```
 
 `DEV_SHOW_CODES=1` shows sign-in codes on screen. Never set it on the live Worker.
+
+> History note, 2026-12-28 (DUET-SYNC-210): this file was rewritten in place on 2026-12-28 by commit 4ac6e13. The earlier text is kept in git, at 6b6ccc5 on claude/react-native-app and at 87c8065 on claude/project-thread-wbji4d. From here on it is added to, not rewritten.

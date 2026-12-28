@@ -115,3 +115,7 @@ The new app's fuller call sheet (`cs_plus`) deals with all four, with street add
 - `docs/ACCOUNT-DELETION.md` and `docs/REPORT-BLOCK-TERMS.md`.
 - Older placeholder switches with nothing of their own behind them: Agreements & Releases, Post & Deliverables, Storyboards (the first one), Locations, Gear, Budget, Daily Production Report, AI Assist, DocuSign signing, and the crew addendum. The newer modules above cover most of them.
 - The full build order and the workflow it follows are Joey's private documents.
+
+> History note, 2026-12-28 (DUET-SYNC-210): this file was rewritten in place on 2026-12-28 by commit 4ac6e13. The earlier text is kept in git, at 6b6ccc5 on claude/react-native-app and at 87c8065 on claude/project-thread-wbji4d. From here on it is added to, not rewritten.
+>
+> Protocol v2.1.0 came in from `main` the same day. `main` still isn't used to run the app. The root records (ARCHITECTURE.md, MODULE-REGISTRY.md, ERROR-LOG.md) now describe it.
