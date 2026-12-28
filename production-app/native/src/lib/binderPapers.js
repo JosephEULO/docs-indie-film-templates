@@ -3,6 +3,8 @@
 import { STATUSES, STEPS, PAPERS, STATES as US, papersFor, stepStatus } from '../../../web/src/lib/bizSetup.js';
 import { STATES } from '../../../web/src/lib/datesBoard.js';
 import { laidOut, spanOf, whoWorks } from '../../../web/src/lib/shootPlan.js';
+import { FRAME, fromAbove, hasPlan, lettersOf, planOf } from '../../../web/src/lib/floorPlan.js';
+import { clockOf, lengthOf as cutLength, seeShot, WAYS } from '../../../web/src/lib/previs.js';
 import { homeOf } from '../../../web/src/lib/storyBoard.js';
 import { isLink, looksOfRef, picsOf, withLooks } from '../../../web/src/lib/visionBook.js';
 import { many } from './calls.js';
@@ -12,6 +14,7 @@ import { cash, CARD_STATE, dayLine, EXPENSE_STATE, hrs, kitLine, paidWith, rateD
 import { CATS, draftLine, grouped, needsOf, pagesOf, setupName } from './scenes.js';
 import { day, span } from './schedule.js';
 import { dateOf, lengthOf } from './shoot.js';
+import { sceneName, viewOf } from './previs.js';
 import { nameOf } from './story.js';
 
 /** The top of every paper: whose it is, what it is, and the day it was made. */
@@ -81,6 +84,21 @@ export function shotsPaper(c, setups, sheets) {
   return [top(c, 'Shot list, by camera setup', [['Setups', String(setups.length)], ['Shots', String(setups.reduce((n, s) => n + s.shots.length, 0))]]), ...days.flatMap(([id, name]) => setups.filter((s) => (s.day_id ?? null) === id).map((s) => ({
     kind: 'table', title: `${name ? `${name}. ` : ''}Setup ${s.letter}: ${setupName(s)}`, head: ['Shot', 'Size', 'What we see', 'Lens', 'Cameras', 'Done'], widths: [56, 56, 0, 56, 62, 42], bold: 0, none: 'No shots yet.', foot: [s.rig, s.est_minutes && many(s.est_minutes, 'minute')].filter(Boolean).join(', '),
     rows: grouped(s.shots).flatMap((g) => [{ cells: ['', '', g.label, '', '', ''], tone: 'group' }, ...g.shots.map((x) => ({ cells: [x.code, x.size, [x.description, x.movement].filter(Boolean).join('. '), x.lens, x.cameras.join(', '), x.done ? 'Yes' : ''] }))]) })))];
+}
+/** Every scene that has a plan, from above, with what each camera on it is for. */
+export function floorsPaper(c, d) {
+  const letters = lettersOf(d.plan.cams, d.setups); const list = d.scenes.filter((s) => hasPlan(d.plan, s.number));
+  return list.length ? [top(c, 'Floor plans', [['Scenes drawn', `${list.length} of ${d.scenes.length}`]]), ...list.map((s) => {
+    const p = planOf(d.plan, s.number); const box = [-2, -2, p.room.w + 4, p.room.d + 4]; const k = Math.min(528 / box[2], 400 / box[3]); const cams = p.cams.map((o) => { const z = d.setups.find((y) => y.id === o.setup); return z && `${letters.get(o.id)}: ${[z.description, z.rig, o.high !== 5 && `${o.high} feet up`].filter(Boolean).join(', ') || 'no notes yet'}`; });
+    return { kind: 'drawings', title: sceneName(s), across: 1, tall: 400, items: [{ box, line: 0.1, shapes: fromAbove(p, { paper: true, letters, u: Math.max(1, 9 / k) }), name: `${p.room.w} by ${p.room.d} feet`, note: only(cams).join('\n') }] };
+  })] : null;
+}
+/** The cut, frame by frame. `pics` is every picture that could be read: shot id to { id, bytes, w, h }. */
+export function boardsPaper(c, d, pics) {
+  const v = viewOf(d.boards, d); const list = v.list.filter((b) => b.entries.length); const way = d.previsOn && WAYS.find(([w]) => w === d.boards.way)?.[1];
+  return list.length ? [top(c, 'Storyboard', [['Frames', String(list.reduce((n, b) => n + b.entries.length, 0))], ['Runs about', clockOf(cutLength(v.list))], ['Made as', way]]), ...list.map((b) => ({
+    kind: 'drawings', title: `${sceneName(b)}  (about ${clockOf(b.secs)})`, across: 3, items: b.entries.map((e) => { const picture = pics.get(e.shot); return { box: [0, 0, FRAME.w, FRAME.h], picture, shapes: picture ? [] : seeShot(d.floors, e.h, { order: v.order(b.number), night: v.night(b.number), scene: b })?.shapes ?? [], lines: d.drawn[e.shot]?.lines,
+      name: `${e.h.code}   ${[e.h.size, e.h.lens].filter(Boolean).join(', ')}`, note: [e.say || e.h.description, [e.h.movement, `${e.secs} seconds`, d.previsOn && d.boards.way === 'mix' && (e.h.ai ? 'AI' : 'live')].filter(Boolean).join(', ')].filter(Boolean).join('\n') }; }) }))] : null;
 }
 export function peoplePaper(c, people) {
   const table = (title, list) => list.length > 0 && { kind: 'table', title, head: ['Name', title === 'Cast' ? 'Character' : 'Job', 'Email', 'Phone', 'Status'], widths: [0, 0, 176, 92, 96], bold: 0, rows: list.map((p) => ({ cells: [p.name, doing(p), ...reach(p), p.status] })) };

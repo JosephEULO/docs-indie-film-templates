@@ -22,6 +22,7 @@ const SAY = {
     list_deleted: (d) => `deleted a ${THING[d.kind] ?? ''} card from What You Got`.replace('  ', ' '), list_brought_from_projects: (d) => `brought ${many(d.count ?? 0, 'person', 'people')} from their projects into What You Got`,
     business_setup_saved: () => 'changed the business setup', script_marked_done: () => 'said the script is done', script_reopened: () => 'opened the script again', pre_production_started: () => 'started pre-production', pre_production_later: () => 'left pre-production for later',
     schedule_changed: (d) => `worked on the shooting schedule${d.days ? `, ${many(d.days, 'shoot day')}` : ''}`, shoot_dates_set: (d) => `set the shoot dates${d.start ? ` to ${dayYear(d.start)}${d.end && d.end !== d.start ? ` to ${dayYear(d.end)}` : ''}` : ''}`,
+    floor_plans_changed: () => 'worked on the floor plans', storyboard_changed: () => 'worked on the storyboard',
     date_added: (d) => `added a date${called(d.title)}`, date_changed: (d) => `changed a date${called(d.title)}`, date_moved: (d) => `${d.to ? `moved a date to ${dayYear(d.to)}` : 'took the day off a date'}${called(d.title)}`, date_done: (d) => `finished ${d.title || 'a date'}`, date_removed: (d) => `took a date off the board${called(d.title)}`, post_planned: () => 'changed the post-production plan',
     binder_taken: (d) => `took a production binder${d.folders?.length ? ` with ${many(d.folders.length, 'folder')}` : ''}`, footage_list_saved: () => 'changed where the footage is stored',
   },

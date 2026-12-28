@@ -4,6 +4,8 @@
 import { linesOf, makePdf, widthOf } from '../../../web/src/lib/pdf.js';
 
 const INK = '#1c1914'; const SOFT = '#6b6353'; const RULE = '#cfc8b8'; const HAIR = '#e4dece'; const BAND = '#f7e2a0'; const M = 42; const FOOT = 40;
+/** See-through colors come out as what they'd look like on this paper, since these PDFs have none. */
+const thin = (hex, a) => (!hex || a === undefined || a >= 1 ? hex : `#${[1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * a + [251, 248, 239][(i - 1) / 2] * (1 - a)).toString(16).padStart(2, '0')).join('')}`);
 const LH = 12.5; const S = 9.5;   // the size of ordinary words, and the room a line of them takes
 
 export function paperPdf(title, blocks) {
@@ -70,6 +72,26 @@ export function paperPdf(title, blocks) {
     text: ({ text }) => words(text, { lh: 13.5 }),
     /** Palette chips, each with its number under it, so a color can be typed into another app. */
     swatches({ colors }) { const w = Math.min(58, (wide - 6 * (colors.length - 1)) / colors.length); room(54); colors.forEach((hex, i) => { pdf.box(L + i * (w + 6), y, w, 34, hex); pdf.text(hex, L + i * (w + 6), y + 44, { size: 7.5, color: SOFT }); }); y += 50; },
+    /** Drawn frames and floor plans: flat shapes in their own box, a picture under them if there is one, and a note. */
+    drawings({ items, across: n = 3, tall = 330 }) {
+      const w = (wide - 12 * (n - 1)) / n;
+      for (let i = 0; i < items.length; i += n) {
+        const row = items.slice(i, i + n).map((p) => { const k = Math.min(w / p.box[2], tall / p.box[3]); return { ...p, k, high: p.box[3] * k, name: linesOf(p.name ?? '', w, 'bold', S), notes: linesOf(p.note ?? '', w, 'regular', 8.5).slice(0, 8) }; }); const h = Math.max(...row.map((p) => p.high + 4 + p.name.length * 12 + p.notes.length * 11)); room(h);
+        row.forEach((p, j) => {
+          const x = L + j * (w + 12); const [bx, by, bw, bh] = p.box; const { k } = p; const X = (v) => x + (v - bx) * k; const Y = (v) => y + (v - by) * k; const top = y;
+          pdf.inside(x, top, bw * k, bh * k, () => {
+            pdf.box(x, top, bw * k, bh * k, '#fbf8ef'); if (p.picture) { const { id, bytes, w: pw, h: ph } = p.picture; const f = Math.max(bw * k / pw, bh * k / ph); pdf.picture(id, bytes, x + (bw * k - pw * f) / 2, top + (bh * k - ph * f) / 2, pw * f, ph * f); }
+            for (const s of p.shapes ?? []) {
+              const more = { fill: thin(s.fill, s.alpha), line: thin(s.line, s.alpha), w: (s.w ?? p.line ?? 0.35) * k, open: s.open, dash: s.dash };
+              if (s.words !== undefined) pdf.text(s.words, X(s.x), Y(s.y), { face: s.bold ? 'bold' : 'regular', size: s.size * k, color: s.fill, align: 'center' }); else if (s.oval) pdf.oval(X(s.oval[0]), Y(s.oval[1]), s.oval[2] * k, s.oval[3] * k, more); else pdf.shape(s.pts.map(([a, b]) => [X(a), Y(b)]), more);
+            }
+            const m = bw * k / 1000; for (const l of p.lines ?? []) { const pts = []; for (let q = 0; q < l.p.length; q += 2) pts.push([x + l.p[q] * m, top + l.p[q + 1] * m]); if (pts.length === 1) pts.push([pts[0][0] + 0.1, pts[0][1]]); pdf.shape(pts, { line: l.c, w: l.w * m, open: true }); }
+          });
+          pdf.shape([[x, top], [x + bw * k, top], [x + bw * k, top + bh * k], [x, top + bh * k]], { line: RULE, w: 0.6 });
+          p.name.forEach((t, q) => pdf.text(t, x, y + p.high + 12 + q * 12, { face: 'bold', size: S, color: INK })); p.notes.forEach((t, q) => pdf.text(t, x, y + p.high + 11 + p.name.length * 12 + q * 11, { size: 8.5, color: SOFT }));
+        }); y += h + 10;
+      }
+    },
     /** Pictures three across, each in its own shape. */
     pictures({ items }) {
       const w = (wide - 20) / 3;

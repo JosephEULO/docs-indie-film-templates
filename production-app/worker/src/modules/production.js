@@ -103,9 +103,13 @@ async function listShots({ env, actor, params, url }) {
   const { project } = await needProject(env, actor, params.id);
   await needModule(env, 'shots', project.id);
   const day = url.searchParams.get('day');
-  const setups = (await env.DB.prepare(`select * from setups where project_id = ?1 and (?2 is null or day_id = ?2) order by day_id, letter, position`).bind(project.id, day || null).all()).results;
-  const shots = (await env.DB.prepare('select s.* from shots s join setups x on x.id = s.setup_id where x.project_id = ?1 order by s.position').bind(project.id).all()).results;
-  return json({ setups: setups.map((s) => ({ ...s, shots: shots.filter((h) => h.setup_id === s.id).map((h) => ({ ...h, cameras: parseJson(h.cameras, ['A']), done: h.done === 1 })) })), looks: await looksOf(env, project.id) });
+  return json({ setups: await setupsOf(env, project.id, day), looks: await looksOf(env, project.id) });
+}
+/** Every setup with its shots. The floor plans and the storyboards read the shot list through this, so there's only ever one of it. */
+export async function setupsOf(env, projectId, day = null) {
+  const setups = (await env.DB.prepare(`select * from setups where project_id = ?1 and (?2 is null or day_id = ?2) order by day_id, letter, position`).bind(projectId, day || null).all()).results;
+  const shots = (await env.DB.prepare('select s.* from shots s join setups x on x.id = s.setup_id where x.project_id = ?1 order by s.position').bind(projectId).all()).results;
+  return setups.map((s) => ({ ...s, shots: shots.filter((h) => h.setup_id === s.id).map((h) => ({ ...h, cameras: parseJson(h.cameras, ['A']), done: h.done === 1 })) }));
 }
 
 async function addSetup({ env, request, actor, params }) {
@@ -131,10 +135,12 @@ async function setupContext(env, actor, setupId, need) {
 
 async function updateSetup({ env, request, actor, params }) {
   const { setup } = await setupContext(env, actor, params.id, 'editor');
-  const b = await readJson(request);
-  await env.DB.prepare('update setups set scene_number = ?2, description = ?3, rig = ?4, est_minutes = ?5 where id = ?1').bind(setup.id,
-    cleanText(b.sceneNumber ?? setup.scene_number, 12), cleanText(b.description ?? setup.description, 200), cleanText(b.rig ?? setup.rig, 80),
-    Math.max(0, Math.round(Number(b.estMinutes ?? setup.est_minutes) || 0))).run();
+  const b = await readJson(request); const scene = cleanText(b.sceneNumber ?? setup.scene_number, 12);
+  await env.DB.batch([
+    env.DB.prepare('update setups set scene_number = ?2, description = ?3, rig = ?4, est_minutes = ?5 where id = ?1').bind(setup.id, scene, cleanText(b.description ?? setup.description, 200), cleanText(b.rig ?? setup.rig, 80), Math.max(0, Math.round(Number(b.estMinutes ?? setup.est_minutes) || 0))),
+    // A shot is named after its scene, so its name follows. One that's already filmed keeps the name on its slate.
+    ...(scene !== setup.scene_number ? [env.DB.prepare("update shots set code = ?2 || substr(code, instr(code, '-')) where setup_id = ?1 and done = 0 and instr(code, '-') > 0").bind(setup.id, `${scene}${setup.letter}`)] : []),
+  ]);
   return json({ ok: true });
 }
 
@@ -149,7 +155,8 @@ const cleanCameras = (c) => { const v = (Array.isArray(c) ? c : ['A']).filter((x
 async function addShot({ env, request, actor, params }) {
   const { setup } = await setupContext(env, actor, params.id, 'editor');
   const b = await readJson(request);
-  const n = (await env.DB.prepare('select count(*) as n from shots where setup_id = ?1').bind(setup.id).first()).n + 1;
+  // One after the highest, not one after how many there are, so a name is never used twice when a shot was taken out.
+  const n = Math.max(0, ...(await env.DB.prepare('select code, position from shots where setup_id = ?1').bind(setup.id).all()).results.map((r) => Math.max(r.position, Number(/-(\d+)$/.exec(r.code)?.[1]) || 0))) + 1;
   const id = newId();
   const code = `${setup.scene_number || ''}${setup.letter}-${n}`;
   await env.DB.prepare('insert into shots (id, setup_id, group_kind, code, description, size, lens, cameras, movement, position) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)')

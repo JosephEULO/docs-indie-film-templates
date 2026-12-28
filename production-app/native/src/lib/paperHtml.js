@@ -1,6 +1,9 @@
 // The same blocks as a page for the printer, or for saving as a PDF.
 const e = (v) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const facts = (list) => list.map(([k, v]) => `<div><span class="s">${e(k)}</span> ${e(v)}</div>`).join('');
+const pen = (s, w) => `fill="${s.open ? 'none' : s.fill || 'none'}" stroke="${s.line || 'none'}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${s.alpha === undefined ? '' : ` opacity="${s.alpha}"`}${s.dash ? ` stroke-dasharray="${w * 3} ${w * 2.4}"` : ''}`;
+/** A frame or a floor plan. A frame that's a photo says so here, because this page is only for names and words the PDFs can't show. */
+const svg = (p) => `<svg viewBox="${p.box.join(' ')}" style="display:block;width:100%;background:#fbf8ef;border:1px solid #cfc8b8">${(p.shapes ?? []).map((s) => { const w = s.w ?? p.line ?? 0.35; return s.words !== undefined ? `<text x="${s.x}" y="${s.y}" font-size="${s.size}" text-anchor="middle" fill="${s.fill}">${e(s.words)}</text>` : s.oval ? `<ellipse cx="${s.oval[0]}" cy="${s.oval[1]}" rx="${s.oval[2]}" ry="${s.oval[3]}" ${pen(s, w)}/>` : `<${s.open ? 'polyline' : 'polygon'} points="${s.pts.map((q) => q.join(',')).join(' ')}" ${pen(s, w)}/>`; }).join('')}${(p.lines ?? []).map((l) => `<polyline transform="scale(${p.box[2] / 1000})" points="${l.p.join(' ')}" fill="none" stroke="${e(l.c)}" stroke-width="${l.w}" stroke-linejoin="round" stroke-linecap="round"/>`).join('')}</svg>${p.picture ? '<div class="s">The picture on this frame is in the PDF beside this page.</div>' : ''}`;
 const DRAW = {
   head: (b) => `<header><div><p class="l">${e(b.left.label)}</p>${b.left.lines.map(([n, r]) => `<div><b>${e(n)}</b> <span class="s">${e(r)}</span></div>`).join('')}</div>
     <div class="c"><h1>${e(b.mid.title)}</h1>${b.mid.big ? `<p class="l">${e(b.mid.label)}</p><p class="big">${e(b.mid.big)}</p><p>${b.mid.times.map(([k, v]) => `${e(k)} <b>${e(v)}</b>`).join(' &nbsp; ')}</p>` : ''}<p>${e(b.mid.foot)}</p></div>
@@ -12,6 +15,7 @@ const DRAW = {
   list: (b) => `${b.rows.map((r) => `<div class="item"><div class="row"><span><b>${e(r.name)}</b> <span class="s">${e(r.note)}</span></span><b>${e(r.state)}</b></div>${r.lines.map((l) => `<div class="s">${e(l)}</div>`).join('')}</div>`).join('') || `<p class="s">${e(b.none)}</p>`}${b.foot ? `<p class="s">${e(b.foot)}</p>` : ''}`,
   text: (b) => `<p class="pre">${e(b.text)}</p>`,
   swatches: (b) => `<div style="display:flex;gap:6px">${b.colors.map((k) => (/^#[0-9a-f]{6}$/i.test(k) ? `<div><i style="display:block;width:64px;height:36px;background:${k}"></i><span class="s">${k}</span></div>` : '')).join('')}</div>`,
+  drawings: (b) => `<div style="display:grid;grid-template-columns:repeat(${b.across ?? 3},1fr);gap:12px">${b.items.map((p) => `<div style="break-inside:avoid">${svg(p)}<b>${e(p.name)}</b>${p.note ? `<div class="s pre">${e(p.note)}</div>` : ''}</div>`).join('')}</div>`,
   pictures: (b) => `<p class="s">${b.items.map((i, n) => `${n + 1}. ${e(i.note || 'A picture with no note')}`).join('<br>')}</p>`,
 };
 const CSS = `@page{margin:12mm}*{box-sizing:border-box}body{margin:0;font:12px/1.4 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1c1914;-webkit-print-color-adjust:exact;print-color-adjust:exact}p{margin:0}

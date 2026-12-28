@@ -16,6 +16,8 @@ import DateCard, { dateTitle } from '../../../components/DateCard';
 import DayPanel from '../../../components/DayPanel';
 import EditorCard from '../../../components/EditorCard';
 import ExpenseCard, { expenseTitle } from '../../../components/ExpenseCard';
+import FloorCard, { floorTitle } from '../../../components/FloorCard';
+import FrameCard, { frameTitle } from '../../../components/FrameCard';
 import PayCard from '../../../components/PayCard';
 import SceneCard from '../../../components/SceneCard';
 import ShootCard, { shootTitle } from '../../../components/ShootCard';
@@ -37,6 +39,8 @@ const PANELS = {
   dates: { Card: DateCard, title: dateTitle },
   editor: { Card: EditorCard, title: () => 'Script tools' },
   expenses: { Card: ExpenseCard, title: expenseTitle },
+  floors: { Card: FloorCard, title: floorTitle },
+  boards: { Card: FrameCard, title: frameTitle },
   pay: { Card: PayCard, title: (o) => (o.kind === 'rate' ? 'Rate' : 'Timecard') },
   script: { Card: SceneCard, title: (o) => `Scene ${o.number}` },
   schedule: { Card: ShootCard, title: shootTitle },

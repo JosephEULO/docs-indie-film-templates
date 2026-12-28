@@ -1,5 +1,5 @@
 // A small PDF writer of our own, so the binder's papers are real PDFs on a phone, in a browser and in a test, with nothing to buy and no
-// service to send them to. It knows text in the four typefaces every PDF reader carries, lines, boxes and JPEG pictures.
+// service to send them to. It knows text in the typefaces every PDF reader carries, lines, boxes, drawn shapes and JPEG pictures.
 // Those typefaces hold the letters of Western European languages. Anything else is written as near as it can be, and `missed` says so.
 import { strToU8, zlibSync } from 'fflate';
 
@@ -68,6 +68,17 @@ export function makePdf({ title = '', size = LETTER } = {}) {
     },
     box(x, y, w, h, color) { ops.push(`${ink(color)} rg ${n2(x)} ${n2(H - y - h)} ${n2(w)} ${n2(h)} re f`); },
     line(x1, y1, x2, y2, color = '#000000', w = 0.5) { ops.push(`${ink(color)} RG ${n2(w)} w ${n2(x1)} ${n2(H - y1)} m ${n2(x2)} ${n2(H - y2)} l S`); },
+    /** A drawn shape through `pts`, filled, outlined or both. An open one is only a line. */
+    shape(pts, { fill = '', line = '', w = 0.5, open = false, dash = false } = {}) {
+      const act = open ? 'S' : fill && line ? 'b' : fill ? 'f' : 's'; if (!pts.length || (!fill && !line) || (open && !line)) return;
+      ops.push(`q ${fill && !open ? `${ink(fill)} rg ` : ''}${line ? `${ink(line)} RG ${n2(w)} w 1 J 1 j ${dash ? `[${n2(w * 3)} ${n2(w * 2.4)}] 0 d ` : ''}` : ''}${pts.map(([x, y], i) => `${n2(x)} ${n2(H - y)} ${i ? 'l' : 'm'}`).join(' ')} ${act} Q`);
+    },
+    oval(cx, cy, rx, ry, { fill = '', line = '', w = 0.5 } = {}) {
+      const k = 0.5523; const at = (x, y) => `${n2(cx + x * rx)} ${n2(H - cy - y * ry)}`; const act = fill && line ? 'b' : fill ? 'f' : 's'; if (!fill && !line) return;
+      ops.push(`q ${fill ? `${ink(fill)} rg ` : ''}${line ? `${ink(line)} RG ${n2(w)} w ` : ''}${at(1, 0)} m ${at(1, k)} ${at(k, 1)} ${at(0, 1)} c ${at(-k, 1)} ${at(-1, k)} ${at(-1, 0)} c ${at(-1, -k)} ${at(-k, -1)} ${at(0, -1)} c ${at(k, -1)} ${at(1, -k)} ${at(1, 0)} c ${act} Q`);
+    },
+    /** Whatever `draw` puts down shows only inside this box. */
+    inside(x, y, w, h, draw) { ops.push(`q ${n2(x)} ${n2(H - y - h)} ${n2(w)} ${n2(h)} re W n`); draw(); ops.push('Q'); },
     /** A JPEG, as it is. The same one used twice is kept once. */
     picture(id, bytes, x, y, w, h) {
       if (!pictures.has(id)) { const at = jpegSize(bytes); if (!at) return false; pictures.set(id, { name: `P${pictures.size + 1}`, bytes, ...at }); }

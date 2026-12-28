@@ -17,12 +17,14 @@ import Dates from '../../../components/Dates';
 import Editor from '../../../components/Editor';
 import Expenses from '../../../components/Expenses';
 import Pay from '../../../components/Pay';
+import FloorPlan from '../../../components/FloorPlan';
 import { ProjectPlan } from '../../../components/Plan';
 import ProjectIdea from '../../../components/ProjectIdea';
 import Registry from '../../../components/Registry';
 import Script from '../../../components/Script';
 import Settings from '../../../components/Settings';
 import Shots from '../../../components/Shots';
+import Storyboards from '../../../components/Storyboards';
 import Stripboard from '../../../components/Stripboard';
 import { ProjectVision } from '../../../components/Vision';
 import { ErrorNote, OnTheWeb, T, Toggle } from '../../../components/ui';
@@ -35,6 +37,8 @@ export default function Center() {
   if (at === 'editor') return <Editor key={x.project.id} x={x} />;   // it scrolls by itself, a line at a time
   if (at === 'board') return <ProjectBoard key={x.project.id} x={x} />;   // the board and the timeline scroll by themselves
   if (at === 'schedule') return <Stripboard key={x.project.id} x={x} />;   // it scrolls by itself, so a strip can be dragged past the edge
+  if (at === 'floors') return <FloorPlan key={x.project.id} x={x} />;
+  if (at === 'boards') return <Storyboards key={x.project.id} x={x} />;
   if (at === 'vision') return <ProjectVision key={x.project.id} x={x} />;
   if (at === 'plan') return <ProjectPlan key={x.project.id} x={x} />;
   return (

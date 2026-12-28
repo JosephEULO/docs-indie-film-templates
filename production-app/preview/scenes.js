@@ -25,8 +25,9 @@ export function makeScenes({ rec, ok, copy }) {
     m = /^\/api\/setups\/([^/]+)(\/shots)?$/.exec(path);
     if (m) {
       const s = setup(m[1]); if (!s) return no('That setup doesn\'t exist.');
-      if (m[2]) { const at = s.shots.length + 1; const h = { id: `sh${++n}`, group_kind: b.groupKind, code: `${s.scene_number || ''}${s.letter}-${at}`, description: b.description, size: b.size, lens: b.lens, cameras: b.cameras, movement: b.movement, done: false, position: at }; s.shots.push(h); return ok({ id: h.id, code: h.code }); }
+      if (m[2]) { const at = Math.max(0, ...s.shots.map((x) => Math.max(x.position, Number(/-(\d+)$/.exec(x.code)?.[1]) || 0))) + 1; const h = { id: `sh${++n}`, group_kind: b.groupKind, code: `${s.scene_number || ''}${s.letter}-${at}`, description: b.description, size: b.size, lens: b.lens, cameras: b.cameras, movement: b.movement, done: false, position: at }; s.shots.push(h); return ok({ id: h.id, code: h.code }); }
       if (method === 'DELETE') { for (const r of all('/shots')) r.setups = r.setups.filter((x) => x !== s); return ok({ ok: true }); }
+      const scene = b.sceneNumber ?? s.scene_number; if (scene !== s.scene_number) for (const h of s.shots) if (!h.done) h.code = `${scene}${s.letter}${h.code.slice(h.code.indexOf('-'))}`;   // a shot is named after its scene, unless it's already on a slate
       Object.assign(s, { scene_number: b.sceneNumber, description: b.description, rig: b.rig, est_minutes: Math.max(0, Math.round(Number(b.estMinutes) || 0)) }); return ok({ ok: true });
     }
     m = /^\/api\/shots\/([^/]+)$/.exec(path);

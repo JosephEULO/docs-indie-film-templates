@@ -12,7 +12,7 @@ async function ctxFor(env, actor, id, need = 'viewer') {
 }
 const planOf = (r) => ({ days: parseJson(r?.days, []), perDay: r?.per_day ?? DEFAULTS.perDay, off: parseJson(r?.off, DEFAULTS.off), version: r?.version ?? 0, updatedAt: r?.updated_at ?? null, updatedByName: r?.by_name ?? '' });
 const read = (env, id) => env.DB.prepare('select s.*, u.name as by_name from shoot_plans s left join users u on u.id = s.updated_by where s.project_id = ?1').bind(id).first();
-async function scenesOf(env, id) {
+export async function scenesOf(env, id) {
   const [scenes, items] = (await env.DB.batch([
     env.DB.prepare('select id, number, heading, int_ext, location, time_of_day, eighths, summary from scenes where project_id = ?1 order by position').bind(id),
     env.DB.prepare("select b.scene_id, b.label from breakdown_items b join scenes s on s.id = b.scene_id where s.project_id = ?1 and b.category = 'cast' order by b.id").bind(id),
