@@ -180,7 +180,8 @@ export function fromAbove(plan, { paper = false, letters = new Map(), u = 1, sel
   for (const c of plan.cams) {
     const on = c.id === sel.split('#')[0]; if (c.move) out.push(...arrow(c, c.move, P.cam), { oval: [c.move.x, c.move.y, 0.4 * u, 0.4 * u], fill: P.cam, line: '', alpha: 0.6 });
     const r = facing(plan, c) * RAD; const at = (a, b) => [c.x + (a * Math.cos(r) - b * Math.sin(r)) * u, c.y + (a * Math.sin(r) + b * Math.cos(r)) * u];
-    out.push({ pts: [at(-0.75, -0.55), at(0.75, -0.55), at(0.75, 1), at(-0.75, 1)], fill: P.cam, line: on ? P.words : '', w: 0.2 * u }, { pts: [at(-0.28, -0.55), at(-0.62, -1.25), at(0.62, -1.25), at(0.28, -0.55)], fill: P.cam, line: '' }, { words: letters.get(c.id) ?? c.letter, x: at(0, 0.22)[0], y: at(0, 0.22)[1] + 0.38 * u, size: 1.05 * u, fill: paper ? '#ffffff' : '#1b1500', bold: true });
+    const mark = letters.get(c.id) ?? c.letter;
+    out.push({ pts: [at(-0.75, -0.55), at(0.75, -0.55), at(0.75, 1), at(-0.75, 1)], fill: P.cam, line: on ? P.words : '', w: 0.2 * u }, { pts: [at(-0.28, -0.55), at(-0.62, -1.25), at(0.62, -1.25), at(0.28, -0.55)], fill: P.cam, line: '' }, { words: mark, x: at(0, 0.22)[0], y: at(0, 0.22)[1] + (mark.length > 1 ? 0.25 : 0.38) * u, size: (mark.length > 1 ? 0.68 : 1.05) * u, fill: paper ? '#ffffff' : '#1b1500', bold: true });
   }
   const k = knob && sel && knobOf(plan, sel, u); if (k) { const p = partOf(plan, sel).at; out.push({ pts: [[p.x, p.y], [k.x, k.y]], line: P.gold, w: 0.08 * u, open: true, dash: true }, { oval: [k.x, k.y, 0.45 * u, 0.45 * u], fill: P.floor, line: P.gold, w: 0.18 * u }); }
   return out;
