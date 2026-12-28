@@ -66,7 +66,7 @@ export function promisesOf(kind, deal = {}) {
   return out;
 }
 export const promiseWord = (p, cash) => ({
-  first: () => (p.top ? `${pctWord(p.more)} on top, ${cash(p.cents)}` : p.put ? `${cash(p.cents)}: the ${cash(p.put)} they put in${p.more ? ` and ${pctWord(p.more)} on top` : ''}` : 'An investment, with no amount in the deal memo yet'), costs: () => `${cash(p.cents)} put in, to be paid back`,
+  first: () => (p.top ? `${cash(p.cents)} on top (${pctWord(p.more)})` : p.put ? `${cash(p.cents)}: the ${cash(p.put)} they put in${p.more ? ` and ${pctWord(p.more)} on top` : ''}` : 'An investment, with no amount in the deal memo yet'), costs: () => `${cash(p.cents)} to pay back`,
   deferred: () => (p.cents ? `${cash(p.cents)} deferred` : 'Deferred pay, with no amount in the deal memo yet'), share: () => (p.pct ? `${pctWord(p.pct)} ${p.as === 'own' ? 'ownership' : 'of the profit'}` : 'A share, with no percentage in the deal memo yet'),
   work: () => (p.what ? `Work in return: ${p.what}` : 'Work in return'),
 }[p.step])();
@@ -120,6 +120,8 @@ export const paidElsewhere = (now, list) => now.paid.filter((p) => !list.some((x
 const leftIn = (p, step) => { const l = p.promises.filter((q) => q.step === step); return sum(l, (q) => q.now) - sum(l, (q) => q.paid); };
 export const suggest = (p) => { const s = STEPS.find((x) => leftIn(p, x.id) > 0); return s ? { step: s.id, cents: leftIn(p, s.id) } : { step: p.promises[0]?.step ?? 'share', cents: 0 }; };
 
+/** What a payment was for, in a few words. */
+export const paidFor = (step) => (step === 'work' ? 'Work in return' : step === 'costs' ? 'Money they put in' : STEPS.find((s) => s.id === step)?.name ?? '');
 /** What to know before paying anyone, plainly. */
 export function headsUp(now, found, s) {
   const out = []; const late = s.who.filter((p) => p.owed > 0 && p.kind !== 'investor').length; const share = s.steps.find((q) => q.id === 'share');
@@ -150,13 +152,13 @@ export function between(now, from, to) { const on = (l) => l.filter((m) => (!fro
 const cell = (v) => { const t = String(v ?? ''); const safe = /^[=+\-@\t\r]/.test(t) && !/^-?\d+(\.\d+)?$/.test(t) ? `'${t}` : t; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; }; const sheet = (r) => `\ufeff${r.map((x) => x.map(cell).join(',')).join('\r\n')}\r\n`; const plain = (n) => (n / 100).toFixed(2);
 /** Every line as a spreadsheet, for whoever does the books. */
 export const ledger = (now, found) => sheet([['Day', 'In or out', 'Who', 'What for', 'In', 'Out', 'How', 'Paper', 'Note'],
-  ...[...now.came.map((m) => [m.on, 'In', m.who, word(FROM, m.from), plain(m.cents), '', '', m.link, m.note]), ...now.went.map((m) => [m.on, 'Out', m.who, [word(FOR, m.for), m.what].filter(Boolean).join(': '), '', plain(m.cents), '', m.link, m.note]), ...now.paid.filter((m) => m.step !== 'work').map((m) => [m.on, 'Out', m.name, `Paid: ${STEPS.find((s) => s.id === m.step)?.name}`, '', plain(m.cents), word(HOW, m.how && m.how), m.link, m.note])].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)),
+  ...[...now.came.map((m) => [m.on, 'In', m.who, word(FROM, m.from), plain(m.cents), '', '', m.link, m.note]), ...now.went.map((m) => [m.on, 'Out', m.who, [word(FOR, m.for), m.what].filter(Boolean).join(': '), '', plain(m.cents), '', m.link, m.note]), ...now.paid.filter((m) => m.step !== 'work').map((m) => [m.on, 'Out', m.name, `Paid: ${paidFor(m.step)}`, '', plain(m.cents), word(HOW, m.how && m.how), m.link, m.note])].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)),
   ...(found?.spent ? [['', 'Out', 'Expenses and Timecards', 'Making the film, approved so far', '', plain(found.spent.make), '', '', ''], ...(found.spent.release ? [['', 'Out', 'Expenses and Timecards', 'Marketing, approved so far', '', plain(found.spent.release), '', '', '']] : [])] : [])]);
 
 /** What the rest of the app knows. `report` is the budget report's own answer, and it's left out when Expenses and Timecards are off. */
 export function foundFrom({ people = [], report = null, offers = null, back = 0 }) {
   const release = report?.categories.find((k) => k.category === 'Marketing & Festivals')?.actualCents ?? 0;
-  return { people: people.map((p) => ({ id: p.id, name: p.name, job: p.role || (p.kind === 'actor' ? 'Cast' : 'Crew'), kind: p.kind, signed: p.signed, schedule: (p.deal?.compensation ?? []).includes('profit') ? p.deal.payoutSchedule || '' : '', promises: promisesOf(p.kind, p.deal) })),
+  return { people: people.map((p) => ({ id: p.id, name: p.name, job: p.kind === 'actor' ? (p.role ? `Plays ${p.role}` : 'Cast') : p.role || 'Crew', kind: p.kind, signed: p.signed, schedule: (p.deal?.compensation ?? []).includes('profit') ? p.deal.payoutSchedule || '' : '', promises: promisesOf(p.kind, p.deal) })),
     spent: report && (report.sources.expenses || report.sources.timecards) ? { make: report.totals.actualCents - release, release } : null, back, offers: offers ? offers.filter((o) => o.state === 'signed' || o.state === 'offer').map((o) => ({ id: o.id, who: o.who })) : [] };
 }
 /** One person's own page: what they were promised and what they were paid. Never what the film earned, or anybody else's. */

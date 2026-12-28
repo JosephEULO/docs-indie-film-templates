@@ -20,7 +20,7 @@ export function makeDates({ rec, studio, project, ok, copy, people, calls, fests
   const auto = (id, all) => {
     const p = rec[`/api/projects/${id}`].project; const x = { settings: JSON.stringify(p.settings ?? {}) }; const events = people.events(id);
     const cast = all && on(id, 'cast') ? people.on(id).map((r) => { const row = { name: r.name, kind: r.kind, status: r.status, side_status: r.side_status, delivery: r.delivery }; return { row, plan: deliveryPlan(row, x, events, r.deliveries, day()) }; }) : [];
-    return autoDates({ project: x, dates: p.dates ?? {}, events, people: cast, today: day(), festivals: fests?.list(id) ?? [], delivery: outs?.days(id) ?? [], sends: sends?.days(id) ?? [], money: all ? owing?.days(id) ?? [] : [], rights: on(id, 'cot') ? rec[`/api/projects/${id}/cot`]?.items ?? [] : [], sheets: all && on(id, 'calls') ? calls.mine(id).map((d) => ({ id: d.id, day_number: d.day, shoot_date: d.date, status: d.sent ? 'published' : 'draft' })) : [] });
+    return autoDates({ project: x, dates: p.dates ?? {}, events, people: cast, today: day(), festivals: fests?.list(id) ?? [], delivery: outs?.days(id) ?? [], sends: sends?.days(id) ?? [], money: owing?.days(id) ?? [], rights: on(id, 'cot') ? rec[`/api/projects/${id}/cot`]?.items ?? [] : [], sheets: all && on(id, 'calls') ? calls.mine(id).map((d) => ({ id: d.id, day_number: d.day, shoot_date: d.date, status: d.sent ? 'published' : 'draft' })) : [] });
   };
   function answer(method, path, b) {
     let m = /^\/api\/projects\/([^/]+)\/dates(\/post)?$/.exec(path);
