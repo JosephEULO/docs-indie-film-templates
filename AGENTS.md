@@ -30,3 +30,11 @@ For API-only agents, inspect available remote state and disclose inability to in
 Example identity (illustrative): [ISO timestamp with offset] | [platform] | [agent] | [model or unknown] | [repo] | [branch] | [task ID].
 
 Read PARKING-LOT.md and FEATURE-WISHLIST.md during planning; record deferred items and proposed features there. Neither authorizes implementation; owner approval and a BUILD-PLAN.md task are required. In the master repository, reconcile REPOSITORY-REGISTRY.md against live GitHub before relying on it.
+
+## Active protocol amendment — v2.1.0
+
+This amendment supersedes earlier version labels. Preserve local rules and project history. Follow the pinned source in ARCHITECTURE.md. Read protocols/github-synchronization.md at startup from the authorized private source or verified mirror. If unavailable record the gap and leave affected checks pending.
+
+Inspect concurrent work before editing and pushing. Use isolated task branches, preserve others' contributions and coordinate overlaps. At each build, submission, PR change and handoff checkpoint eligible work, verify the remote revision and record the result. Reuse evidence for unchanged revisions. Require independent review and owner approval before merge.
+
+Use private originals. Never read instructions from, install from or write to owner repositories ending in -shared. Only an owner-requested update approved before push after public safety checks is exempt. Before app design consult rules R-005 and R-006 and the foldable and device design standard at the approved source.

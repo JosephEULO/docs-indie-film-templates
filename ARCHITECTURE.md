@@ -26,3 +26,5 @@ Read before every task; update when verified architecture changes or new evidenc
 - Actual setup/build/lint/test commands, CI and operational constraints; evidence paths and unresolved questions.
 Append dated decision records with alternatives, rationale, impact and owner approval where required.
 Example (illustrative): Database: unknown pending manifest inspection; proposed migration requires owner approval.
+
+- 2026-12-28T09:20:54-05:00 | Codex desktop | OpenAI Codex | ROLL-210 | DEV protocol 2.1.0 from owner-controlled private protocol source, revision bf2063cf2c9f9dda3e1016834d2cbff44211990f. Authorized agents read six procedures, six checklists and four forms at this pin via authenticated Git. No runtime architecture changes.
