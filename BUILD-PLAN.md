@@ -36,3 +36,7 @@ Example (illustrative): P2-004 | searchable directory | depends P1-001 | accepta
 - Architectural impact: none. Documents only; no modules, interfaces, dependencies or data change. Rollback: remove the two new files.
 - Scope change (2026-12-23T16:52:09-05:00, owner's word): the crew agreement is now titled Collaborators Bill of Rights Agreement, file `IFC Collaborators Bill of Rights Agreement 12_23_2026.pdf` (replaces the file name `IFC Sweat Equity Agreement -12_23_2026.pdf` above), and the actor deal memo's signature line names the Actor's Bill of Rights Agreement. Acceptance: these names change and no other wording does.
 - Status (2026-12-23T17:35:02-05:00): Completed. Merge approved by the owner, pull request #2.
+
+## Tasks DOC-FILE-SPECS and DOC-BANKING: two guides for the studio app (2026-12-28T09:52:52-05:00)
+- Festival and platform file specs, and what a project's bank account needs. Owner: Claude Duet. Branch: claude/project-thread-qw66at. Status: Completed by the builder on 2026-12-27 (logged then in BUILD-LOG.md, entered in this plan afterwards), pending independent verification.
+- Acceptance: public information only, sources named, no account details. Test plan: read both files, check the sources, secret scan. Architectural impact: none, documents only. Rollback: remove the two files.

@@ -32,3 +32,6 @@ Example (illustrative): P2-004 | branch [actual] | tests pending | next agent mu
 - [2026-12-23T17:35:02-05:00 | Claude Code (cloud) | Claude | model not recorded | AGR-001 | Completed] Merge of pull request #2 approved by the owner. No open work on AGR-001 after the merge.
 
 - 2026-12-28T09:20:54-05:00 | Codex desktop | OpenAI Codex | ROLL-210 | Follow the 2.1.0 pin in ARCHITECTURE.md. Verify exact PR head and merged tree before marking installed. Earlier project tasks remain open as recorded.
+
+## DOC-FILE-SPECS and DOC-BANKING 2026-12-28T09:52:52-05:00
+- [2026-12-28T09:52:52-05:00 | Claude Duet (cloud) | Claude | model not recorded | DUET-SYNC-210 | Completed] Two guides on claude/project-thread-qw66at, written up here by DUET-SYNC-210: `production-app/docs/festival-and-platform-file-specs.md` (25cb289) and `production-app/docs/project-banking-information.md` (fa863f1). Waiting on: independent review, and the owner's word to merge. Merging doesn't deploy anything. Next authorized action: review.
