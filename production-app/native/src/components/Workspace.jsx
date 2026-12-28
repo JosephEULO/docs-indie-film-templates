@@ -84,7 +84,7 @@ function Panel({ title, children, onClose, style, fill }) {
   return (
     <View role="complementary" aria-label={title} style={[s.panel, style]}>
       <View style={s.panelHead}><Text style={s.panelTitle}>{title}</Text>{onClose && <Pressable accessibilityRole="button" accessibilityLabel={`Close ${title}`} hitSlop={12} onPress={onClose}><Icon name="close" size={18} color={c.muted} /></Pressable>}</View>
-      {fill ? <View style={{ flex: 1 }}>{children}</View> : <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, paddingBottom: 28 }}>{children}</ScrollView>}
+      {fill ? <View style={{ flex: 1 }}>{children}</View> : <ScrollView key={children?.key /* the next card starts at its top */} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 14, paddingBottom: 28 }}>{children}</ScrollView>}
     </View>
   );
 }

@@ -19,7 +19,7 @@ export const countIn = (t) => { const n = Number(String(t).trim()); return Numbe
 
 /** "2 people, 3 days at $250", "4 weeks at $900", "Once, $400" */
 export function mathOf(l, shoot) {
-  const n = T.timesOf(l, shoot); const each = l.count > 1 ? `${l.count} of them` : '';
+  if (l.rate === 0) return 'No charge'; const n = T.timesOf(l, shoot); const each = l.count > 1 ? `${l.count} of them` : '';
   const run = l.unit === 'flat' ? '' : many(n, l.unit); const at = l.rate === null ? '' : cash(l.rate); const what = [each, run].filter(Boolean).join(', ');
   return at ? (what ? `${what} at ${at}` : at) : what || 'Paid once';
 }
@@ -32,7 +32,7 @@ export function stateLine(t, n) {
 /** The answers a line can have. Work is paid or not paid, and that isn't said the way having a lamp is. */
 export const answersFor = (l) => (T.isWork(l) ? [['full', 'Full price'], ['price', 'A lower rate'], ['have', 'No cash'], ['without', 'Do without']] : [['full', 'Full price'], ['price', 'Our price'], ['have', 'We have it'], ['without', 'Do without']]);
 export function answerLine(l) {
-  if (T.isOpen(l)) return ''; if (l.b === 'full') return 'Full price'; if (l.b === 'without') return 'Doing without'; if (l.b === 'price') return `At ${cash(l.ours)}`;
+  if (T.isOpen(l) || l.rate === 0) return ''; if (l.b === 'full') return 'Full price'; if (l.b === 'without') return 'Doing without'; if (l.b === 'price') return `${T.isWork(l) ? 'Working for' : 'Paying'} ${cash(l.ours)}${l.unit === 'flat' ? '' : ` ${T.UNITS[l.unit]}`}`;
   return T.isWork(l) ? `No cash${l.have ? `: ${l.have}` : ''}` : l.have ? `You have it: ${l.have}` : 'You have it';
 }
 /** The next line somebody still has to look at, after this one and then from the top. */

@@ -64,8 +64,8 @@ export const followed = (l, shoot) => (l.unit === 'day' ? shoot.by[l.from] ?? sh
 export const timesOf = (l, shoot) => (l.unit === 'flat' ? 1 : l.times ?? followed(l, shoot));
 
 // --- adding it up ------------------------------------------------------------------------------------------------------------------
-/** A line that needs an answer for the B budget. A better price isn't an answer until it has a figure. */
-export const isOpen = (l) => l.b === '' || (l.b === 'price' && l.ours === null);
+/** A line that needs an answer for the B budget. A better price isn't an answer until it has a figure, and something that costs nothing needs no answer. */
+export const isOpen = (l) => (l.b === '' && l.rate !== 0) || (l.b === 'price' && l.ours === null);
 export function amounts(l, shoot) {
   const n = l.count * timesOf(l, shoot); const a = Math.round((l.rate ?? 0) * n);
   return { a, b: l.b === 'have' || l.b === 'without' ? 0 : l.b === 'price' && l.ours !== null ? Math.round(l.ours * n) : a };
@@ -77,9 +77,10 @@ export function addUp({ lines, cushion }, shoot) {
     if (l.b === 'have') t.have += x.a; else if (l.b === 'without') t.without += x.a; else if (l.b === 'price' && l.ours !== null) t.better += x.a - x.b;
     if (l.rate === null) t.noPrice += 1; if (isOpen(l)) t.open += 1;
   }
-  const over = { a: Math.round((t.a * cushion) / 100), b: Math.round((t.b * cushion) / 100) }; const A = t.a + over.a; const B = t.b + over.b;
-  const up = (n) => n + Math.round((n * cushion) / 100);   // the cushion shrinks along with the lines, so the three parts add up to the gap
-  return { ...t, over, A, B, gap: A - B, parts: { have: up(t.have), better: up(t.better), without: up(t.without) }, cats: cats.filter((c) => c.lines.length) };
+  const extra = (n) => Math.round((n * cushion) / 1e4) * 100; const over = { a: extra(t.a), b: extra(t.b) }; const A = t.a + over.a; const B = t.b + over.b;
+  // The cushion is in whole dollars and shrinks along with the lines. What rounding leaves over goes to the biggest part, so the three add up to the gap.
+  const parts = { have: t.have + extra(t.have), better: t.better + extra(t.better), without: t.without + extra(t.without) }; const big = Object.keys(parts).reduce((x, k) => (parts[k] > parts[x] ? k : x)); parts[big] += A - B - parts.have - parts.better - parts.without;
+  return { ...t, over, A, B, gap: A - B, parts, cats: cats.filter((c) => c.lines.length) };
 }
 
 // --- what to put on it -------------------------------------------------------------------------------------------------------------
@@ -115,11 +116,12 @@ const TYPES = { 'gear|camera': ['Camera'], 'gear|lenses': ['Lenses'], 'gear|ligh
 const JOBS = { writer: ['Writer'], producer: ['Producer'], director: ['Director'], dp: ['Cinematographer'], ad: ['1st AD'], gaffer: ['Gaffer', 'Grip/Electric'], sound: ['Sound Mixer', 'Boom Op'], art: ['Art Department'], wardrobe: ['Wardrobe'], hmu: ['HMU'], pa: ['PA'], driver: ['Driver'], editor: ['Editor/Colorist'] };
 const KIND = { place: 'place', props: 'gear', set: 'gear', wardrobe: 'gear', makeup: 'gear', vehicle: 'gear', gear: 'gear', more: 'gear', crew: 'person' }; const words = (s) => (s.toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? []);
 /** People are paid or not paid. It isn't said the same way as having a lamp. */
-export const isWork = (l) => /^(crew|cast|extras|stunts)\|/.test(l.from) || (!l.from && ['Above the line', 'Cast', 'Crew labor'].includes(l.cat));
+export const isWork = (l) => /^(crew|cast|extras|stunts)\||^more\|(color|mix|titles)$/.test(l.from) || (!l.from && ['Above the line', 'Cast', 'Crew labor', 'Post-production'].includes(l.cat));
 /** What's on the studio's list that could cover a line: the same name, the same type of gear, or a word in common. Rented things cost money, so they never do. */
 export function couldCover(l, list) {
   const [kind, id = ''] = l.from.split('|'); const of = KIND[kind]; const mine = words(l.name);
-  return list.filter((x) => x.source !== 'rent' && (of ? x.kind === of : x.kind !== 'person')).filter((x) => (of === 'person' ? (JOBS[id] ?? []).some((r) => x.roles?.includes(r)) : TYPES[l.from] ? TYPES[l.from].includes(x.type) : x.name.toLowerCase() === l.name.toLowerCase() || words(x.name).some((w) => mine.includes(w)))).slice(0, 8);
+  return list.filter((x) => x.source !== 'rent' && (of ? x.kind === of : x.kind !== 'person')).filter((x) => (of === 'person' ? (JOBS[id] ?? []).some((r) => x.roles?.includes(r)) : TYPES[l.from] ? TYPES[l.from].includes(x.type) : x.name.toLowerCase() === l.name.toLowerCase() || words(x.name).some((w) => mine.includes(w))))
+    .sort((x, y) => (TYPES[l.from] ? TYPES[l.from].indexOf(x.type) - TYPES[l.from].indexOf(y.type) : 0)).slice(0, 8);
 }
 /** The very same name on the studio's list is an answer already, and still easy to change. */
 export const answered = (lines, list) => lines.map((l) => { const x = !isWork(l) && couldCover(l, list).find((y) => y.name.toLowerCase() === l.name.toLowerCase()); return x ? { ...l, b: 'have', have: x.name } : l; });
@@ -131,7 +133,7 @@ export const dropLine = (now, id) => { const l = now.lines.find((x) => x.id === 
 
 // --- going out ---------------------------------------------------------------------------------------------------------------------
 const money = (n) => (Math.round(n) / 100).toFixed(2); const SAYS = { '': 'Not answered, full price', full: 'Full price', have: 'Have it', price: 'Our price', without: 'Doing without' };
-export const answerOf = (l) => (l.b === 'have' && isWork(l) ? 'No cash' : isOpen(l) ? SAYS[''] : SAYS[l.b]);
+export const answerOf = (l) => (l.b === '' && l.rate === 0 ? 'No charge' : l.b === 'have' && isWork(l) ? 'No cash' : isOpen(l) ? SAYS[''] : SAYS[l.b]);
 export const SHEET = ['Category', 'Line', 'How many', 'Unit', 'Days or weeks', 'Full price', 'A budget', 'For the B budget', 'Our price', 'B budget', 'Covered by', 'Note'];
 export function sheetOf(now, shoot) {
   const t = addUp(now, shoot); const blank = (label, a, b) => [label, '', '', '', '', '', money(a), '', '', money(b), '', ''];

@@ -134,7 +134,7 @@ export function aPaper(c, now, shoot) {
 export function bPaper(c, now, shoot) {
   const t = addUp(now, shoot);
   return only([top(c, 'B budget', [['Cash needed', cash(t.B)], ['At full price', cash(t.A)], ['You bring', cash(t.gap)]]), { kind: 'table', id: 'sheet', title: 'Top sheet', head: ['', 'Full price', 'Cash'], widths: [0, 88, 88], bold: 0, none: 'Nothing on the budget yet.', rows: [...t.cats.map((k) => ({ cells: [k.cat, cash(k.a), cash(k.b)] })), ...(now.cushion ? [{ cells: [`Cushion, ${now.cushion}%`, cash(t.over.a), cash(t.over.b)] }] : []), { cells: ['Total', cash(t.A), cash(t.B)], tone: 'group' }], foot: t.open ? `${many(t.open, 'line')} not answered yet, counted at full price.` : '' },
-    ...t.cats.map((k) => ({ kind: 'table', id: k.cat, title: k.cat, head: ['', 'How it\'s covered', 'Full price', 'Cash'], widths: [0, 0, 88, 88], rows: k.lines.map(({ l, a, b }) => ({ cells: [l.name || 'A line with no name yet', [answerLine(l) || 'Not answered yet', l.note].filter(Boolean).join('\n'), l.rate === null ? 'No price yet' : cash(a), l.rate === null && !b ? (['have', 'without'].includes(l.b) ? cash(0) : '') : cash(b)] })) }))]);
+    ...t.cats.map((k) => ({ kind: 'table', id: k.cat, title: k.cat, head: ['', 'How it\'s covered', 'Full price', 'Cash'], widths: [0, 0, 88, 88], rows: k.lines.map(({ l, a, b }) => ({ cells: [l.name || 'A line with no name yet', [answerLine(l) || (l.rate === 0 ? '' : 'Not answered yet'), l.note].filter(Boolean).join('\n'), l.rate === null ? 'No price yet' : cash(a), l.rate === null && !b ? (['have', 'without'].includes(l.b) ? cash(0) : '') : cash(b)] })) }))]);
 }
 
 export function creditsPaper(c, people) {
