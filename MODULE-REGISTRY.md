@@ -76,3 +76,6 @@ Access, in general: a studio's tables are for its own members, checked on the se
 
 ### Screens
 One React Native codebase in production-app/native (iPhone, Android, web) covers these modules; production-app/web is the live web version. No new screens go into the web version.
+
+### Corrections
+- [2026-12-28T10:06:26-05:00 | Claude Duet (cloud) | Claude | model not recorded | DUET-SYNC-210 | Correction] For ERR-STU-005 (1), found by the independent review of 2cf242a. prod.auth has 6 API routes, not 7, and prod.csaddons has 17, not 18: one outgoing request in each was counted as a route. The other 39 counts were checked again against the route lists and stand.
