@@ -30,7 +30,7 @@ function Screens() {
         <Stack.Screen name="index" /><Stack.Screen name="studio/[id]" /><Stack.Screen name="studio/[id]/story/index" /><Stack.Screen name="studio/[id]/story/[item]" /><Stack.Screen name="studio/[id]/list" /><Stack.Screen name="profile" /><Stack.Screen name="account/index" /><Stack.Screen name="account/delete" /><Stack.Screen name="account/ai" /><Stack.Screen name="project/[id]" /><Stack.Screen name="work/index" /><Stack.Screen name="work/[id]" /><Stack.Screen name="call/[id]" /><Stack.Screen name="admin/index" /><Stack.Screen name="admin/[at]" />
       </Stack.Protected>
       <Stack.Protected guard={!me}><Stack.Screen name="sign-in" /></Stack.Protected>
-      <Stack.Screen name="c/[token]" /><Stack.Screen name="invite/[token]" /><Stack.Screen name="guardian/[token]" /><Stack.Screen name="delete-account" /><Stack.Screen name="deletion/[receipt]" />
+      <Stack.Screen name="c/[token]" /><Stack.Screen name="invite/[token]" /><Stack.Screen name="guardian/[token]" /><Stack.Screen name="photo/[token]" /><Stack.Screen name="delete-account" /><Stack.Screen name="deletion/[receipt]" />
     </Stack>
   );
 }

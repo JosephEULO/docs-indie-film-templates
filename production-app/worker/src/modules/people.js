@@ -319,7 +319,7 @@ async function acceptInvite({ env, actor, params }) {
   return json({ ok: true, personId: person.id });
 }
 
-async function mine(env, actor, personId) {
+export async function mine(env, actor, personId) {
   requireUser(actor);
   const { person, project } = await loadContext(env, personId);
   if (person.user_id !== actor.id) throw new HttpError(404, 'not_found', 'That isn\'t one of your projects.');

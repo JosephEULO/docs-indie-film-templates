@@ -1,11 +1,11 @@
 // The sample's vision book. The reference pictures are drawn here, in code, for this made-up film; none of them come from anywhere else.
 import { cleanBook, EMPTY, isJpeg, LIMITS, tooLong } from '../web/src/lib/visionBook.js';
 
-const seeded = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
-const times = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
-const art = (w, h, body, defs = '') => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs>${defs}<filter id="b"><feGaussianBlur stdDeviation="${w / 60}"/></filter><filter id="s"><feGaussianBlur stdDeviation="${w / 260}"/></filter><filter id="g"><feTurbulence baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 -.12"/></filter></defs>${body}<rect width="${w}" height="${h}" filter="url(#g)" opacity=".22"/></svg>`)}`;
-const fade = (id, ...stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
-const glow = (id, c) => `<radialGradient id="${id}"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
+export const seeded = (n) => () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
+export const times = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+export const art = (w, h, body, defs = '') => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><defs>${defs}<filter id="b"><feGaussianBlur stdDeviation="${w / 60}"/></filter><filter id="s"><feGaussianBlur stdDeviation="${w / 260}"/></filter><filter id="g"><feTurbulence baseFrequency=".9" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .5 -.12"/></filter></defs>${body}<rect width="${w}" height="${h}" filter="url(#g)" opacity=".22"/></svg>`)}`;
+export const fade = (id, ...stops) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">${stops.map(([o, c]) => `<stop offset="${o}" stop-color="${c}"/>`).join('')}</linearGradient>`;
+export const glow = (id, c) => `<radialGradient id="${id}"><stop offset="0" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></radialGradient>`;
 
 function city() {
   const r = seeded(7); let x = -10; let b = '';
@@ -25,7 +25,7 @@ function lamp() {
   return art(900, 420, `<rect width="900" height="420" fill="#0b101b"/><path d="M640 60 400 420h480z" fill="url(#a)" opacity=".75"/><circle cx="640" cy="60" r="70" fill="url(#h)"/><rect x="634" y="58" width="10" height="362" fill="#060910"/>${times(26, (i) => `<rect x="${(i * 71) % 900}" y="${330 + ((i * 37) % 80)}" width="${30 + ((i * 13) % 50)}" height="2" fill="#e2a24a" opacity=".35"/>`)}`, fade('a', [0, '#f2b45c'], [1, '#3a2a20']) + glow('h', '#ffe2ab'));
 }
 const pic = (id, w, h, colors, note, from, uri) => ({ ref: { id, note, from, w, h, colors }, uri });
-const PICS = [
+export const PICS = [
   pic('p1', 900, 500, ['#0a1020', '#23365a', '#6a5560', '#8fb3c9', '#e2a24a'], 'From the roof: every window is somebody else\'s night.', 'Drawn for this sample', city()),
   pic('p2', 720, 900, ['#2a1413', '#7c211d', '#d23c31', '#e9a559', '#e8d9ba'], 'Red and cream, and the street almost black behind the glass.', 'Drawn for this sample', diner()),
   pic('p3', 900, 600, ['#10181d', '#22303a', '#2c3d43', '#7fa39f', '#e9f3ee'], '', 'Drawn for this sample', stop()),

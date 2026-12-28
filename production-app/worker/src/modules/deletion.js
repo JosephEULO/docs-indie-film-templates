@@ -29,6 +29,7 @@ export const ERASED = [
   'Your place on every studio team, and any invites waiting for you.',
   'Studios that only you use, with everything in them.',
   'Your comments on scripts.',
+  'Your marketing photos and the words you wrote with them. They come off any film\'s page the same day.',
   'Cast and crew entries you haven\'t signed an agreement for.',
   'Your phone number, home address, IMDb link and guardian\'s email on the entries that stay.',
 ];
@@ -238,8 +239,9 @@ export async function finishDeletion(env, id) {
   try {
     studios = await studioPlan(env, user.id, parseJson(claim.studios, {}));
     // Tables from migrations 0012, 0018, 0019, 0021 and 0022 may not be there yet.
-    const tables = new Set((await all(env, `select name from sqlite_master where type = 'table' and name in ('user_blocks', 'terms_accepted', 'date_cards', 'activity_seen', 'ai_keys', 'script_asks')`)).map((t) => t.name));
+    const tables = new Set((await all(env, `select name from sqlite_master where type = 'table' and name in ('user_blocks', 'terms_accepted', 'date_cards', 'activity_seen', 'ai_keys', 'script_asks', 'film_faces')`)).map((t) => t.name));
     await env.DB.batch([
+      ...(tables.has('film_faces') ? [env.DB.prepare('delete from film_faces where person_id in (select id from people where user_id = ?1)').bind(user.id)] : []),   // first, while the entries still say whose they are
       ...eraseStatements(env, user, studios, finishedAt),
       ...(tables.has('user_blocks') ? [env.DB.prepare('delete from user_blocks where user_id = ?1 or blocked_id = ?1').bind(user.id)] : []),
       ...(tables.has('terms_accepted') ? [env.DB.prepare('delete from terms_accepted where user_id = ?1').bind(user.id)] : []),

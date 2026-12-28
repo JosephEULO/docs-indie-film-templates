@@ -1,21 +1,17 @@
 // The vision book as it's worked on (module 'vision_book'): one draft its screens and its side panel share, saved by itself like the
 // plan, and the pictures, which are fetched once and kept while the project is open.
-import { useSyncExternalStore } from 'react';
 import { addLook, changesIn, cleanBook, LIMITS, looksOfRef, mergeBooks } from '../../../web/src/lib/visionBook.js';
+import { makePictures } from './pictures.js';
 import { makeShared } from './plan.js';
 
 const RULES = { part: 'book', clean: cleanBook, changes: changesIn, merge: mergeBooks };
 /** `api` is { get, patch, post }; handed in so the rules can be tested without a server. */
 export function makeVision(itemId, { get, patch, post, ...timers }) {
   const at = `/api/story/${itemId}/vision`; const v = makeShared(RULES, { load: () => get(at), send: (b) => patch(at, b), ...timers });
-  let pics = { small: {}, large: {} }; const ears = new Set(); const asked = new Set(); const put = (size, more) => { pics = { ...pics, [size]: { ...pics[size], ...more } }; ears.forEach((f) => f()); };
+  const pictures = makePictures(get, at); const { put } = pictures;
   return {
     ...v,
-    pictures: {
-      now: () => pics, on: (f) => { ears.add(f); return () => ears.delete(f); },
-      async wall() { try { put('small', (await get(`${at}/pictures`)).pictures); } catch { /* the wall shows each picture's colors instead */ } },
-      async open(id) { if (pics.large[id] || asked.has(id)) return; asked.add(id); try { put('large', { [id]: (await get(`${at}/pictures/${id}`)).picture }); } catch { asked.delete(id); } },
-    },
+    pictures,
     /** Adds pictures one after another. A bad one is skipped and named; the rest still go in. With `look`, they go in that look too. */
     async bring(files, shrink, look = '') {
       const room = LIMITS.refs - v.d.get().now.refs.length; const list = files.slice(0, Math.max(0, room)); const bad = []; const ids = [];
@@ -33,7 +29,7 @@ export function makeVision(itemId, { get, patch, post, ...timers }) {
     lookFrom(ref) { const now = v.d.get().now; const r = addLook(now, { colors: ref.colors ?? [], pics: ref.colors ? [ref.id] : [] }); v.act(r.change, 'making the look'); return r.id; },
   };
 }
-export const usePictures = (v) => useSyncExternalStore(v.pictures.on, v.pictures.now, v.pictures.now);
+export { usePictures } from './pictures.js';
 export const lookName = (look, looks) => look.name.trim() || `Look ${looks.indexOf(look) + 1}`;
 export const refName = (book, ref) => ref.note.trim().split('\n')[0] || ref.from || (looksOfRef(book, ref.id)[0] ? lookName(looksOfRef(book, ref.id)[0], book.looks) : 'Reference');
 /** The wall: each picture goes in the shortest column, so they keep their own shape and still read left to right. */

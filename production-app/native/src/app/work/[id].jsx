@@ -15,6 +15,7 @@ import Flag from '../../components/Flag';
 import { Check } from '../../components/forms';
 import { Btn, ErrorNote, Fact, Field, Loading, T } from '../../components/ui';
 import MyPay from '../../components/MyPay';
+import MyPhoto from '../../components/MyPhoto';
 import Workspace from '../../components/Workspace';
 
 export default function Work() {
@@ -37,6 +38,7 @@ export default function Work() {
       {at === 'Awaiting guardian' && <T>You signed. Your guardian, {p.guardianName}, signs next. Nothing counts as signed until they do.</T>}
       {at === 'Awaiting countersign' && <T>You signed. The producer countersigns next, and then the agreement counts for both of you.</T>}
       {['Signed', 'Wrapped'].includes(at) && <Copies {...x} />}
+      {at !== 'Invited' && <MyPhoto id={id} />}
       <MyDays id={id} /><MyPay id={id} title={project.title} />
     </View>
   );

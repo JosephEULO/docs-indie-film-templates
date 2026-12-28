@@ -13,6 +13,7 @@ import { FRAME, fromAbove, hasPlan, lettersOf, planOf } from '../../../web/src/l
 import { clockOf, lengthOf as cutLength, seeShot, WAYS } from '../../../web/src/lib/previs.js';
 import { homeOf } from '../../../web/src/lib/storyBoard.js';
 import { isLink, looksOfRef, picsOf, withLooks } from '../../../web/src/lib/visionBook.js';
+import * as K from '../../../web/src/lib/marketing.js';
 import * as E from '../../../web/src/lib/postPlan.js';
 import { checkWord, copyWord, lengthWord, sizeWord } from './footage.js';
 import { songWord, STATE } from './post.js';
@@ -192,3 +193,10 @@ export const cutsPaper = (c, now) => { const cur = E.currentCut(now); const lock
 export const effectsPaper = (c, now) => only([top(c, 'Effects and titles'), now.shots.length > 0 && { kind: 'table', title: 'Shots', head: ['Scene', 'What it needs', 'Who', ''], widths: [44, 0, 110, 90], rows: now.shots.map((s) => ({ cells: [s.scene, [s.what, s.note].filter(Boolean).join('\n'), s.who, STATE[s.state][0]] })) }, { kind: 'table', title: 'Titles', head: ['Title', 'The words', ''], widths: [110, 0, 90], bold: 0, rows: E.titlesOf(now).map((t) => ({ cells: [t.what || t.name, t.words, STATE[t.state][0]] })) }]);
 export const soundPaper = (c, now, all) => only([top(c, 'Sound and music'), { kind: 'table', title: 'What\'s left', head: ['Job', 'Who', ''], widths: [0, 110, 90], bold: 0, rows: E.jobsIn(now, 'sound').map((j) => ({ cells: [j.name, j.who, STATE[j.state][0]] })) }, now.lines.length > 0 && { kind: 'table', title: 'Lines to record again', head: ['Scene', 'Who', 'The line', 'Why', ''], widths: [44, 90, 0, 100, 50], rows: now.lines.map((l) => ({ cells: [l.scene, l.who, l.words, l.why, l.done ? 'Done' : ''] })) },
   now.music.length > 0 && { kind: 'table', title: 'Music', head: ['Title', 'Who made it', 'Scene', 'Rights'], widths: [0, 0, 50, 130], bold: 0, rows: E.songsOf(now, all).map((m) => ({ cells: [m.title, m.from, m.scene, songWord(m)[0]] })) }]);
+
+/** The marketing kit: every word of it, the facts, the credits, and who took each picture. */
+export function kitPaper(c, { kit: now, from, people }) {
+  const get = (k) => K.said(now, from, k); const credits = K.creditsOf(now, people); const own = K.WORDS.filter((w) => String(get(w.id)).trim()); const pics = now.pics.filter((p) => p.caption || p.by); if (!own.length && !now.pics.length && !now.trailer && !now.credits.length) return null;
+  return only([top(c, 'Marketing kit'), facts('The film', [['Year', now.year], ['Length', K.lengthWord(get('minutes'))], ['Genres', get('genres').join(', ')], ['Country', now.country], ['Language', now.language], ['Trailer', now.trailer], ['Contact', now.contact], ...now.links.map((l) => [l.name || 'Link', l.link])].filter(([, v]) => v)), ...own.map((w) => text(w.name, get(w.id))),
+    credits.length > 0 && facts('Credits', credits.map((r) => [r.job.replace(/^./, (x) => x.toUpperCase()), r.names.map((n) => (n.as ? `${n.name} as ${n.as}` : n.name)).join(', ')])), pics.length > 0 && facts('Pictures', pics.map((p) => [K.KINDS.find(([k]) => k === p.kind)[1], [p.caption, p.by && `By ${p.by}`].filter(Boolean).join('. ')]))]);
+}

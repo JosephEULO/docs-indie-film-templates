@@ -15,6 +15,7 @@ const view = (r) => ({ footage: parseJson(r?.footage, []), version: r?.version ?
 const OF_PROJECT = (table, more = '') => `select count(*) as n from ${table} where project_id = ?1${more}`;
 const OF_STORY = (table, what) => `select ${what} as n from ${table} t join story_items i on i.id = t.item_id where i.project_id = ?1 and i.archived_at is null`;
 const COUNTS = [
+  [['marketing'], { kitPics: 'select coalesce(sum(json_array_length(pics)), 0) as n from film_kits where project_id = ?1', kitWords: "select count(*) as n from film_kits where project_id = ?1 and (tagline <> '' or logline <> '' or short <> '' or long <> '' or statement <> '' or treatment <> '')", faces: "select count(*) as n from film_faces where project_id = ?1 and small <> '' and ok_at is not null" }], [['marketing', 'film_page'], { filmPage: OF_PROJECT('film_pages') }],
   [['story_dept'], { ideas: OF_PROJECT('story_items', ' and archived_at is null') }],
   [['story_dept', 'story_plan'], { beats: OF_STORY('story_plans', 'coalesce(sum(json_array_length(t.beats)), 0)'), plans: OF_STORY('story_plans', "coalesce(sum(t.logline <> '' or t.premise <> ''), 0)"), characters: OF_STORY('story_plans', 'coalesce(sum(json_array_length(t.people)), 0)') }],
   [['story_dept', 'vision_book'], { looks: OF_STORY('vision_books', 'coalesce(sum(json_array_length(t.looks)), 0)'), refs: OF_STORY('vision_books', 'coalesce(sum(json_array_length(t.refs)), 0)'), statements: OF_STORY('vision_books', "coalesce(sum(t.statement <> '' or t.feel <> ''), 0)") }],

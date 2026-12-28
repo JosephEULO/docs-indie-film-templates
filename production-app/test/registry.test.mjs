@@ -134,6 +134,6 @@ test('the screen, the printed certificate and the binder say the same thing', as
   const page = pageHtml(certificateTitle(r), certificateBlocks(r)); for (const x of [r.number, r.title, r.writers, inGroups(r.fingerprint), 'block 893,344', 'a US copyright registration']) assert.ok(page.includes(x), x);
   assert.match(matchFor(r.fingerprint, d).text, new RegExp(r.number)); assert.equal(matchFor('0'.repeat(64), d).found, false);
   const raw = async (x) => new Uint8Array(await (await w.mf.dispatchFetch(`https://prod.test${x}`, { headers: { Authorization: `Bearer ${S.joey}` } })).arrayBuffer());
-  const b = await fill({ project: { id: S.project, title: 'Static Bloom', dates: {} }, studio: { name: 'S' }, modules: [{ id: 'script_registry', on: true }], today: '2027-01-02', pick: ['rights'], api: { get: async (x) => (await w.call('GET', x, undefined, S.joey)).data, getOwnBytes: raw } });
+  const b = await fill({ project: { id: S.project, title: 'Static Bloom', dates: {} }, studio: { name: 'S' }, modules: [{ id: 'script_registry', on: true }], today: '2027-01-02', pick: ['legal'], api: { get: async (x) => (await w.call('GET', x, undefined, S.joey)).data, getOwnBytes: raw } });
   assert.deepEqual(b.left, []); const at = `Script registry/${r.number}/`; const f = Object.fromEntries(b.folders[0].files.map((x) => [x.path, x.data])); assert.ok(f[`${at}Certificate.pdf`]); assert.equal(fingerprintOf(f[`${at}${r.fileName}`]), r.fingerprint); assert.equal(toHex(readProof(f[`${at}${r.fileName}.ots`]).digest), r.fingerprint);
 });

@@ -26,6 +26,9 @@ import { ProjectPlan } from '../../../components/Plan';
 import ProjectIdea from '../../../components/ProjectIdea';
 import Ready from '../../../components/Ready';
 import Footage from '../../../components/Footage';
+import FilmPage from '../../../components/FilmPage';
+import Listings from '../../../components/Listings';
+import Marketing from '../../../components/Marketing';
 import Post from '../../../components/Post';
 import Registry from '../../../components/Registry';
 import Script from '../../../components/Script';
@@ -53,6 +56,9 @@ export default function Center() {
   if (at === 'ready') return <Ready key={x.project.id} x={x} />;
   if (at === 'footage') return <Footage key={x.project.id} x={x} />;
   if (['cuts', 'effects', 'color', 'sound'].includes(at)) return <Post key={`${x.project.id}${at}`} x={x} room={at} />;
+  if (at === 'marketing') return <Marketing key={x.project.id} x={x} />;
+  if (at === 'film_page') return <FilmPage key={x.project.id} x={x} />;   // the page itself scrolls
+  if (at === 'listings') return <Listings key={x.project.id} x={x} />;
   if (at === 'plan') return <ProjectPlan key={x.project.id} x={x} />;
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 40, gap: 14 }}>

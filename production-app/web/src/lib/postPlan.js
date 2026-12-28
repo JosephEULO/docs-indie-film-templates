@@ -9,7 +9,7 @@ export const LIMITS = { cuts: 60, notes: 1500, marks: 2, shots: 400, titles: 60,
 export const EMPTY = { latest: '', cuts: [], notes: [], marks: [], shots: [], titles: [], jobs: [], lines: [], music: [], looks: [] };
 export const FIELDS = Object.keys(EMPTY); const LISTS = FIELDS.filter((k) => Array.isArray(EMPTY[k]));
 export const NAMES = { latest: 'which cut is the current one', cuts: 'the cuts', notes: 'notes on a cut', marks: 'the locks', shots: 'effects shots', titles: 'titles', jobs: 'what\'s left to do', lines: 'lines to record again', music: 'music', looks: 'color' };
-/** The order Joey gave: the first cut, one or two rough cuts, the fine cut, picture lock, effects and titles, color, sound, the final lock. */
+/** The order: the first cut, one or two rough cuts, the fine cut, picture lock, effects and titles, color, sound, the final lock. */
 export const KINDS = [['assembly', 'Assembly cut'], ['rough', 'Rough cut'], ['fine', 'Fine cut'], ['other', 'Another cut']];
 export const DOING = [['', 'Not started'], ['going', 'Working on it'], ['done', 'Done']];
 export const SHOT = [['', 'To do'], ['going', 'Working on it'], ['done', 'Done'], ['out', 'Not needed']];
