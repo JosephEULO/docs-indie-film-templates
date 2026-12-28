@@ -6,6 +6,7 @@ import { addUp } from '../../../web/src/lib/twoBudgets.js';
 import { noticeOf, sidesOf, whoHas } from '../../../web/src/lib/casting.js';
 import * as R from '../../../web/src/lib/ready.js';
 import * as D from '../../../web/src/lib/distribution.js';
+import * as Out from '../../../web/src/lib/sendOut.js';
 import * as Fest from '../../../web/src/lib/festivals.js';
 import { kindName } from '../../../web/src/lib/infoPage.js';
 import { MARKS, nameOf as takeName } from '../../../web/src/lib/slate.js';
@@ -217,4 +218,11 @@ export function distributionPaper(c, now, found) {
   return only([top(c, 'Distribution'), facts('Camera and sound', [['Frames a second', t.fps.value], ['Picture size', pick('size', D.SIZES)], ['Shape', t.shape.value], ['Sound', pick('audio', D.AUDIO)], ['Made with AI', now.ai.length ? many(now.ai.length, 'thing') : now.no_ai && 'Nothing']].filter(([, v]) => v)),
     now.places.length > 0 && { kind: 'table', title: 'Where it\'s headed', head: ['Place', 'The file it wants', 'Still missing'], widths: [110, 0, 0], bold: 0, rows: now.places.map((id) => D.placeNow(id, now, found)).map((p) => ({ cells: [p.name, p.file, p.ready ? 'Nothing' : p.items.filter((i) => i.state !== 'done').map((i) => D.NEED[i.id]).join(', ')] })) },
     ...D.stagesOf(now, found).filter((q) => q.items.length).map((q) => ({ kind: 'table', title: q.name, head: ['What', 'Who', 'Where it\'s kept', ''], widths: [0, 90, 130, 80], bold: 0, rows: q.items.map((i) => ({ cells: [i.name, [i.who, i.by && `by ${day(i.by)}`].filter(Boolean).join(', '), i.where, word(i)] })) }))]);
+}
+
+/** The finished files and where they're kept, then where the film went. Links are left in, because whoever holds the binder will need them. */
+export function sendPaper(c, all) {
+  const { mine } = Out.placesOf(all.out, all.jobs, []); const rows = mine.map((q) => ({ q, w: Out.standing(all.out, all.jobs, q.id) })).filter(({ w }) => w.s.state || w.s.on || w.s.link || w.j); if (!rows.length && !all.files.length) return null;
+  return only([top(c, 'Where the film was sent'), all.files.length > 0 && { kind: 'table', title: 'The finished files', head: ['File', 'What it is', 'Where it\'s kept'], widths: [0, 120, 0], bold: 0, rows: all.files.map((f) => ({ cells: [f.name, [Out.codecWord(f), Out.pictureWord(f.facts)].filter(Boolean).join(', '), f.state === 'here' ? 'In the app' : f.place || 'On a drive'] })) },
+    rows.length > 0 && { kind: 'table', title: 'Where it went', head: ['Place', 'Where it stands', 'Who', 'Link'], widths: [110, 0, 90, 0], bold: 0, rows: rows.map(({ q, w }) => ({ cells: [q.name, w.tag?.[0] ?? `Planned for ${day(w.s.on)}`, w.s.who || w.j?.by || '', w.s.link || w.j?.link || ''] })) }]);
 }

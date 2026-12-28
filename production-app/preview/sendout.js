@@ -1,0 +1,37 @@
+// Sending the film out in the React Native preview: made-up files, one on its way to YouTube, and nothing that goes anywhere. A file picked
+// here is only looked at in the browser. A film "on its way" moves along by itself so its strip can be seen filling in.
+import * as S from '../web/src/lib/sendOut.js';
+import { addSwitch } from './info.js';
+
+const day = (n = 0) => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10); const iso = (n = 0) => new Date(Date.now() + n * 86400e3).toISOString(); const GB = 1e9;
+const facts = { secs: 742, fps: 24, w: 1920, h: 1038, codec: 'avc1', audio: 2, hz: 48000 };
+export function makeSendOuts({ rec, project, ok, copy, ask }) {
+  addSwitch(rec, 'send_out', 'Send it out'); const me = rec['/api/me'].user; const on = (p, m) => Boolean(rec[`/api/projects/${p}`]?.modules.find((x) => x.id === m)?.on); const no = (error, status = 400) => ok({ error }, status); const kept = new Map(); let n = 0; let channels = [{ service: 'youtube', name: 'Lantern Street Films', trouble: false, addedAt: iso(-20) }];
+  const file = (b) => ({ id: `f${++n}`, kind: 'film', facts, print: '', state: 'drive', place: '', link: '', by: me.name, addedAt: iso(), readyAt: null, parts: 0, ...b });
+  const of = (p) => {
+    if (!kept.has(p)) {
+      const first = p !== project ? { files: [], jobs: [], sends: [] } : (() => {
+        const web = file({ name: 'Static Bloom, festival copy.mp4', size: 4.6 * GB, state: 'here', addedAt: iso(-3), readyAt: iso(-3) }); const master = file({ name: 'Static Bloom, master.mov', size: 118 * GB, facts: { ...facts, codec: 'apch', audio: 6 }, place: 'Blue drive, Masters folder', addedAt: iso(-4) }); const trailer = file({ name: 'Static Bloom, trailer.mp4', size: 0.31 * GB, kind: 'trailer', state: 'here', facts: { ...facts, secs: 74 }, addedAt: iso(-1) });
+        return { files: [web, master, trailer], jobs: [{ id: 'j1', service: 'youtube', fileId: web.id, state: 'going', sent: 1.9 * GB, size: web.size, link: '', trouble: '', seen: 'link', on: '', title: 'Static Bloom', mine: true, by: me.name, startedAt: iso(-0.01), movedAt: iso() }],
+          sends: S.cleanSends({ sends: [{ id: 'youtube', seen: 'link', kids: 'no', ai: 'no' }, { id: 'filmhub', on: day(24), who: 'Priya Shah', note: 'Wait for the captions first.' }, { id: 'distributor', state: 'sent', who: 'Sam Rivera', link: 'https://example.com/screener', note: 'Imani has the private link.' }] }).sends };
+      })(); kept.set(p, { ...first, version: p === project ? 1 : 0, updatedAt: null, updatedByName: '' });
+    } return kept.get(p);
+  };
+  const out = (k) => ({ sends: k.sends, version: k.version, updatedAt: k.updatedAt, updatedByName: k.updatedByName });
+  async function all(p) {
+    const at = `/api/projects/${p}`; const get = (m, path) => (on(p, m) ? ask(at + path) : null); const [kit, dist, foot, page, run] = await Promise.all([get('marketing', '/marketing'), get('distribution', '/distribution'), get('footage', '/footage'), on(p, 'marketing') ? get('film_page', '/film-page') : null, on(p, 'marketing') ? get('festivals', '/festivals') : null]); const k = of(p);
+    return ok(copy({ out: out(k), files: k.files, jobs: k.jobs, channels, store: true, most: 15 * GB, ready: { youtube: true, vimeo: true }, picked: dist?.sheet.places ?? [], fps: String(foot?.setup?.fps || ''), film: { title: rec[at].project.title }, kit: kit?.kit ?? null, from: kit?.from ?? null, people: kit?.people ?? [], site: page?.live ? 'https://filmmojo.example/f/static-bloom' : '', ahead: S.aheadOf(run?.run, day()), festivals: run ? { all: run.run.list.length, sent: run.run.list.filter((f) => f.state).length } : null }));
+  }
+  function answer(method, path, b) {
+    const c = /^\/api\/me\/channels\/(youtube|vimeo)(?:\/(start|finish))?$/.exec(path);
+    if (c) { const [, id, what] = c; if (what === 'start') return ok({ url: 'https://example.com/sign-in' }); if (what === 'finish') { if (!/^\d{6}$/.test(b.code)) return no('That isn\'t the number on the page. Check it and try again.'); channels = [...channels.filter((k) => k.service !== id), { service: id, name: 'Lantern Street Films', trouble: false, addedAt: iso() }]; return ok({ channels }); } channels = channels.filter((k) => k.service !== id); return ok({ channels }); }
+    const m = /^\/api\/projects\/([^/]+)\/send(?:\/(files|to|jobs)(?:\/([^/]+)(?:\/(parts|done|watch|move|stop|again)(?:\/(\d+))?)?)?)?$/.exec(path); const p = m?.[1]; if (!m || !rec[`/api/projects/${p}`]) return null; if (!on(p, 'send_out')) return ok({ error: 'This part of the app is off for this project.', code: 'module_off' }, 403); const k = of(p); const [, , what, id, then, part] = m;
+    if (!what) { if (method === 'GET') return all(p); if (b.baseVersion !== k.version) return ok({ error: 'Someone else changed this while you were working on it.', code: 'conflict', out: copy(out(k)) }, 409); Object.assign(k, S.cleanSends(b), { version: k.version + 1, updatedAt: iso(), updatedByName: me.name }); return ok(copy({ ok: true, out: out(k) })); }
+    if (what === 'files' && !id) { let f; try { f = S.cleanFile(b); } catch (e) { return no(e.message); } const one = file({ ...f, state: b.upload ? 'loading' : 'drive', had: [] }); k.files = [one, ...k.files]; return ok(copy({ file: one })); }
+    if (what === 'files') { const f = k.files.find((q) => q.id === id); if (!f) return no('That file isn\'t on the list any more.', 404); if (method === 'DELETE') { if (k.jobs.some((j) => j.fileId === id && j.state === 'going')) return no('This film is on its way somewhere. Stop that first, or wait until it\'s there.', 409); k.files = k.files.filter((q) => q !== f); return ok({ ok: true }); } if (then === 'parts' && part) { f.had = [...new Set([...(f.had ?? []), Number(part)])]; f.parts = f.had.length; return ok({ ok: true }); } if (then === 'parts') return ok({ have: f.had ?? [] }); if (then === 'done') Object.assign(f, { state: 'here', readyAt: iso() }); if (then === 'watch') return ok({ url: '/film', hours: 6 }); if (method === 'PATCH') for (const w of ['kind', 'place', 'link']) if (w in b) f[w] = b[w]; return ok(copy({ file: f })); }
+    if (what === 'to') { const f = k.files.find((q) => q.id === b.file); const j = { id: `j${++n}`, service: id, fileId: b.file, state: 'going', sent: 0, size: f.size, link: '', trouble: '', seen: b.seen, on: b.on ?? '', title: b.title, mine: true, by: me.name, startedAt: iso(), movedAt: iso() }; k.jobs = [j, ...k.jobs]; return ok(copy({ job: j })); }
+    const j = k.jobs.find((q) => q.id === id); if (!j) return no('That isn\'t on its way any more.', 404); if (then === 'stop') j.state = 'stopped'; if (then === 'again') j.state = 'going';
+    if (then === 'move' && j.state === 'going') return new Promise((done) => { setTimeout(() => { j.sent = Math.min(j.size, j.sent + j.size / 60); if (j.sent >= j.size) Object.assign(j, { state: 'done', link: j.service === 'vimeo' ? 'https://vimeo.com/100000000002' : 'https://youtu.be/sampleFilm01' }); ok(copy({ job: j })).then(done); }, 1500); }); return ok(copy({ job: j }));
+  }
+  return Object.assign(answer, { days: (p) => (on(p, 'send_out') ? S.daysOf(of(p), of(p).jobs) : []), have: (p) => (on(p, 'send_out') ? S.haveOf(of(p).files.filter((f) => f.state !== 'loading')) : null), count: (p) => ({ films: of(p).files.length, sends: of(p).sends.filter((s) => s.state || s.on).length + of(p).jobs.filter((j) => j.state === 'done').length }) });
+}

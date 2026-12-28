@@ -47,6 +47,15 @@ export const getBytes = (p) => send(BASE + p, 'GET', undefined, false, 'bytes');
 export const getOwnBytes = (p) => send(BASE + p, 'GET', undefined, true, 'bytes');
 export const post = (p, b = {}) => send(BASE + p, 'POST', b, true);
 export const put = (p, b) => send(BASE + p, 'PUT', b, true);
+/** One piece of a big file, as it is. `sent` hears how much of it has gone. XMLHttpRequest is used because fetch can't say. */
+export function putBytes(p, piece, { sent = () => {}, stop } = {}) {
+  if (PREVIEW) return fetch(BASE + p, { method: 'PUT', body: piece }).then(() => sent(piece.size));
+  return new Promise((done, fail) => {
+    const r = new XMLHttpRequest(); r.open('PUT', BASE + p); if (token) r.setRequestHeader('Authorization', `Bearer ${token}`); r.setRequestHeader('Content-Type', 'application/octet-stream'); const lost = () => fail(new ApiError(0, { error: 'The connection dropped.' }));
+    r.upload.onprogress = (e) => sent(e.loaded); r.onload = () => { let data = {}; try { data = JSON.parse(r.responseText); } catch { /* not an answer from the app */ } if (r.status >= 200 && r.status < 300) done(data); else fail(new ApiError(r.status, data)); };
+    r.onerror = lost; r.ontimeout = lost; r.onabort = lost; r.timeout = 15 * 60e3; stop?.addEventListener('abort', () => r.abort()); r.send(piece);
+  });
+}
 export const patch = (p, b) => send(BASE + p, 'PATCH', b, true);
 export const del = (p) => send(BASE + p, 'DELETE', undefined, true);
 /** The community site's own sign-in. The app's token never goes there; the community's token is handed to our server once. */

@@ -26,6 +26,7 @@ import { readyRoutes } from './modules/ready.js';
 import { postRoutes } from './modules/post.js';
 import { filmAt, filmPage, marketingRoutes } from './modules/marketing.js';
 import { distributionRoutes } from './modules/distribution.js';
+import { runFilms, sendOutRoutes } from './modules/sendout.js';
 import { festivalRoutes } from './modules/festivals.js';
 import { aiKeyRoutes } from './modules/aikeys.js';
 import { storyPlanRoutes } from './modules/storyplan.js';
@@ -39,7 +40,7 @@ import { binderRoutes } from './modules/binder.js';
 import { deletionRoutes, runDeletions } from './modules/deletion.js';
 import { safetyRoutes, needTerms } from './modules/safety.js';
 
-const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...csPlusRoutes, ...infoPageRoutes, ...slateRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...guideRoutes, ...reviewRoutes, ...registryRoutes, ...breakdownRoutes, ...scheduleRoutes, ...previsRoutes, ...budgetsRoutes, ...castingRoutes, ...readyRoutes, ...postRoutes, ...marketingRoutes, ...festivalRoutes, ...distributionRoutes, ...aiKeyRoutes, ...storyPlanRoutes, ...visionRoutes, ...bizSetupRoutes, ...studioListRoutes, ...homeRoutes, ...datesRoutes, ...activityRoutes, ...binderRoutes, ...deletionRoutes, ...safetyRoutes].map((r) => {
+const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...csPlusRoutes, ...infoPageRoutes, ...slateRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...guideRoutes, ...reviewRoutes, ...registryRoutes, ...breakdownRoutes, ...scheduleRoutes, ...previsRoutes, ...budgetsRoutes, ...castingRoutes, ...readyRoutes, ...postRoutes, ...marketingRoutes, ...festivalRoutes, ...distributionRoutes, ...sendOutRoutes, ...aiKeyRoutes, ...storyPlanRoutes, ...visionRoutes, ...bizSetupRoutes, ...studioListRoutes, ...homeRoutes, ...datesRoutes, ...activityRoutes, ...binderRoutes, ...deletionRoutes, ...safetyRoutes].map((r) => {
   const keys = [];
   const re = new RegExp('^' + r.path.replace(/:([a-zA-Z]+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
   return { ...r, re, keys };
@@ -107,7 +108,7 @@ export default {
     }
   },
   async scheduled(event, env, ctx) {
-    if (event.cron === '*/10 * * * *') { ctx.waitUntil(runLater(env)); return; }   // call sheets waiting for their time
+    if (event.cron === '*/10 * * * *') { ctx.waitUntil(runLater(env)); ctx.waitUntil(runFilms(env)); return; }   // call sheets waiting for their time, and films on their way
     ctx.waitUntil(runReminders(env));
     ctx.waitUntil(runDeletions(env));
     ctx.waitUntil(runStamps(env));

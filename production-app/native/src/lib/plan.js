@@ -13,7 +13,7 @@ export function makeShared({ part, clean, changes, merge }, { load, send, ...tim
     let mine = now;
     for (let go = 0; go < 4; go += 1) {
       const f = clean(changes(base, mine)); if (!Object.keys(f).length) return all;
-      try { const r = await send({ ...f, baseVersion: base.version }); base = r[part]; return { ...all, [part]: r[part] }; } catch (e) {
+      try { const r = await send({ ...f, baseVersion: base.version }); base = r[part]; return { ...d.get().all, [part]: r[part] }; } catch (e) {
         if (e.data?.code !== 'conflict') throw e;
         const theirs = e.data[part]; const { now: both, clashes } = merge(base, mine, theirs);
         const typed = (cur) => merge(mine, cur, both).now; d.take(typed);   // whatever was typed while this was on its way stays

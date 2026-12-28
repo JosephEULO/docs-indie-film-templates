@@ -26,15 +26,15 @@ export function migrationStatements() {
 
 /**
  * Starts a Miniflare Worker. `outbound(req)` may answer fetches to other hosts (weather, SMS...);
- * return undefined to fall through to the fake community site.
+ * return undefined to fall through to the fake community site. `films` gives it a local store for finished films.
  */
-export async function startWorker(name, { outbound, bindings = {} } = {}) {
+export async function startWorker(name, { outbound, bindings = {}, films = false } = {}) {
   const signedOut = [];
   mkdirSync('test/.build', { recursive: true });
   const outfile = `test/.build/worker-${name}.mjs`;
   await build({ entryPoints: ['worker/src/index.js'], bundle: true, format: 'esm', outfile, logLevel: 'silent' });
   const mf = new Miniflare({
-    modules: true, scriptPath: outfile, compatibilityDate: '2025-09-01', d1Databases: ['DB'],
+    modules: true, scriptPath: outfile, compatibilityDate: '2025-09-01', d1Databases: ['DB'], ...(films && { r2Buckets: ['FILMS'] }),
     bindings: { AUTH_SECRET: 'test-secret-test-secret-test-secret-123', DEV_SHOW_CODES: '1', APP_URL: 'https://app.test', COMMUNITY_API_URL: 'https://community.test', ...bindings },
     outboundService: async (req) => {
       if (outbound) { const r = await outbound(req); if (r) return r; }

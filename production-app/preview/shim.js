@@ -23,6 +23,7 @@ import { makeCastings } from './casting.js';
 import { makeReadies } from './ready.js';
 import { makePosts } from './post.js';
 import { makeDistributions } from './distribution.js';
+import { makeSendOuts } from './sendout.js';
 import { makeFestivals } from './festivals.js';
 import { makeMarketing } from './marketing.js';
 import { makeInfos } from './info.js';
@@ -117,8 +118,9 @@ const plans = window.IFC_NATIVE ? makePlans({ rec, items, studio, ok, copy, held
 const visions = window.IFC_NATIVE ? makeVisions({ rec, items, studio, ok, copy, start: (id) => plans.on('POST', `/api/projects/${id}/plan`, {}) }) : null;
 const scripts = window.IFC_NATIVE ? makeScripts({ rec, ok, copy, safety }) : null;
 const fests = window.IFC_NATIVE ? makeFestivals({ rec, project, other, ok, copy, people, ask: asks }) : null;
-const outs = window.IFC_NATIVE ? makeDistributions({ rec, project, ok, copy, ask: asks }) : null;
-const dates = window.IFC_NATIVE ? makeDates({ rec, studio, project, ok, copy, people, calls, fests, outs }) : null;
+const sends = window.IFC_NATIVE ? makeSendOuts({ rec, project, ok, copy, ask: asks }) : null;
+const outs = window.IFC_NATIVE ? makeDistributions({ rec, project, ok, copy, ask: asks, sends }) : null;
+const dates = window.IFC_NATIVE ? makeDates({ rec, studio, project, ok, copy, people, calls, fests, outs, sends }) : null;
 const shoots = window.IFC_NATIVE ? makeShoots({ rec, project, ok, copy, calls }) : null;
 const previs = window.IFC_NATIVE ? makePrevis({ rec, project, ok, copy }) : null;
 const budgets = window.IFC_NATIVE ? makeBudgets({ rec, project, ok, copy, money, list: () => got.list, ask: async (x) => { const r = await window.fetch(x); return r.ok ? r.json() : null; } }) : null;
@@ -140,8 +142,8 @@ window.fetch = async (input, opts = {}) => {
   }
   if (!calls) path = path.replace(/^\/api\/c\/[^/]+/, '/api/c/sample');
   path = path.replace(/^\/api\/guardian\/[^/]+/, '/api/guardian/sample');
-  const body = opts.body ? JSON.parse(opts.body) : {};
-  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') && !path.startsWith('/api/c/') && !path.startsWith('/api/deletion-receipt/') && !path.startsWith('/api/photo/') ? null : talks.keys(method, path, body) ?? safety?.(method, path, body) ?? homes?.(method, path + (path.endsWith('/invites') || path === '/api/admin/log' ? url.search : ''), body) ?? binder?.on(method, path, body) ?? dates?.(method, path, body) ?? shoots?.(method, path, body) ?? previs?.(method, path, body) ?? budgets?.(method, path, body) ?? castings?.(method, path, body) ?? readies?.(method, path, body) ?? posts?.(method, path, body) ?? fests?.(method, path, body) ?? outs?.(method, path, body) ?? marketing?.(method, path, body) ?? infos?.(method, path, body) ?? slates?.(method, path, body) ?? plans?.on(method, path, body) ?? visions?.on(method, path, body) ?? scripts?.(method, path, body) ?? money?.(method, path, body) ?? calls?.(method, path, body) ?? people?.(method, path, body) ?? scenes?.(method, path, body) ?? cot?.(method, path, body); if (held) return held;
+  const body = typeof opts.body === 'string' ? JSON.parse(opts.body) : {};   // a piece of a film isn't words
+  const held = method === 'GET' && !localStorage.getItem('ifc_prod_token') && !path.startsWith('/api/c/') && !path.startsWith('/api/deletion-receipt/') && !path.startsWith('/api/photo/') ? null : talks.keys(method, path, body) ?? safety?.(method, path, body) ?? homes?.(method, path + (path.endsWith('/invites') || path === '/api/admin/log' ? url.search : ''), body) ?? binder?.on(method, path, body) ?? dates?.(method, path, body) ?? shoots?.(method, path, body) ?? previs?.(method, path, body) ?? budgets?.(method, path, body) ?? castings?.(method, path, body) ?? readies?.(method, path, body) ?? posts?.(method, path, body) ?? fests?.(method, path, body) ?? outs?.(method, path, body) ?? sends?.(method, path, body) ?? marketing?.(method, path, body) ?? infos?.(method, path, body) ?? slates?.(method, path, body) ?? plans?.on(method, path, body) ?? visions?.on(method, path, body) ?? scripts?.(method, path, body) ?? money?.(method, path, body) ?? calls?.(method, path, body) ?? people?.(method, path, body) ?? scenes?.(method, path, body) ?? cot?.(method, path, body); if (held) return held;
   if (method === 'GET') {
     if (path === '/api/me' && !localStorage.getItem('ifc_prod_token')) return ok({ user: null });
     if (path === `/api/studios/${studio}/story`) return ok(story.list());

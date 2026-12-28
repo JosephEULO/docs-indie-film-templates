@@ -11,6 +11,12 @@ not_found_handling = "single-page-application"
 # /f/ is a film's own page, which the Worker draws. Names under the film domain need this to be `true`, plus FILM_DOMAIN below and a route.
 run_worker_first = ["/api/*", "/f/*"]
 
+# Finished films (module 'send_out') need a private R2 bucket. Until there is one there's no store, and the app says so. To add it:
+#   [[r2_buckets]]
+#   binding = "FILMS"
+#   bucket_name = "the bucket's name"
+# FILM_MAX_GB under [vars] changes how big one film can be (15 without it).
+
 [[d1_databases]]
 binding = "DB"
 database_name = "ifc-production"
@@ -34,3 +40,6 @@ MAIL_FROM_NAME = "IFC Production Workflow"
 #   AUTH_SECRET         a long random value (32+ characters) for hashing sign-in codes
 #   SUPER_ADMIN_EMAILS  email address(es) that get Super Admin, comma separated (kept out of this public file)
 #   BREVO_API_KEY       only if the Email module is switched on
+#   YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET   the app's own sign-up with Google, for sending films to a person's YouTube. It comes back to
+#                                              /api/channels/return/youtube on this address.
+#   VIMEO_CLIENT_ID, VIMEO_CLIENT_SECRET       the same with Vimeo, which comes back to /api/channels/return/vimeo and has to allow uploads.

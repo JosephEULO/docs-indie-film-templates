@@ -18,12 +18,12 @@ const DEALS = {
   quotes: [{ id: 'i-1', who: 'Harbor Film Insurance', cost: 420000, note: '$1 million a claim, $3 million in all, three years.' }, { id: 'i-2', who: 'Stage & Screen Cover', cost: 365000, note: 'The same, but it wants a title report first.' }],
 };
 
-export function makeDistributions({ rec, project, ok, copy, ask }) {
+export function makeDistributions({ rec, project, ok, copy, ask, sends }) {
   addSwitch(rec, 'distribution', 'Distribution'); const me = rec['/api/me'].user; const on = (p, m) => Boolean(rec[`/api/projects/${p}`]?.modules.find((x) => x.id === m)?.on); const sheets = new Map(); const deals = new Map(); const first = { updatedAt: null, updatedByName: '' };
   const sheetOf = (p) => { if (!sheets.has(p)) sheets.set(p, { ...copy(D.EMPTY), ...(p === project && D.cleanSheet(copy(BLOOM))), version: p === project ? 1 : 0, ...first }); return sheets.get(p); }; const dealsOf = (p) => { if (!deals.has(p)) deals.set(p, { ...copy(D.OWN_EMPTY), ...(p === project && D.cleanOffers(copy(DEALS))), version: p === project ? 1 : 0, ...first }); return deals.get(p); };
   async function found(p) {
     const at = `/api/projects/${p}`; const get = (m, path) => (on(p, m) ? ask(at + path) : null); const [marketing, cot, post, foot, run] = await Promise.all([get('marketing', '/marketing'), get('cot', '/cot'), on(p, 'cuts') || on(p, 'sound') ? ask(`${at}/post`) : null, get('footage', '/footage'), on(p, 'marketing') ? get('festivals', '/festivals') : null]);
-    return D.foundFrom({ status: rec[at].project.status, marketing, cot, post: post?.post, sound: on(p, 'sound'), music: cot?.items.filter((i) => i.category === 'music') ?? [], setup: foot?.setup, run: run?.run, offers: dealsOf(p).offers });
+    return D.foundFrom({ status: rec[at].project.status, marketing, cot, post: post?.post, sound: on(p, 'sound'), music: cot?.items.filter((i) => i.category === 'music') ?? [], setup: foot?.setup, run: run?.run, offers: dealsOf(p).offers, files: sends?.have(p) ?? null });
   }
   function answer(method, path, b) {
     const m = /^\/api\/projects\/([^/]+)\/distribution(\/offers)?$/.exec(path); const p = m?.[1]; if (!m || !rec[`/api/projects/${p}`]) return null; if (!on(p, 'distribution')) return ok({ error: 'This part of the app is off for this project.', code: 'module_off' }, 403);

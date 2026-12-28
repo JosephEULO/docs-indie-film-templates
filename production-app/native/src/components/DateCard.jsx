@@ -30,8 +30,8 @@ const pageOf = (id) => PAGES.find((p) => p.id === id)?.label;
 const Read = ({ card }) => <View style={{ gap: 12 }}><Top card={card} /><View><Fact k="Due" v={day(card.due)} /><Fact k="Who" v={card.whoName} /><Fact k="Part" v={pageOf(card.page)} /><Fact k="Progress" v={STATES[card.state]} /><Fact k="Note" v={card.note} /></View></View>;
 
 // Where each kind of date is really kept, and the button that goes there.
-const HOME = { copies: ['cast', 'Open Cast & Crew'], lock: ['cast', 'Open Cast & Crew'], release: ['cast', 'Open Cast & Crew'], sheet: ['calls', 'Open Call Sheets'], right: ['cot', 'Open Chain of Title'], festival: ['festivals', 'Open Festivals'], deliver: ['distribution', 'Open Distribution'] };
-const CARD = { right: 'item', festival: 'fest', deliver: 'item' };
+const HOME = { copies: ['cast', 'Open Cast & Crew'], lock: ['cast', 'Open Cast & Crew'], release: ['cast', 'Open Cast & Crew'], sheet: ['calls', 'Open Call Sheets'], right: ['cot', 'Open Chain of Title'], festival: ['festivals', 'Open Festivals'], deliver: ['distribution', 'Open Distribution'], send: ['send_out', 'Open Send it out'] };
+const CARD = { right: 'item', festival: 'fest', deliver: 'item', send: 'place' };
 const DAYS = { prep: 'prep', shoot_start: 'shootStart', shoot_end: 'shootEnd', lock: 'lock', release: 'release' };
 function Auto({ x, d, card }) {
   const home = HOME[card.auto]; const own = DAYS[card.auto];

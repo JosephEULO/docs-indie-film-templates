@@ -17,6 +17,7 @@
 import { json, readJson, HttpError, nowIso, newId, sha256Hex, randomToken, underLimit, parseJson } from '../lib.js';
 import { requireUser, needModule, logStatement } from '../access.js';
 import { queueMail, flushOutbox, emailReady, appLink } from '../mail.js';
+import { clearStore } from './sendout.js';
 
 export const HOLD_DAYS = 30;           // when the setting can't be read
 const STUCK_MS = 10 * 60e3;            // an approval that broke off half way can be started again after this
@@ -25,7 +26,7 @@ export const GONE_NAME = 'Deleted account';
 export const ERASED = [
   'Your sign-in, your email address and your name on the account.',
   'Your profile and your own gear list.',
-  'Any AI key you added for the story guide.',
+  'Any AI key you added for the story guide, and any YouTube or Vimeo you connected.',
   'Your place on every studio team, and any invites waiting for you.',
   'Studios that only you use, with everything in them.',
   'Your comments on scripts.',
@@ -235,11 +236,13 @@ export async function finishDeletion(env, id) {
   if (!claim) return null;
   const user = await env.DB.prepare('select * from users where id = ?1').bind(claim.user_id).first();
   const finishedAt = nowIso(), approver = claim.approved_by ? { id: claim.approved_by } : null;
-  let studios;
+  let studios; let films = [];
   try {
     studios = await studioPlan(env, user.id, parseJson(claim.studios, {}));
-    // Tables from migrations 0012, 0018, 0019, 0021 and 0022 may not be there yet.
-    const tables = new Set((await all(env, `select name from sqlite_master where type = 'table' and name in ('user_blocks', 'terms_accepted', 'date_cards', 'activity_seen', 'ai_keys', 'script_asks', 'film_faces')`)).map((t) => t.name));
+    // Tables from migrations 0012, 0018, 0019, 0021, 0022 and 0034 may not be there yet.
+    const tables = new Set((await all(env, `select name from sqlite_master where type = 'table' and name in ('user_blocks', 'terms_accepted', 'date_cards', 'activity_seen', 'ai_keys', 'script_asks', 'film_faces', 'film_channels', 'film_jobs', 'film_files')`)).map((t) => t.name));
+    // Films kept in the store go with the studios that go. Their rows say where they are, so that's read first.
+    films = tables.has('film_files') ? await all(env, `select f.* from film_files f join projects p on p.id = f.project_id where f.store_key <> '' and p.studio_id in (select value from json_each(?1))`, JSON.stringify(studios.filter((s) => s.outcome === 'deleted').map((s) => s.id))) : [];
     await env.DB.batch([
       ...(tables.has('film_faces') ? [env.DB.prepare('delete from film_faces where person_id in (select id from people where user_id = ?1)').bind(user.id)] : []),   // first, while the entries still say whose they are
       ...eraseStatements(env, user, studios, finishedAt),
@@ -247,6 +250,8 @@ export async function finishDeletion(env, id) {
       ...(tables.has('terms_accepted') ? [env.DB.prepare('delete from terms_accepted where user_id = ?1').bind(user.id)] : []),
       ...(tables.has('date_cards') ? [env.DB.prepare('update date_cards set who_id = null where who_id = ?1').bind(user.id)] : []),
       ...(tables.has('ai_keys') ? [env.DB.prepare('delete from ai_keys where user_id = ?1').bind(user.id)] : []),
+      ...(tables.has('film_channels') ? [env.DB.prepare('delete from film_channels where user_id = ?1').bind(user.id)] : []),
+      ...(tables.has('film_jobs') ? [env.DB.prepare(`update film_jobs set state = case when state = 'going' then 'stopped' else state end, sealed = '' where user_id = ?1`).bind(user.id)] : []),
       ...(tables.has('script_asks') ? [env.DB.prepare('delete from script_asks where user_id = ?1').bind(user.id)] : []),
       ...(tables.has('activity_seen') ? [env.DB.prepare('delete from activity_seen where user_id = ?1').bind(user.id)] : []),
       env.DB.prepare(`update account_deletions set status = 'done', finished_at = ?2, studios = '{}' where id = ?1`).bind(id, finishedAt),
@@ -259,6 +264,7 @@ export async function finishDeletion(env, id) {
     await env.DB.prepare(`update account_deletions set status = case when approved_at is null then 'waiting' else 'approved' end, claimed_at = null where id = ?1`).bind(id).run();
     throw e;
   }
+  for (const f of films) await clearStore(env, f);
   if (!claim.approved_at) await tellAdminsDone(env, id);
   await tellNewOwners(env, id, studios);
   await tellPerson(env, user.email, id);

@@ -18,6 +18,8 @@ export function makeDraft({ load, pick, save, wait = 900, set = setTimeout, clea
     change(p) { turn += 1; put({ now: { ...s.now, ...(typeof p === 'function' ? p(s.now) : p) }, dirty: true }); later(); },
     /** The server already has these. */
     take(p) { put({ now: { ...s.now, ...(typeof p === 'function' ? p(s.now) : p) } }); },
+    /** Something beside the words changed, like a file that finished uploading. */
+    know(p) { put({ all: { ...s.all, ...(typeof p === 'function' ? p(s.all) : p) } }); },
     replace(all) { put({ all, now: pick(all), dirty: false, saveError: null }); },
     look: (ui) => put({ ui: { ...s.ui, ...ui } }), save: send,
   };

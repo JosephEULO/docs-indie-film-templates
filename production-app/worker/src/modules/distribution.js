@@ -8,6 +8,7 @@ import { allOf } from './marketing.js';
 import * as D from '../../../web/src/lib/distribution.js';
 import * as F from '../../../web/src/lib/festivals.js';
 import * as P from '../../../web/src/lib/postPlan.js';
+import { haveOf } from '../../../web/src/lib/sendOut.js';
 
 const KEPT = { table: 'film_delivery', rules: D, part: 'sheet', clean: D.cleanSheet, said: 'distribution_changed' }; const OFFERS = { table: 'film_offers', rules: D.OFFERS, part: 'deals', clean: D.cleanOffers, said: 'offers_changed' };
 const ctxFor = async (env, actor, id, need = 'editor') => { const ctx = await needProject(env, actor, id, need); await needModule(env, 'distribution', ctx.project.id); return ctx; };
@@ -15,9 +16,9 @@ const tidy = (clean, b) => { try { clean(b); } catch (e) { throw new HttpError(4
 
 /** What the other parts of the app say about this film, each only while it's on. */
 async function foundFor(env, project, producer) {
-  const id = project.id; const [kit, cot, cuts, sound, footage, fests] = await Promise.all(['marketing', 'cot', 'cuts', 'sound', 'footage', 'festivals'].map((m) => moduleOn(env, m, id)));
-  const [marketing, chain, post, setup, run, offers] = await Promise.all([kit ? allOf(env, project) : null, cot ? report(env, project) : null, cuts || sound ? rowOf(env, 'post_plans', id) : null, footage ? env.DB.prepare('select fps, size from footage_setups where project_id = ?1').bind(id).first() : null, kit && fests ? rowOf(env, 'film_festivals', id) : null, producer ? rowOf(env, 'film_offers', id) : null]);
-  return D.foundFrom({ status: project.status, marketing, cot: chain, post: post ? viewOf(P, post) : null, sound, music: chain?.items.filter((i) => i.category === 'music') ?? [], setup, run: kit && fests ? viewOf(F, run) : null, offers: parseJson(offers?.offers, []) });
+  const id = project.id; const [kit, cot, cuts, sound, footage, fests, out] = await Promise.all(['marketing', 'cot', 'cuts', 'sound', 'footage', 'festivals', 'send_out'].map((m) => moduleOn(env, m, id)));
+  const [marketing, chain, post, setup, run, offers, films] = await Promise.all([kit ? allOf(env, project) : null, cot ? report(env, project) : null, cuts || sound ? rowOf(env, 'post_plans', id) : null, footage ? env.DB.prepare('select fps, size from footage_setups where project_id = ?1').bind(id).first() : null, kit && fests ? rowOf(env, 'film_festivals', id) : null, producer ? rowOf(env, 'film_offers', id) : null, out ? env.DB.prepare('select kind, facts from film_files where project_id = ?1 and state <> \'loading\'').bind(id).all() : null]);
+  return D.foundFrom({ status: project.status, marketing, cot: chain, post: post ? viewOf(P, post) : null, sound, music: chain?.items.filter((i) => i.category === 'music') ?? [], setup, run: kit && fests ? viewOf(F, run) : null, offers: parseJson(offers?.offers, []), files: films ? haveOf(films.results.map((f) => ({ kind: f.kind, facts: parseJson(f.facts, {}) }))) : null });
 }
 const isProducer = ({ role, asAdmin }) => asAdmin || ROLE_RANK[role] >= ROLE_RANK.producer;
 async function getSheet({ env, actor, params }) { const ctx = await ctxFor(env, actor, params.id); const [row, found] = await Promise.all([rowOf(env, 'film_delivery', ctx.project.id), foundFor(env, ctx.project, isProducer(ctx))]); return json({ sheet: viewOf(D, row), found, film: { title: ctx.project.title } }); }
