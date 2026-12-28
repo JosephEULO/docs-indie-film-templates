@@ -23,7 +23,7 @@ export const placeLine = (p) => [sceneWord(p.scenes), p.days.length ? `shoots ${
 export const spotWord = (s) => ({ idea: ['An idea', ''], asked: ['Asked', 'warn'], locked: ['Locked', 'ok'] })[s.state];
 /** Where a thing comes from, in one line, or what the crew has that would do. */
 export function thingLine(t) {
-  const { a } = t; const from = a.from ? ({ own: `From ${a.from}`, borrow: `Borrowing from ${a.from}`, rent: `Renting from ${a.from}`, buy: `Buying from ${a.from}`, make: `Made by ${a.from}` })[a.source] : { own: 'Ours', borrow: 'Borrowing it', rent: 'Renting it', buy: 'Buying it', make: 'Making it' }[a.source];
+  const { a } = t; const from = a.from ? ({ own: a.from, borrow: `Borrowing from ${a.from}`, rent: `Renting from ${a.from}`, buy: `Buying from ${a.from}`, make: `Made by ${a.from}` })[a.source] : { own: 'Ours', borrow: 'Borrowing it', rent: 'Renting it', buy: 'Buying it', make: 'Making it' }[a.source];
   if (a.source === 'without') return 'Doing without it'; if (a.source) return `${from}${!a.got && a.by ? `, by ${short(a.by)}` : ''}`;
   const x = t.have[0]; return x ? `${x.ownerName ? `${x.ownerName} has` : x.source === 'rent' ? `${x.from || 'Someone'} rents` : 'You have'} ${x.name}` : 'Nowhere to get it yet';
 }

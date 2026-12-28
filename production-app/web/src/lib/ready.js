@@ -49,7 +49,7 @@ export const dropIn = (now, list, id) => ({ [list]: now[list].filter((x) => x.id
 export const blank = (list, more = {}) => ({ id: newId(list[0]), ...CLEAN[list]({}), ...more });
 
 const real = (all) => (all.scenes ?? []).filter((s) => !isOmitted(s)); const tagged = (all, ...kinds) => real(all).flatMap((s) => (s.items ?? []).filter((i) => kinds.includes(i.category)).map((i) => ({ ...i, scene: s.number })));
-const and = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : String(l[0] ?? '')); const many = (n, a, b = `${a}s`) => `${n} ${n === 1 ? a : b}`; const inScenes = (list) => { const n = [...new Set(list)]; return `${n.length === 1 ? 'scene' : 'scenes'} ${and(n)}`; };
+const and = (l) => (l.length > 1 ? `${l.slice(0, -1).join(', ')} and ${l.at(-1)}` : String(l[0] ?? '')); const many = (n, a, b = `${a}s`) => `${n} ${n === 1 ? a : b}`; const some = (l, max) => (l.length > max ? and([...l.slice(0, max), `${l.length - max} more`]) : and(l)); const lower = (n) => n.charAt(0).toLowerCase() + n.slice(1); const inScenes = (list) => { const n = [...new Set(list)]; return `${n.length === 1 ? 'scene' : 'scenes'} ${and(n)}`; };
 /** The first and last day of the shoot: the schedule's own dates when it has them, then the project's. */
 export const datesOf = (all) => spanOf((all.days ?? []).filter((d) => d.scenes?.length)) ?? { start: all.film?.dates?.start ?? '', end: all.film?.dates?.end || all.film?.dates?.start || '' };
 export const shootDays = (all) => laidOut(all.days ?? [], all.scenes ?? []).days.filter((d) => d.list.length);
@@ -81,7 +81,8 @@ export function jobsOf(now, all) {
     const a = now.crew.find((x) => x.id === j.id); const mine = a?.who && now.people.find((p) => p.id === a.who); if (mine) { const p = personOf(mine, all); return { ...j, skip: false, person: p, listed: listed(p, all) }; }
     if (a?.skip) return { ...j, skip: true, person: null, listed: null };
     const at = (all.crewList ?? []).find((x) => !used.has(`${x.id}|${j.id.replace(/\d$/, '')}`) && x.role.split(/\s*[,/]\s*(?!Electric|Colorist)/).some((r) => rolesOf(j.id).includes(r.trim()) || sameName(r, j.name))); if (at) used.add(`${at.id}|${j.id.replace(/\d$/, '')}`);
-    return { ...j, skip: false, person: at ? personOf({ id: '', card: (all.list ?? []).find((x) => x.kind === 'person' && x.email && x.email.toLowerCase() === (at.email ?? '').toLowerCase())?.id ?? '', name: at.name, email: at.email, phone: '', said: 'yes', note: '' }, all) : null, listed: at ?? null };
+    const here = at && now.people.find((p) => sameName(p.name, at.name) && (!p.email || !at.email || p.email.toLowerCase() === at.email.toLowerCase())); if (here) return { ...j, skip: false, auto: true, person: personOf(here, all), listed: at };
+    return { ...j, skip: false, auto: Boolean(at), person: at ? personOf({ id: '', card: (all.list ?? []).find((x) => x.kind === 'person' && x.email && x.email.toLowerCase() === (at.email ?? '').toLowerCase())?.id ?? '', name: at.name, email: at.email, phone: '', said: 'yes', note: '' }, all) : null, listed: at ?? null };
   });
 }
 export const jobsFor = (jobs, p) => jobs.filter((j) => j.person && (p.id ? j.person.id === p.id : sameName(j.person.name, p.name)));
@@ -130,6 +131,7 @@ export const listPlaces = (now, all, place) => (all.list ?? []).filter((x) => x.
 // --- things ------------------------------------------------------------------------------------------------------------------------
 export const KINDS = [['props', 'Props'], ['wardrobe', 'Wardrobe'], ['makeup', 'Hair and makeup'], ['set', 'Set dressing'], ['vehicle', 'Vehicles'], ['sfx', 'Special effects'], ['gear', 'Equipment']];
 const GEAR = [['camera', 'Camera package'], ['lenses', 'Lenses'], ['lights', 'Lighting and grip package'], ['mics', 'Sound package']]; const SET = { own: 'own', borrow: 'borrow', rent: 'rent' };
+const wordsOf = (v) => v.toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? [];
 /**
  * Everything the film needs, from the breakdown, plus a basic set of equipment and whatever was added. `have` is what the crew or the
  * studio already has that would do: someone on the crew first, because they're coming anyway.
@@ -142,7 +144,7 @@ export function thingsOf(now, all, jobs = jobsOf(now, all)) {
   return [...by.values()].map((t) => {
     const a = now.things.find((x) => x.id === t.id) ?? { id: t.id, ...CLEAN.things({}) }; const first = days.find((d) => d.list.some((s) => t.scenes.includes(s.number)));
     const have = t.name ? couldCover({ from: t.id, name: t.name, cat: '' }, (all.list ?? []).filter((x) => x.kind === 'gear' && (!x.owner || crew.has(x.owner)))).slice(0, 4) : [];
-    const rents = t.name ? list.filter((x) => x.source === 'rent' && (x.name.toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? []).some((w) => t.name.toLowerCase().includes(w))).slice(0, 2) : [];
+    const rents = t.name ? list.filter((x) => x.source === 'rent' && wordsOf(x.name).some((w) => wordsOf(t.name).includes(w))).slice(0, 2) : [];
     return { ...t, a, have: [...have, ...rents], first: first ?? null, settled: Boolean(a.source), open: !a.got && a.source !== 'without' };
   });
 }
@@ -157,8 +159,8 @@ const DONE = ['received', 'signed']; const about = (item, name) => { const a = n
  */
 export function papersOf(now, all) {
   const cot = all.cot ?? []; const places = placesOf(now, all); const locked = places.flatMap((p) => p.spots.filter((s) => s.state === 'locked')); const uniq = [...new Map(locked.map((s) => [(s.card || s.name.toLowerCase()), s])).values()]; const out = [];
-  const paper = (id, name, why, { cat, find, later = false, own = false } = {}) => { const a = now.papers.find((x) => x.id === id) ?? { id, ...CLEAN.papers({}) }; const it = cat && all.cotOn ? cot.find((i) => i.category === cat && (!find || about(i, find))) ?? null : null; const state = it ? (DONE.includes(it.status) ? 'done' : it.status === 'not_needed' ? 'none' : it.status === 'requested' ? 'asked' : '') : a.state; out.push({ id, name, why, cat: cat ?? 'other', a, cot: it, state, later, own, open: !later && !['done', 'none'].includes(state) }); };
-  for (const s of uniq) paper(`rel|${s.id}`, `Location release, ${s.name || 'a place'}`, 'The owner says yes, in writing, before you shoot there.', { cat: 'location', find: s.name });
+  const paper = (id, name, why, { cat, find, later = false, own = false } = {}) => { const a = now.papers.find((x) => x.id === id) ?? { id, ...CLEAN.papers({}) }; const stand = (i) => (DONE.includes(i.status) ? 'done' : i.status === 'not_needed' ? 'none' : i.status === 'requested' ? 'asked' : ''); const its = cat && all.cotOn ? cot.filter((i) => i.category === cat && (!find || about(i, find))) : []; const it = its.sort((x, y) => ['', 'asked', 'done', 'none'].indexOf(stand(x)) - ['', 'asked', 'done', 'none'].indexOf(stand(y)))[0] ?? null; const state = it ? stand(it) : a.state; out.push({ id, name, why, cat: cat ?? 'other', a, cot: it, state, later, own, open: !later && !['done', 'none'].includes(state) }); };
+  for (const s of uniq) paper(`rel|${s.id}`, `Location release for ${s.name || 'a place'}`, 'The owner says yes, in writing, before you shoot there.', { cat: 'location', find: s.name });
   const out2 = places.filter((p) => p.outside).map((p) => p.locked?.name || p.name);
   paper('permit', 'Film permit', out2.length ? `Ask the city or town about ${and(out2)}. Streets, parks and other public places often need one.` : 'Ask the city or town. Streets, parks and other public places often need one.');
   paper('insurance', 'Production insurance', 'Owners, rental houses and permit offices often ask to see it.');
@@ -188,11 +190,11 @@ export function leftOf(now, all) {
   const cast = all.cast ?? []; const crew = [...new Map(filled.map((j) => [j.person.name.toLowerCase(), j])).values()]; const unsigned = [...cast.filter((p) => !SIGNED.includes(p.status)).map((p) => p.name), ...crew.filter((j) => !SIGNED.includes(j.listed?.status)).map((j) => j.person.name)];
   const row = (id, tab, name, n, of, say) => ({ id, tab, name, n, of, say, done: of > 0 && n === of });
   return { dates, rows: [
-    row('crew', 'crew', 'Crew', filled.length, want.length, filled.length < want.length ? `Still to find: ${and(want.filter((j) => !j.person).slice(0, 3).map((j) => j.name.toLowerCase()))}${want.length - filled.length > 3 ? ` and ${want.length - filled.length - 3} more` : ''}.` : 'Everyone you need is found.'),
-    ...(all.castOn && cast.length + crew.length ? [row('signed', 'cast', 'Agreements', cast.length + crew.length - unsigned.length, cast.length + crew.length, unsigned.length ? `Not signed yet: ${and(unsigned.slice(0, 3))}${unsigned.length > 3 ? ` and ${unsigned.length - 3} more` : ''}.` : 'The cast and crew have signed.')] : []),
+    row('crew', 'crew', 'Crew', filled.length, want.length, filled.length < want.length ? `Still to find: ${some(want.filter((j) => !j.person).map((j) => (j.group === 'own' ? j.name : lower(j.name))), 3)}.` : 'Everyone you need is found.'),
+    ...(all.castOn && cast.length + crew.length ? [row('signed', 'cast', 'Agreements', cast.length + crew.length - unsigned.length, cast.length + crew.length, unsigned.length ? `Not signed yet: ${some(unsigned, 3)}.` : 'The cast and crew have signed.')] : []),
     row('rehearsals', 'rehearsals', 'Rehearsals', now.rehearsals.filter((r) => r.done).length, now.rehearsals.length, now.rehearsals.length ? (now.rehearsals.every((r) => r.done) ? 'All held.' : `${many(now.rehearsals.filter((r) => !r.done).length, 'rehearsal')} to go.`) : 'None planned yet.'),
-    row('places', 'places', 'Places', places.filter((p) => p.locked).length, places.length, places.length ? (places.every((p) => p.locked) ? 'Every place is locked.' : `Not locked: ${and(places.filter((p) => !p.locked).slice(0, 3).map((p) => p.name))}${places.filter((p) => !p.locked).length > 3 ? ` and ${places.filter((p) => !p.locked).length - 3} more` : ''}.`) : 'They come from the script.'),
+    row('places', 'places', 'Places', places.filter((p) => p.locked).length, places.length, places.length ? (places.every((p) => p.locked) ? 'Every place is locked.' : `Not locked: ${some(places.filter((p) => !p.locked).map((p) => p.name), 3)}.`) : 'They come from the script.'),
     row('things', 'things', 'Props, wardrobe and equipment', things.filter((t) => !t.open).length, things.length, things.every((t) => !t.open) ? 'Everything is in hand.' : things.some((t) => !t.settled) ? `${many(things.filter((t) => !t.settled).length, 'thing')} with nowhere to come from yet.` : `${many(things.filter((t) => t.open).length, 'thing')} still to pick up.`),
-    row('papers', 'papers', 'Paperwork', papers.filter((p) => !p.open && !p.later).length, papers.filter((p) => !p.later).length, papers.some((p) => p.open) ? `Open: ${and(papers.filter((p) => p.open).slice(0, 2).map((p) => p.name.toLowerCase()))}${papers.filter((p) => p.open).length > 2 ? ` and ${papers.filter((p) => p.open).length - 2} more` : ''}.` : 'All in.'),
+    row('papers', 'papers', 'Paperwork', papers.filter((p) => !p.open && !p.later).length, papers.filter((p) => !p.later).length, papers.some((p) => p.open) ? `Open: ${some(papers.filter((p) => p.open).map((p) => (p.own ? p.name : lower(p.name))), 2)}.` : 'All in.'),
     row('food', 'food', 'Food', meals.filter((m) => !m.open).length, meals.length, meals.length ? (meals.every((m) => !m.open) ? 'Every shoot day is covered.' : `${many(meals.filter((m) => m.open).length, 'day')} with nothing set. It can be the last thing you do.`) : 'It needs a schedule first.')] };
 }

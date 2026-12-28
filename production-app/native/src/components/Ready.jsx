@@ -4,10 +4,11 @@ import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as R from '../../../web/src/lib/ready.js';
 import { get, put } from '../lib/api';
+import { clock } from '../lib/calls';
 import { todayIs } from '../lib/dates';
 import { savedWord } from '../lib/draft';
 import { useDraft, useLayout } from '../lib/hooks';
-import { countdown, headsLine, makeReady, needLine, paperWord, placeLine, sceneWord, short, spotWord, standing, TABS, thingLine, whenOf } from '../lib/ready';
+import { countdown, headsLine, makeReady, needLine, paperWord, placeLine, sceneWord, short, spotWord, standing, TABS, thingLine } from '../lib/ready';
 import { span } from '../lib/schedule';
 import { c, f } from '../theme';
 import { Fold, Tag } from './CastParts';
@@ -23,7 +24,7 @@ export const useReadyBeside = (x) => { const p = readyFor(x); return { ...useDra
 export default function Ready({ x }) {
   const p = useOpen(readyFor(x)); const { layout } = useLayout(); const [wide, setWide] = useState(0); const scroll = useRef(null); const { now, all, ui } = p;
   if (!now || !all) return p.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={p.error} /><Btn onPress={p.d.reload}>Try again</Btn></View> : <Loading />;
-  const phone = layout === 'compact'; const pad = phone ? 16 : 20; const tab = ui.tab ?? 'left'; const go = (id) => { p.d.look({ tab: id }); scroll.current?.scrollTo({ y: 0, animated: false }); }; const parts = { x, p, now, all, go, roomy: Math.min(wide, 980) - pad * 2 >= 560 };
+  const phone = layout === 'compact'; const pad = phone ? 16 : 20; const tab = ui.tab ?? 'left'; const go = (id) => { x.card.show(null); p.d.look({ tab: id }); scroll.current?.scrollTo({ y: 0, animated: false }); }; const parts = { x, p, now, all, go, roomy: Math.min(wide, 980) - pad * 2 >= 560 };
   const Tab = { left: Left, crew: Crew, rehearsals: Rehearsals, places: Places, things: Things, papers: Papers, food: Food }[tab];
   return (
     <View key="ready" onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ flex: 1 }}>
@@ -44,12 +45,12 @@ export default function Ready({ x }) {
     </View>
   );
 }
-const Top = ({ title, say, children }) => <View style={s.top}><View style={{ flexShrink: 1, gap: 2 }}><T kind="title" accessibilityRole="header">{title}</T>{say ? <T kind="small" style={{ maxWidth: 600 }}>{say}</T> : null}</View>{children}</View>;
+const Top = ({ title, say, children }) => <View style={s.top}><View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 260, gap: 2 }}><T kind="title" accessibilityRole="header">{title}</T>{say ? <T kind="small" style={{ maxWidth: 600 }}>{say}</T> : null}</View>{children}</View>;
 /** One line that opens something: what it is, what's known, and where it stands. */
 function Row({ x, open, face, title, say, more, tag, roomy, label }) {
   const { card } = x; const on = card.open?.kind === open.kind && card.open.id === open.id;
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label} onPress={() => card.show(open)} style={({ hovered }) => [s.row, on ? { backgroundColor: c.goldWash } : hovered && { backgroundColor: c.head }]}>
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={label && [label, tag?.[0]].filter(Boolean).join('. ')} onPress={() => card.show(open)} style={({ hovered }) => [s.row, on ? { backgroundColor: c.goldWash } : hovered && { backgroundColor: c.head }]}>
       {face}<View style={{ flex: 1.2, minWidth: 0 }}><T kind="strong">{title}</T>{say ? <T kind="small">{say}</T> : null}{!roomy && more ? <T kind="small" color={c.fg}>{more}</T> : null}{!roomy && tag ? <View style={{ marginTop: 3 }}><Tag tone={tag[1]}>{tag[0]}</Tag></View> : null}</View>
       {roomy && <View style={{ flex: 1, minWidth: 0 }}>{more ? <T numberOfLines={2}>{more}</T> : null}{tag ? <Tag tone={tag[1]}>{tag[0]}</Tag> : null}</View>}
     </Pressable>
@@ -80,7 +81,7 @@ function Crew({ x, p, now, all, roomy }) {
       <Top title="Crew" say={`One person can do several of these, and an empty one never holds you up.${start ? ` You're asking for ${span(start, end)}.` : ' Set the shoot dates before you ask anyone, so they can say if they\'re free.'}`}><Btn onPress={add}>Add a job</Btn></Top>
       {R.GROUPS.map(([id, label]) => { const list = jobs.filter((j) => j.group === id && !j.skip); return list.length > 0 && (
         <View key={id}><T kind="h2" accessibilityRole="header" style={{ marginBottom: 4 }}>{label}</T>
-          {list.map((j) => <Row key={j.id} x={x} roomy={roomy} open={{ kind: 'job', id: j.id }} label={`${j.name}. ${j.person ? j.person.name : 'Nobody yet'}`} face={j.person ? <Avatar name={j.person.name || '?'} size={40} /> : <Empty />} title={j.name} say={j.why} more={j.person ? j.person.name || 'No name yet' : ''} tag={j.person ? standing(j) : ['Nobody yet', '']} />)}</View>); })}
+          {list.map((j) => <Row key={j.id} x={x} roomy={roomy} open={{ kind: 'job', id: j.id }} label={[j.name, j.person?.name].filter(Boolean).join('. ')} face={j.person ? <Avatar name={j.person.name || '?'} size={40} /> : <Empty />} title={j.name} say={j.why} more={j.person ? j.person.name || 'No name yet' : ''} tag={j.person ? standing(j) : ['Nobody yet', '']} />)}</View>); })}
       {skipped.length > 0 && <Fold title="Not on this film" lead={skipped.map((j) => j.name).join(', ')}>{skipped.map((j) => <View key={j.id} style={s.skip}><T style={{ flex: 1 }}>{j.name}</T><Btn small quiet accessibilityLabel={`Bring back ${j.name}`} onPress={() => p.act(j.group === 'own' ? R.setIn(now, 'crew', j.id, { skip: false }) : R.dropIn(now, 'crew', j.id), `bringing back ${j.name.toLowerCase()}`)}>Bring it back</Btn></View>)}</Fold>}
     </>
   );
@@ -92,7 +93,7 @@ function Rehearsals({ x, p, now, all, roomy }) {
   return (
     <>
       <Top title="Rehearsals" say="Face to face is best. A video call works for the director and one actor going through a scene.">{list.length > 0 && <Btn main onPress={() => add()}>Plan a rehearsal</Btn>}</Top>
-      {list.length ? <View>{list.map((r) => { const w = R.watchRehearsal(r, all).filter((t) => t.startsWith('This is')); return <Row key={r.id} x={x} roomy={roomy} open={{ kind: 'rehearsal', id: r.id }} face={face(r)} title={r.who.length ? r.who.join(', ') : 'Nobody picked yet'} say={[whenOf(r), r.online ? 'video call' : r.where].filter(Boolean).join(', ')} more={sceneWord(r.scenes)} tag={r.done ? ['Held', 'ok'] : w.length ? [w[0], 'warn'] : null} />; })}</View>
+      {list.length ? <View>{list.map((r) => { const w = R.watchRehearsal(r, all).filter((t) => t.startsWith('This is')); return <Row key={r.id} x={x} roomy={roomy} open={{ kind: 'rehearsal', id: r.id }} face={face(r)} title={r.who.length ? r.who.join(', ') : 'Nobody picked yet'} say={[r.at !== null && clock(r.at), r.online ? 'Video call' : r.where].filter(Boolean).join(', ')} more={sceneWord(r.scenes)} tag={r.done ? ['Held', 'ok'] : w.length ? [w[0], 'warn'] : null} />; })}</View>
         : <View style={s.line}><Btn main onPress={() => add()}>Meet in person</Btn><Btn onPress={() => add({ online: true })}>One on one, by video</Btn></View>}
     </>
   );
@@ -121,7 +122,7 @@ function Things({ x, p, now, all, roomy }) {
           {group.map((t) => (
             <View key={t.id} style={{ flexDirection: 'row', alignItems: 'stretch', borderTopWidth: 1, borderTopColor: c.soft }}>
               <Pressable accessibilityRole="checkbox" aria-checked={t.a.got} accessibilityState={{ checked: t.a.got }} accessibilityLabel={`${t.name || 'This'}, in your hands`} onPress={() => tick(t)} style={s.tickBox}><View style={[s.tick, t.a.got && { backgroundColor: c.gold, borderColor: c.gold }]}>{t.a.got && <Icon name="done" size={16} color={c.goldInk} />}</View></Pressable>
-              <View style={{ flex: 1 }}><Row x={x} roomy={roomy} open={{ kind: 'thing', id: t.id }} title={t.name || 'No name yet'} say={needLine(t)} more={thingLine(t)} tag={!t.settled && !t.a.got ? [t.have.length ? 'Say yes to it' : 'To find', t.have.length ? 'info' : 'warn'] : null} /></View>
+              <View style={{ flex: 1 }}><Row x={x} roomy={roomy} open={{ kind: 'thing', id: t.id }} title={t.name || 'No name yet'} say={needLine(t)} more={thingLine(t)} tag={!t.settled && !t.a.got ? [t.have.length ? 'Could do' : 'To find', t.have.length ? 'info' : 'warn'] : null} /></View>
             </View>))}</View>); })}
     </>
   );

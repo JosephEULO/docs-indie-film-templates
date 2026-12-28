@@ -74,9 +74,9 @@ function Someone({ x, p, now, all, j, jobs, onSwap }) {
         : all.castOn && person.said !== 'no' && <View style={s.got}><H>When they say yes</H><T>{lack ? `Add ${lack}, and they can go on the crew list.` : 'Put them on the crew list. They get an invite to fill in their details, and their deal memo and agreement start there.'}</T><Btn main={person.said === 'yes'} disabled={Boolean(lack) || a.busy} onPress={add}>Add them to the crew list</Btn></View>}
       {link ? <SendLink intro="This is their invite. Send it to them if email is off." link={link} /> : null}<ErrorNote error={a.error} />
       {kit.length > 0 && <View style={s.part}><H>What {first} brings</H>{kit.map((g) => <T key={g.id}>{g.name}{g.count > 1 ? ` (${g.count})` : ''}</T>)}<T kind="small">It's offered under Things, next to what the film needs.</T></View>}
-      {free.length > 0 && kept && <View style={s.part}><H>{first} could also do</H><Chips>{free.map((k) => <Chip key={k.id} onPress={() => p.act(R.setIn(p.d.get().now, 'crew', k.id, { who: person.id, skip: false }), `giving ${k.name.toLowerCase()} to ${person.name}`)}>{k.name}</Chip>)}</Chips></View>}
+      {free.length > 0 && <View style={s.part}><H>{first} could also do</H><Chips>{free.map((k) => <Chip key={k.id} onPress={() => p.act(R.giveJob(p.d.get().now, k.id, { card: person.card, name: person.name, email: person.email }), `giving ${k.name.toLowerCase()} to ${person.name}`)}>{k.name}</Chip>)}</Chips></View>}
       {kept && <Field label="Note" value={person.note} maxLength={R.LIMITS.note} multiline onChangeText={(note) => type({ note })} style={{ marginTop: 0 }} />}
-      <View><Off onPress={onSwap}>Pick someone else</Off>{kept && <Off onPress={() => p.act(R.freeJob(p.d.get().now, j.id), `taking ${person.name || 'someone'} off ${j.name.toLowerCase()}`)}>Take them off this job</Off>}</View>
+      <View><Off onPress={onSwap}>Pick someone else</Off>{kept && !j.auto && <Off onPress={() => p.act(R.freeJob(p.d.get().now, j.id), `taking ${person.name || 'someone'} off ${j.name.toLowerCase()}`)}>Take them off this job</Off>}</View>
     </>
   );
 }
@@ -88,7 +88,7 @@ function Rehearsal({ x, p, now, all, r }) {
     <View style={{ gap: 18 }}>
       <View style={{ gap: 12 }}>
         <Choice label="How you meet" options={[[false, 'In person'], [true, 'Video call']]} value={r.online} onChange={(online) => set({ online, where: '' }, 'changing how you meet')} />
-        <View style={{ flexDirection: 'row', gap: 10 }}><DayField label="Day" value={r.on} onChange={(on) => set({ on }, 'changing the day')} clearable style={{ flex: 1.3 }} /><TimeField label="Time" value={r.at} onChange={(at) => set({ at }, 'changing the time')} near={1080} bare clearable style={{ flex: 1 }} /></View>
+        <View style={{ flexDirection: 'row', gap: 10 }}><DayField label="Day" value={r.on} onChange={(on) => set({ on }, 'changing the day')} clearable style={{ flex: 1.3 }} /><TimeField label="Time" value={r.at} onChange={(at) => set({ at }, 'changing the time')} near={1080} clearable style={{ flex: 1 }} /></View>
         <Field label={r.online ? 'Video call link' : 'Where'} value={r.where} maxLength={R.LIMITS.link} autoCapitalize={r.online ? 'none' : 'sentences'} placeholder={r.online ? 'Your own Zoom, Meet or FaceTime link' : 'A living room is fine'} onChangeText={(where) => type({ where })} style={{ marginTop: 0 }} />
         {spots.length > 0 && !r.where && <Chips>{spots.map((n) => <Chip key={n} onPress={() => set({ where: n }, 'picking where')}>{n}</Chip>)}</Chips>}{link ? <Btn small accessibilityRole="link" onPress={() => Linking.openURL(link)}>Join the call</Btn> : null}</View>
       <View style={s.part}><H>Who's coming</H>{actors.length ? <Chips>{actors.map((y) => <Chip key={y.name} on={r.who.some((n) => sameName(n, y.name))} onPress={() => flip('who', y.name, 'changing who comes')}>{y.role ? `${y.name}, ${y.role.charAt(0) + y.role.slice(1).toLowerCase()}` : y.name}</Chip>)}</Chips> : <T kind="small">Actors show up here once they have a part in Casting or are on the cast list.</T>}</View>
