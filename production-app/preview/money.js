@@ -46,7 +46,10 @@ export function makeMoney({ rec, project, other, ok, copy, people }) {
   };
   const find = (list, id) => { for (const [film1, f] of films) { const x = f[list].find((y) => y.id === id); if (x) return [film1, x, f]; } return []; };
 
-  return function answer(method, path, b) {
+  /** The B budget as the plan: its own lines are replaced, and the ones added by hand stay. */
+  function plan(id, list) { const f = film(id); const mark = `two-${id}-`; f.lines = [...f.lines.filter((l) => !l.id.startsWith(mark)), ...list.map((l) => ({ id: mark + l.id, category: l.category, name: l.name, plannedCents: l.cents }))]; for (const e of f.expenses) if (e.budgetLineId?.startsWith(mark)) { const l = f.lines.find((x) => x.id === e.budgetLineId); if (l) e.category = l.category; else e.budgetLineId = null; } for (const r of rates.values()) if (r.budgetLineId?.startsWith(mark) && !f.lines.some((l) => l.id === r.budgetLineId)) r.budgetLineId = null; }
+  return Object.assign(answer, { plan });
+  function answer(method, path, b) {
     let m = /^\/api\/projects\/([^/]+)\/(pay-rules|rates|timecards|expenses|petty-cash|budget)(?:\/(\w+))?$/.exec(path);
     if (m && rec[`/api/projects/${m[1]}`]) {
       const [, id, what] = m; const f = film(id);

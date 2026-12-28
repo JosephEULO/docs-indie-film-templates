@@ -2,11 +2,13 @@
 // They're drawn as PDFs by pdfPaper.js. Nothing here fetches anything: it's handed what the server answered.
 import { STATUSES, STEPS, PAPERS, STATES as US, papersFor, stepStatus } from '../../../web/src/lib/bizSetup.js';
 import { STATES } from '../../../web/src/lib/datesBoard.js';
+import { addUp } from '../../../web/src/lib/twoBudgets.js';
 import { laidOut, spanOf, whoWorks } from '../../../web/src/lib/shootPlan.js';
 import { FRAME, fromAbove, hasPlan, lettersOf, planOf } from '../../../web/src/lib/floorPlan.js';
 import { clockOf, lengthOf as cutLength, seeShot, WAYS } from '../../../web/src/lib/previs.js';
 import { homeOf } from '../../../web/src/lib/storyBoard.js';
 import { isLink, looksOfRef, picsOf, withLooks } from '../../../web/src/lib/visionBook.js';
+import { answerLine, mathOf } from './budgets.js';
 import { many } from './calls.js';
 import { doing, memoLines, owedLine, signedLine } from './cast.js';
 import { titleOf, waitsOf, isDone } from './datesBoard.js';
@@ -121,6 +123,19 @@ export const expensesPaper = (c, d, petty) => only([top(c, 'Expenses', [['Approv
   petty?.length > 0 && { kind: 'table', title: 'Petty cash', head: ['Day', 'Who', 'What', 'Amount'], widths: [88, 0, 0, 84], rows: petty.map((e) => ({ cells: [day(e.onDate), e.holderName, [e.kind === 'issue' ? 'Given out' : 'Put back', e.note].filter(Boolean).join('. '), cash(e.amountCents)] })) }]);
 export const budgetPaper = (c, d) => only([top(c, 'Budget report', [['Planned', cash(d.totals.plannedCents)], ['Spent', cash(d.totals.actualCents)], ['Left', cash(d.totals.remainingCents)]]), { kind: 'table', title: 'By category', head: ['', 'Planned', 'Spent', 'Left'], widths: [0, 88, 88, 88], none: 'No budget yet.',
   rows: d.categories.flatMap((g) => [{ cells: [g.category, cash(g.plannedCents), cash(g.actualCents), cash(g.remainingCents)], tone: 'group' }, ...g.lines.map((l) => ({ cells: [l.name, cash(l.plannedCents), cash(l.actualCents), cash(l.remainingCents)] }))]) }, text('Notes', (d.notes ?? []).map((n) => (typeof n === 'string' ? n : n.text ?? '')).join('\n'))]);
+
+/** The budget an investor gets: every line at full price. It says nothing about a B budget, or that there is one. */
+export function aPaper(c, now, shoot) {
+  const t = addUp(now, shoot); const empty = t.noPrice ? `${many(t.noPrice, 'line')} with no price yet, so the total will go up.` : '';
+  return only([top(c, 'Budget', [['Total', cash(t.A)], ['Shoot days', shoot.days]]), { kind: 'table', id: 'sheet', title: 'Top sheet', head: ['', 'Cost'], widths: [0, 96], bold: 0, none: 'Nothing on the budget yet.', rows: [...t.cats.map((k) => ({ cells: [k.cat, cash(k.a)] })), ...(t.over.a ? [{ cells: [`Contingency, ${now.cushion}%`, cash(t.over.a)] }] : []), { cells: ['Total', cash(t.A)], tone: 'group' }], foot: empty },
+    ...t.cats.map((k) => ({ kind: 'table', id: k.cat, title: k.cat, head: ['', 'How it\'s worked out', 'Cost'], widths: [0, 0, 96], rows: k.lines.map(({ l, a }) => ({ cells: [l.name || 'A line with no name yet', l.rate === null ? '' : mathOf(l, shoot), l.rate === null ? 'No price yet' : cash(a)] })) }))]);
+}
+/** The B budget, for the people making it: what each line costs in cash, and what covers the ones that cost nothing. */
+export function bPaper(c, now, shoot) {
+  const t = addUp(now, shoot);
+  return only([top(c, 'B budget', [['Cash needed', cash(t.B)], ['At full price', cash(t.A)], ['You bring', cash(t.gap)]]), { kind: 'table', id: 'sheet', title: 'Top sheet', head: ['', 'Full price', 'Cash'], widths: [0, 88, 88], bold: 0, none: 'Nothing on the budget yet.', rows: [...t.cats.map((k) => ({ cells: [k.cat, cash(k.a), cash(k.b)] })), ...(now.cushion ? [{ cells: [`Cushion, ${now.cushion}%`, cash(t.over.a), cash(t.over.b)] }] : []), { cells: ['Total', cash(t.A), cash(t.B)], tone: 'group' }], foot: t.open ? `${many(t.open, 'line')} not answered yet, counted at full price.` : '' },
+    ...t.cats.map((k) => ({ kind: 'table', id: k.cat, title: k.cat, head: ['', 'How it\'s covered', 'Full price', 'Cash'], widths: [0, 0, 88, 88], rows: k.lines.map(({ l, a, b }) => ({ cells: [l.name || 'A line with no name yet', [answerLine(l) || 'Not answered yet', l.note].filter(Boolean).join('\n'), l.rate === null ? 'No price yet' : cash(a), l.rate === null && !b ? (['have', 'without'].includes(l.b) ? cash(0) : '') : cash(b)] })) }))]);
+}
 
 export function creditsPaper(c, people) {
   const as = (p) => p.deal?.creditAs || p.profile?.legalName || p.name; const list = (title, l) => l.length > 0 && { kind: 'table', title, head: ['Credit', title === 'Cast' ? 'Character' : 'Job', 'IMDb', 'Credit sent in'], widths: [0, 0, 150, 96], bold: 0, rows: l.map((p) => ({ cells: [as(p), doing(p), p.profile?.imdb ?? '', p.credit?.live ? 'Live' : p.credit?.submitted ? day(p.credit.submitted) : 'Not yet'] })) };

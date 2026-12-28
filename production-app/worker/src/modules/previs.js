@@ -3,31 +3,16 @@
 // them. The shots stay in the Shot List and the scenes in Script & Breakdown, and none of it is copied. No AI and no paid service here.
 import { json, readJson, HttpError, nowIso, parseJson } from '../lib.js';
 import { needProject, needModule, moduleOn, ROLE_RANK } from '../access.js';
+import { note, rowOf as row, save, viewOf as view } from '../together.js';
 import { setupsOf } from './production.js';
 import { scenesOf } from './schedule.js';
 import * as F from '../../../web/src/lib/floorPlan.js';
 import * as B from '../../../web/src/lib/previs.js';
 import { isJpeg, LIMITS as PIC } from '../../../web/src/lib/visionBook.js';
 
-const act = (asAdmin, action) => (asAdmin ? `admin_${action}` : action); const edits = ({ role, asAdmin }) => asAdmin || ROLE_RANK[role] >= ROLE_RANK.editor;
+const edits = ({ role, asAdmin }) => asAdmin || ROLE_RANK[role] >= ROLE_RANK.editor;
 async function ctxFor(env, actor, id, modules, need = 'viewer') { const ctx = await needProject(env, actor, id, need); for (const m of modules) await needModule(env, m, ctx.project.id); return ctx; }
 const FLOORS = ['script', 'shots', 'floor_plans']; const BOARDS = ['shots', 'storyboards'];
-const row = (env, table, id) => env.DB.prepare(`select t.*, u.name as by_name from ${table} t left join users u on u.id = t.updated_by where t.project_id = ?1`).bind(id).first();
-const view = (rules, r) => ({ ...Object.fromEntries(rules.FIELDS.map((k) => [k, Array.isArray(rules.EMPTY[k]) ? parseJson(r?.[k], []) : r?.[k] ?? rules.EMPTY[k]])), version: r?.version ?? 0, updatedAt: r?.updated_at ?? null, updatedByName: r?.by_name ?? '' });
-
-/** Saves only the parts that were sent. Someone else's newer version comes back with a 409, and the app puts the two together. */
-async function save(env, { table, rules, part, clean, said }, ctx, actor, b) {
-  const { project } = ctx; const f = clean(b); const keys = Object.keys(f); if (!keys.length) return json({ ok: true, [part]: view(rules, await row(env, table, project.id)) });
-  const was = await row(env, table, project.id); const from = Number.isInteger(b.baseVersion) ? b.baseVersion : was?.version ?? 0; const vals = keys.map((k) => (Array.isArray(f[k]) ? JSON.stringify(f[k]) : f[k]));
-  const stmt = was
-    ? env.DB.prepare(`update ${table} set ${keys.map((k, i) => `${k} = ?${i + 3}`).join(', ')}, version = version + 1, updated_by = ?${keys.length + 3}, updated_at = ?${keys.length + 4} where project_id = ?1 and version = ?2`).bind(project.id, from, ...vals, actor.id, nowIso())
-    : env.DB.prepare(`insert or ignore into ${table} (project_id, ${keys.join(', ')}, updated_by) select ?1, ${keys.map((_, i) => `?${i + 3}`).join(', ')}, ?${keys.length + 3} where ?2 = 0`).bind(project.id, from, ...vals, actor.id);
-  if (!(await stmt.run()).meta?.changes) return json({ error: 'Someone else changed this while you were working on it.', code: 'conflict', [part]: view(rules, await row(env, table, project.id)) }, 409);
-  await note(env, ctx, actor, said); return json({ ok: true, [part]: view(rules, await row(env, table, project.id)) });
-}
-/** It's saved on every move, so an hour of work is one line in the log. */
-const note = (env, { project, asAdmin }, actor, action) => env.DB.prepare(`insert into activity_log (actor_id, studio_id, project_id, action, detail) select ?1, ?2, ?3, ?4, '{}' where not exists (select 1 from activity_log where actor_id = ?1 and project_id = ?3 and action = ?4 and at > ?5)`)
-  .bind(actor.id, project.studio_id, project.id, act(asAdmin, action), nowIso(-3600e3)).run();
 const FLOOR = { table: 'floor_plans', rules: F, part: 'plan', clean: F.cleanFloor, said: 'floor_plans_changed' }; const BOARD = { table: 'storyboards', rules: B, part: 'boards', clean: B.cleanBoards, said: 'storyboard_changed' };
 
 async function getFloors({ env, actor, params }) {

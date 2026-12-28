@@ -9,6 +9,7 @@ import { c } from '../../../theme';
 import { ProjectBoard } from '../../../components/Board';
 import Binder from '../../../components/Binder';
 import Budget from '../../../components/Budget';
+import Budgets from '../../../components/Budgets';
 import Business, { ScriptDone } from '../../../components/Business';
 import Calls from '../../../components/Calls';
 import Cast from '../../../components/Cast';
@@ -29,7 +30,7 @@ import Stripboard from '../../../components/Stripboard';
 import { ProjectVision } from '../../../components/Vision';
 import { ErrorNote, OnTheWeb, T, Toggle } from '../../../components/ui';
 
-const HERE = { idea: ProjectIdea, business: Business, cast: Cast, calls: Calls, registry: Registry, cot: Cot, script: Script, shots: Shots, pay: Pay, expenses: Expenses, budget: Budget, dates: Dates, binder: Binder, settings: Settings };
+const HERE = { idea: ProjectIdea, business: Business, cast: Cast, calls: Calls, registry: Registry, cot: Cot, script: Script, shots: Shots, pay: Pay, expenses: Expenses, budget: Budget, budgets: Budgets, dates: Dates, binder: Binder, settings: Settings };
 
 export default function Center() {
   const { at = '' } = useLocalSearchParams(); const x = useProject(); const { layout } = useLayout();

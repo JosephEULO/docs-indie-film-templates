@@ -32,7 +32,7 @@ const DRAW = {
     return (
       <View>
         {b.rows.length > 0 && <View style={s.row}>{b.head.map((h, i) => <P key={i} kind="dim" style={cell(i)}>{h}</P>)}</View>}
-        {b.rows.map((r, n) => <View key={n} accessible accessibilityLabel={r.cells.map((v, i) => v && `${b.head[i]} ${v}`).filter(Boolean).join(', ')} style={[s.row, s[r.tone]]}>{r.cells.map((v, i) => <P key={i} style={[cell(i), b.bold === i && s.bold, r.tone === 'wait' && s.dim]}>{v}</P>)}</View>)}
+        {b.rows.map((r, n) => <View key={n} accessible accessibilityLabel={r.cells.map((v, i) => v && `${b.head[i]} ${v}`).filter(Boolean).join(', ')} style={[s.row, s[r.tone]]}>{r.cells.map((v, i) => <P key={i} style={[cell(i), b.bold === i && s.bold, r.tone === 'wait' && s.dim, r.tone === 'group' && s.bold]}>{v}</P>)}</View>)}
         {!b.rows.length && <P kind="dim">{b.none}</P>}{b.foot ? <P kind="dim" style={{ marginTop: 6 }}>{b.foot}</P> : null}
       </View>
     );
@@ -55,5 +55,5 @@ const s = StyleSheet.create({
   title: { fontFamily: f.display, fontSize: 24, lineHeight: 28 }, big: { fontFamily: f.display, fontSize: 44, lineHeight: 48 }, h: { fontFamily: f.display, fontSize: 17, lineHeight: 22, marginBottom: 4 },
   head: { gap: 14, paddingBottom: 16, borderBottomWidth: 2, borderBottomColor: INK }, banner: { fontFamily: f.bold, textAlign: 'center', backgroundColor: '#f7e2a0', padding: 10 },
   cols: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 2 }, item: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: LINE }, row: { flexDirection: 'row', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: LINE },
-  me: { backgroundColor: '#f7e2a0', marginHorizontal: -6, paddingHorizontal: 6 }, meal: { backgroundColor: '#f1ecde', marginHorizontal: -6, paddingHorizontal: 6 }, wait: {},
+  me: { backgroundColor: '#f7e2a0', marginHorizontal: -6, paddingHorizontal: 6 }, meal: { backgroundColor: '#f1ecde', marginHorizontal: -6, paddingHorizontal: 6 }, wait: {}, group: { backgroundColor: '#efe9da', marginHorizontal: -6, paddingHorizontal: 6 },
 });
