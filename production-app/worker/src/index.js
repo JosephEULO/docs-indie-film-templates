@@ -23,6 +23,7 @@ import { previsRoutes } from './modules/previs.js';
 import { budgetsRoutes } from './modules/budgets.js';
 import { castingRoutes } from './modules/casting.js';
 import { readyRoutes } from './modules/ready.js';
+import { postRoutes } from './modules/post.js';
 import { aiKeyRoutes } from './modules/aikeys.js';
 import { storyPlanRoutes } from './modules/storyplan.js';
 import { visionRoutes } from './modules/vision.js';
@@ -35,7 +36,7 @@ import { binderRoutes } from './modules/binder.js';
 import { deletionRoutes, runDeletions } from './modules/deletion.js';
 import { safetyRoutes, needTerms } from './modules/safety.js';
 
-const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...csPlusRoutes, ...infoPageRoutes, ...slateRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...guideRoutes, ...reviewRoutes, ...registryRoutes, ...breakdownRoutes, ...scheduleRoutes, ...previsRoutes, ...budgetsRoutes, ...castingRoutes, ...readyRoutes, ...aiKeyRoutes, ...storyPlanRoutes, ...visionRoutes, ...bizSetupRoutes, ...studioListRoutes, ...homeRoutes, ...datesRoutes, ...activityRoutes, ...binderRoutes, ...deletionRoutes, ...safetyRoutes].map((r) => {
+const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...csPlusRoutes, ...infoPageRoutes, ...slateRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...guideRoutes, ...reviewRoutes, ...registryRoutes, ...breakdownRoutes, ...scheduleRoutes, ...previsRoutes, ...budgetsRoutes, ...castingRoutes, ...readyRoutes, ...postRoutes, ...aiKeyRoutes, ...storyPlanRoutes, ...visionRoutes, ...bizSetupRoutes, ...studioListRoutes, ...homeRoutes, ...datesRoutes, ...activityRoutes, ...binderRoutes, ...deletionRoutes, ...safetyRoutes].map((r) => {
   const keys = [];
   const re = new RegExp('^' + r.path.replace(/:([a-zA-Z]+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
   return { ...r, re, keys };

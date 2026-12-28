@@ -25,6 +25,8 @@ import FloorPlan from '../../../components/FloorPlan';
 import { ProjectPlan } from '../../../components/Plan';
 import ProjectIdea from '../../../components/ProjectIdea';
 import Ready from '../../../components/Ready';
+import Footage from '../../../components/Footage';
+import Post from '../../../components/Post';
 import Registry from '../../../components/Registry';
 import Script from '../../../components/Script';
 import Settings from '../../../components/Settings';
@@ -49,6 +51,8 @@ export default function Center() {
   if (at === 'casting') return <Casting key={x.project.id} x={x} />;   // its tabs stay put while the lists scroll
   if (at === 'info') return <Info key={x.project.id} x={x} />;
   if (at === 'ready') return <Ready key={x.project.id} x={x} />;
+  if (at === 'footage') return <Footage key={x.project.id} x={x} />;
+  if (['cuts', 'effects', 'color', 'sound'].includes(at)) return <Post key={`${x.project.id}${at}`} x={x} room={at} />;
   if (at === 'plan') return <ProjectPlan key={x.project.id} x={x} />;
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: layout === 'compact' ? 16 : 24, paddingBottom: 40, gap: 14 }}>

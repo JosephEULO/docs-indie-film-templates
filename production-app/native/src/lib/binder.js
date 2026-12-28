@@ -6,9 +6,14 @@ import { exportDoc, EXPORTS, fromBreakdownScenes } from '../../../web/src/lib/sc
 import { jpegSize } from '../../../web/src/lib/pdf.js';
 import { scriptPdf } from '../../../web/src/lib/scriptPdf.js';
 import { isLink } from '../../../web/src/lib/visionBook.js';
+import { clipsCsv, fileName, luaScript } from '../../../web/src/lib/davinci.js';
+import { looksFor } from '../../../web/src/lib/postPlan.js';
 import * as P from './binderPapers.js';
 import { many } from './calls.js';
 import { packetBlocks } from './cot.js';
+import { sheetOf } from './footage.js';
+import { lutOf } from './post.js';
+import { day } from './schedule.js';
 import { certificateBlocks, certificateTitle, doneOnes } from './registry.js';
 import { reportBlocks, sheetBlocks } from './paper.js';
 import { takesCsv, takesOf, standing } from '../../../web/src/lib/slate.js';
@@ -107,8 +112,14 @@ export const FOLDERS = [
       const e = await b.ask(['expenses'], '/expenses', 'Expenses'); const petty = (await b.ask(['expenses'], '/petty-cash', 'Petty cash'))?.entries ?? []; if (e?.expenses.length || petty.length) b.paper('Expenses', P.expensesPaper(b.c, e ?? { expenses: [], totals: { approvedCents: 0, waitingCents: 0 } }, petty));
       const g = await b.ask(['budget_report'], '/budget', 'The budget report'); if (g?.categories.length) { b.paper('Budget report', P.budgetPaper(b.c, g)); await b.sheet(['budget_report'], '/budget.csv', 'Budget report.csv', 'The budget spreadsheet'); }
     } },
-  { id: 'post', name: '08_POST', page: 'post', about: 'Where the footage is stored, and the post-production dates.', what: (h, d) => (d.footage.length ? many(d.footage.length, 'place footage is kept', 'places footage is kept') : 'Nobody has said where the footage is yet'),
-    async make(b) { const dates = await b.ask(['dates_board'], '/dates', 'The dates'); b.paper('Where the footage is', P.footagePaper(b.c, b.footage, dates?.cards)); } },
+  { id: 'post', name: '08_POST', page: 'post', about: 'Where the footage is stored, every clip with its take, the cuts and their notes, effects, sound, music and the LUTs.', what: (h, d) => [d.footage.length ? many(d.footage.length, 'place footage is kept', 'places footage is kept') : h.clips ? '' : 'nobody has said where the footage is yet', phrase(h, [['clips', 'clip'], ['cuts', 'cut'], ['effects', 'effects shot'], ['graded', 'LUT'], ['music', 'piece of music', 'pieces of music']])].filter(Boolean).join(', ').replace(/^n/, 'N'),
+    async make(b) {
+      const dates = await b.ask(['dates_board'], '/dates', 'The dates'); b.paper('Where the footage is', P.footagePaper(b.c, b.footage, dates?.cards));
+      const foot = await b.ask(['footage'], '/footage', 'The footage'); if (foot?.clips.some((k) => !k.gone)) { const s = sheetOf(foot); b.paper('Cards and copies', P.cardsPaper(b.c, s)); b.paper('First cut', P.firstCutPaper(b.c, s)); b.put('Clips.csv', clipsCsv(s.first)); b.put(fileName(b.c.project.title, ' for DaVinci.lua'), luaScript({ name: b.c.project.title, first: s.first, setup: s.setup, on: day(b.c.today) })); }
+      if (!['cuts', 'effects', 'color', 'sound'].some((m) => b.on(m))) return; const all = await b.read(`/api/projects/${b.c.project.id}/post`, 'The edit'); if (!all?.post.version) return; const now = all.post;
+      if (b.on('cuts') && now.cuts.length) b.paper('Cuts, notes and locks', P.cutsPaper(b.c, now)); if (b.on('effects')) b.paper('Effects and titles', P.effectsPaper(b.c, now)); if (b.on('sound')) b.paper('Sound and music', P.soundPaper(b.c, now, all));
+      if (b.on('color')) for (const l of looksFor(now, all).filter((q) => q.pick)) { const [name, text] = lutOf(b.c.project.title, l, l.pick); b.put(`LUTs/${name}`, text); }
+    } },
   { id: 'delivery', name: '09_DELIVERY', page: 'delivery', about: 'The credits, and what the cast and crew are owed.', what: (h) => phrase(h, [['people', 'credit']]),
     async make(b) { const people = ((await b.ask(['cast'], '/people', 'Cast and crew'))?.people ?? []).filter((p) => p.status !== 'Invited'); if (!people.length) return; b.paper('Credits', P.creditsPaper(b.c, people)); b.paper('Copies owed', P.copiesPaper(b.c, people.filter((p) => ['Signed', 'Wrapped'].includes(p.storedStatus)))); } },
 ];

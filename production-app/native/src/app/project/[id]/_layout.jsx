@@ -23,6 +23,8 @@ import FrameCard, { frameTitle } from '../../../components/FrameCard';
 import InfoCard, { infoTitle } from '../../../components/InfoCard';
 import PayCard from '../../../components/PayCard';
 import ReadyCard, { readyTitle } from '../../../components/ReadyCard';
+import FootageCard, { footageTitle } from '../../../components/FootageCard';
+import PostCard, { postTitle } from '../../../components/PostCard';
 import SceneCard from '../../../components/SceneCard';
 import ShootCard, { shootTitle } from '../../../components/ShootCard';
 import ShotCard, { shotTitle } from '../../../components/ShotCard';
@@ -50,6 +52,8 @@ const PANELS = {
   info: { Card: InfoCard, title: infoTitle },
   pay: { Card: PayCard, title: (o) => (o.kind === 'rate' ? 'Rate' : 'Timecard') },
   ready: { Card: ReadyCard, title: readyTitle },
+  footage: { Card: FootageCard, title: footageTitle },
+  cuts: { Card: PostCard, title: postTitle }, effects: { Card: PostCard, title: postTitle }, color: { Card: PostCard, title: postTitle }, sound: { Card: PostCard, title: postTitle },
   script: { Card: SceneCard, title: (o) => `Scene ${o.number}` },
   schedule: { Card: ShootCard, title: shootTitle },
   shots: { Card: ShotCard, title: shotTitle },

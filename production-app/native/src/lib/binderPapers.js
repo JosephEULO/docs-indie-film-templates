@@ -13,6 +13,9 @@ import { FRAME, fromAbove, hasPlan, lettersOf, planOf } from '../../../web/src/l
 import { clockOf, lengthOf as cutLength, seeShot, WAYS } from '../../../web/src/lib/previs.js';
 import { homeOf } from '../../../web/src/lib/storyBoard.js';
 import { isLink, looksOfRef, picsOf, withLooks } from '../../../web/src/lib/visionBook.js';
+import * as E from '../../../web/src/lib/postPlan.js';
+import { checkWord, copyWord, lengthWord, sizeWord } from './footage.js';
+import { songWord, STATE } from './post.js';
 import { needLine, paperWord, placeLine, sceneWord, spotWord, thingLine, whenOf } from './ready.js';
 import { answerLine, mathOf } from './budgets.js';
 import { many } from './calls.js';
@@ -179,3 +182,13 @@ export function startPaper(c, folders, { left = [], shoot, letters = false } = {
     letters && text('About some letters', 'A few names or words use letters that these PDFs can\'t show. Those papers have a web page beside them with the same name, and it shows every letter.')]);
 }
 export const shootLine = (d = {}) => (d.shootStart ? span(d.shootStart, d.shootEnd) : '');
+
+// --- post -----------------------------------------------------------------------------------------------------------------------------------
+export const cardsPaper = (c, s) => { const cards = s.cards.filter((k) => !k.gone); const of = (k) => s.clips.filter((q) => q.card === k.id && !q.gone); return sheet(c, 'Cards and copies', ['Cards', String(cards.length)], ['Card', 'Shot', 'On it', 'Copies', ''], [60, 84, 96, 0, 96], cards.map((k) => [k.name, k.on ? day(k.on) : '', `${many(of(k).length, 'clip')}, ${sizeWord(of(k).reduce((n, q) => n + q.bytes, 0))}`, k.drives.map((d) => `${d.name || 'A drive'}${d.away ? ' (kept somewhere else)' : ''}: ${checkWord(d)[0].toLowerCase()}`).join('\n'), copyWord(k)[0]])); };
+export const firstCutPaper = (c, s) => only([...sheet(c, 'First cut', ['Runs', lengthWord(s.first.secs)], ['Scene', 'Clip', 'File', 'Who', 'Length'], [44, 0, 0, 0, 70], s.first.cut.map((k) => [k.scene, k.name || k.file, `${k.cardOf.name}, ${k.file}`, k.who.join(', '), lengthWord(k.to - k.from)])), s.first.out.length > 0 && { kind: 'table', title: 'Left out, and why', head: ['Clip', 'File', 'Why'], widths: [0, 0, 0], bold: 0, rows: s.first.out.map((k) => ({ cells: [k.name || k.file, `${k.cardOf.name}, ${k.file}`, k.why] })) }]);
+export const cutsPaper = (c, now) => { const cur = E.currentCut(now); const lock = (id, name) => { const m = E.lockOf(now, id); return [name, m ? `Locked ${day(m.on)}` : 'Not locked yet']; }; return only([top(c, 'Cuts, notes and locks'), facts('The locks', [lock('picture', 'Picture lock'), lock('final', 'Final lock')]),
+  { kind: 'table', title: 'Cuts', head: ['Cut', 'Made', 'Length', 'What changed'], widths: [120, 84, 60, 0], bold: 0, rows: now.cuts.map((k) => ({ cells: [`${E.cutName(now, k)}${k.id === cur?.id ? ' (current)' : ''}`, k.on ? day(k.on) : '', E.clockOf(k.secs), k.note] })) },
+  now.notes.length > 0 && { kind: 'table', title: 'Notes', head: ['Cut', 'At', 'Note', 'From', ''], widths: [100, 44, 0, 90, 50], rows: now.cuts.flatMap((k) => E.notesOn(now, k.id).map((n) => ({ cells: [E.cutName(now, k), E.clockOf(n.at), n.text, n.by, n.done ? 'Done' : 'Open'] }))) }]); };
+export const effectsPaper = (c, now) => only([top(c, 'Effects and titles'), now.shots.length > 0 && { kind: 'table', title: 'Shots', head: ['Scene', 'What it needs', 'Who', ''], widths: [44, 0, 110, 90], rows: now.shots.map((s) => ({ cells: [s.scene, [s.what, s.note].filter(Boolean).join('\n'), s.who, STATE[s.state][0]] })) }, { kind: 'table', title: 'Titles', head: ['Title', 'The words', ''], widths: [110, 0, 90], bold: 0, rows: E.titlesOf(now).map((t) => ({ cells: [t.what || t.name, t.words, STATE[t.state][0]] })) }]);
+export const soundPaper = (c, now, all) => only([top(c, 'Sound and music'), { kind: 'table', title: 'What\'s left', head: ['Job', 'Who', ''], widths: [0, 110, 90], bold: 0, rows: E.jobsIn(now, 'sound').map((j) => ({ cells: [j.name, j.who, STATE[j.state][0]] })) }, now.lines.length > 0 && { kind: 'table', title: 'Lines to record again', head: ['Scene', 'Who', 'The line', 'Why', ''], widths: [44, 90, 0, 100, 50], rows: now.lines.map((l) => ({ cells: [l.scene, l.who, l.words, l.why, l.done ? 'Done' : ''] })) },
+  now.music.length > 0 && { kind: 'table', title: 'Music', head: ['Title', 'Who made it', 'Scene', 'Rights'], widths: [0, 0, 50, 130], bold: 0, rows: E.songsOf(now, all).map((m) => ({ cells: [m.title, m.from, m.scene, songWord(m)[0]] })) }]);
