@@ -22,7 +22,7 @@ import { Btn, Choice, Field, T } from './ui';
 export const runFor = (x) => (x.kept[`festivals:${x.project.id}`] ??= makeFestivals(x.project.id, { get, put, post }));
 export function useRunNow(x) { const kit = useKitBeside(x); const s = useDraft(runFor(x).d); const p = { ...s, ...runFor(x) }; return { kit, p, ready: Boolean(kit.now && kit.all && p.now && p.all) }; }
 /** What the form's answers are made of: this run, the kit, and what the rest of the film says. */
-export const factsOf = (kit, p) => ({ now: p.now, kit: kit.now, from: kit.all.from, people: kit.all.people, film: kit.all.film, site: p.all.site });
+export const factsOf = (kit, p) => ({ now: p.now, kit: kit.now, from: kit.all.from, people: kit.all.people, film: kit.all.film, site: p.all.site, today: todayIs() });
 /** What a festival's warnings need to know about the film. */
 export const aboutFilm = (kit) => ({ home: kit.now.country, minutes: kit.now.minutes || kit.all.from.minutes || 0, today: todayIs() });
 /** A price somebody can type, kept in cents. What isn't a price stays in the box and isn't saved. */

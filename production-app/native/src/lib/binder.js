@@ -40,7 +40,7 @@ async function theMarketing(b) {
   for (const q of people.filter(faceOk)) { const f = await one(q.id, `${q.name}'s photo`); if (f) b.put(`Cast and crew/${safeName(q.credit)}.${f.ext}`, f.data); }
   const page = await b.ask(['marketing', 'film_page'], '/film-page', 'The film\'s page'); if (page?.page.version) { const { data } = page.live ?? snapshotOf({ now, page: page.page, from, people, film, festivals: page.festivals }); b.put('The film\'s page.html', filmHtml(data, { today: b.c.today, src: (id) => shown.get(id) ?? '', url: page.live?.url ?? '' })); }
   const l = await b.ask(['marketing', 'listings'], '/listings', 'Listings and press'); if (l) { const pack = imdbPack({ now, listing: l.listing, from, people, film, site: l.site, own: l.own }); b.put('For IMDb.txt', imdbText(film.title, pack)); b.put('For indieMdb.json', JSON.stringify(mdbFile({ now, from, people, film, site: l.site, on: b.c.today }), null, 2)); if (l.listing.pitch.trim()) b.put('Message to magazines.txt', l.listing.pitch); }
-  const run = await b.ask(['marketing', 'festivals'], '/festivals', 'The festival run'); if (run?.run.version) { const f = P.festivalPaper(b.c, run.run, now.country); if (f) b.paper('Festivals', f); b.put('For festival forms.txt', packText(film.title, packOf({ now: run.run, kit: now, from, people, film, site: run.site }).groups)); }
+  const run = await b.ask(['marketing', 'festivals'], '/festivals', 'The festival run'); if (run?.run.version) { const f = P.festivalPaper(b.c, run.run, now.country); if (f) b.paper('Festivals', f); b.put('For festival forms.txt', packText(film.title, packOf({ now: run.run, kit: now, from, people, film, site: run.site, today: b.c.today }).groups)); }
 }
 
 /* What goes in the first folder, a part at a time. */

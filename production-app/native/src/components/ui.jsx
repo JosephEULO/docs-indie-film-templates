@@ -16,11 +16,11 @@ export function Btn({ children, main, quiet, small, disabled, style, ...p }) {
     </Pressable>
   );
 }
-export function Field({ label, hint, style, bare, ...p }) {
+export function Field({ label, hint, style, bare, tall, ...p }) {
   return (
     <View style={[{ marginTop: 12 }, style]}>
       {!bare && <Text style={s.label}>{label}</Text>}
-      <TextInput accessibilityLabel={label} placeholderTextColor={c.faint} {...p} style={[s.input, p.multiline && { height: 84, paddingTop: 10, textAlignVertical: 'top' }]} />
+      <TextInput accessibilityLabel={label} placeholderTextColor={c.faint} {...p} style={[s.input, p.multiline && { height: tall ?? 84, paddingTop: 10, textAlignVertical: 'top' }]} />
       {hint ? <Text style={[s.small, { marginTop: 4 }]}>{hint}</Text> : null}
     </View>
   );
