@@ -1,4 +1,5 @@
 // Cash in, cash out: the order money is paid in, what each agreement promises, who can see what, and the reports.
+import { stacks } from '../native/src/lib/paperFit.js';
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { startWorker, seedProduction, daysAgo } from './harness.mjs';
@@ -60,6 +61,11 @@ test('the reports say who sees what, and the spreadsheet can\'t run anything', (
   const c = { studio: { name: 'S' }, project: { title: 'Doors' }, today: '2027-04-01' }; const book = now({ came: [{ id: 'dana', who: 'Dana Price', from: 'invested', cents: 5000, on: '2027-01-02' }, deal(200000, { who: '=HYPERLINK("x")' })], paid: [{ id: 'p', who: 'rhea', name: 'rhea', step: 'deferred', cents: 70000, on: '2027-03-01', note: 'thanks' }] }); const f = found([LATE, CREW]);
   const full = JSON.stringify(moneyPaper(c, book, f)); assert.match(full, /rhea/); assert.match(full, /Dana Price/); const out = JSON.stringify(moneyPaper(c, book, f, { outside: true })); assert.ok(!/rhea|cal|Dana Price/.test(out.replace(/calc/g, ''))); assert.match(out, /An investor/); const mine = JSON.stringify(owedPaper(c, book, f, 'rhea')); assert.match(mine, /\$700/); assert.ok(!/cal"|Dana|2,000/.test(mine)); assert.equal(owedPaper(c, book, f, 'nobody'), null); for (const t of [full, out, mine]) assert.ok(!/undefined|NaN/.test(t));
   const csv = O.ledger(book, f); assert.match(csv, /"'=HYPERLINK\(""x""\)"/); assert.equal(csv.trim().split('\r\n').length, 4); assert.deepEqual(O.between(book, '2027-02-01', '').came.length, 1);
+});
+
+test('on a narrow page the columns stack before a word has to break', () => {
+  const day = { head: ['Day', 'Who', 'What for', 'Amount'], widths: [96, 0, 0, 90] }; assert.equal(stacks(day, 274), true); assert.equal(stacks(day, 386), true); assert.equal(stacks(day, 560), false);
+  assert.equal(stacks({ head: ['', 'Paid so far'], widths: [0, 100] }, 274), false); assert.equal(stacks({ head: ['Step', 'Owed', 'Covered', 'Left'], widths: [0, 90, 90, 90] }, 274), true);
 });
 
 let w; let S; let eli; const at = () => `/api/projects/${S.project}/obligations`; const on = async (m, enabled = true) => assert.equal((await w.call('PUT', `/api/admin/modules/${m}`, { enabled }, S.dana)).status, 200, m); const put = (b, who = S.joey) => w.call('PUT', at(), b, who); const read = (who = S.joey) => w.call('GET', at(), undefined, who);

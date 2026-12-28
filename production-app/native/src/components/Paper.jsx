@@ -1,6 +1,7 @@
 // The call sheet, the production report and the Chain of Title packet as printed paper, on screen. It reflows to its own width, so it reads on a phone too.
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
+import { stacks } from '../lib/paperFit';
 import { f } from '../theme';
 
 const INK = '#1c1914'; const SOFT = '#665e4e'; const LINE = '#dcd5c4';
@@ -12,6 +13,22 @@ const Facts = ({ list }) => list.map(([k, v]) => <P key={k}><Text style={s.dim}>
 export default function Paper({ blocks, label }) {
   const [w, setW] = useState(0); const wide = w >= 620;
   return <View role="article" aria-label={label} onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[s.sheet, w > 0 && w < 420 && { padding: 14 }]}>{w > 0 && blocks.map((b) => { const Block = DRAW[b.kind]; return <View key={b.id} style={b.kind !== 'head' && { marginTop: 18 }}>{b.title ? <P kind="h" accessibilityRole="header">{b.title}</P> : null}<Block b={b} wide={wide} w={w} /></View>; })}</View>;
+}
+
+/** A table row on a narrow page: the main cell on top, then the rest with their labels. Columns this thin would break words in half. */
+function Stacked({ b }) {
+  const lead = b.bold ?? 0;
+  return (
+    <View>
+      {b.rows.map((r, n) => (
+        <View key={n} accessible accessibilityLabel={r.cells.map((v, i) => v && `${b.head[i]} ${v}`).filter(Boolean).join(', ')} style={[s.stack, s[r.tone]]}>
+          {r.cells[lead] ? <P style={[s.bold, r.tone === 'wait' && s.dim]}>{r.cells[lead]}</P> : null}
+          <View style={s.pairs}>{r.cells.map((v, i) => (i === lead || !v ? null : <P key={i} style={r.tone === 'wait' && s.dim}>{b.head[i] ? <Text style={s.dim}>{b.head[i]}  </Text> : null}{v}</P>))}</View>
+        </View>
+      ))}
+      {!b.rows.length && <P kind="dim">{b.none}</P>}{b.foot ? <P kind="dim" style={{ marginTop: 6 }}>{b.foot}</P> : null}
+    </View>
+  );
 }
 
 const DRAW = {
@@ -30,7 +47,8 @@ const DRAW = {
   banner: ({ b }) => <P kind="banner" style={b.tone && { backgroundColor: TINT[b.tone] }}>{b.text}</P>,
   quote: ({ b }) => <View><P kind="h" style={{ textAlign: 'center' }}>{b.text}</P>{b.by ? <P kind="dim" style={{ textAlign: 'center' }}>{b.by}</P> : null}</View>,
   cols: ({ b, w }) => { const n = w >= 720 ? Math.min(3, b.items.length) : w >= 460 ? 2 : 1; return <View style={s.cols}>{b.items.map((i) => <View key={i.label} style={{ width: `${100 / n}%`, paddingRight: 14, paddingBottom: 8 }}><P kind="label">{i.label}</P><P>{i.text}</P>{i.small ? <P kind="dim">{i.small}</P> : null}{i.map ? <P accessibilityRole="link" onPress={() => Linking.openURL(i.map)} style={{ textDecorationLine: 'underline' }}>Open the map</P> : null}</View>)}</View>; },
-  table: ({ b }) => {
+  table: ({ b, w }) => {
+    if (stacks(b, w - (w < 420 ? 28 : 48))) return <Stacked b={b} />;
     const cell = (i) => (b.widths[i] ? { width: b.widths[i] } : { flex: 1, minWidth: 0 });
     return (
       <View>
@@ -58,5 +76,6 @@ const s = StyleSheet.create({
   title: { fontFamily: f.display, fontSize: 24, lineHeight: 28 }, big: { fontFamily: f.display, fontSize: 44, lineHeight: 48 }, h: { fontFamily: f.display, fontSize: 17, lineHeight: 22, marginBottom: 4 },
   head: { gap: 14, paddingBottom: 16, borderBottomWidth: 2, borderBottomColor: INK }, banner: { fontFamily: f.bold, textAlign: 'center', backgroundColor: '#f7e2a0', padding: 10 },
   cols: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 2 }, item: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: LINE }, row: { flexDirection: 'row', gap: 10, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: LINE },
+  stack: { gap: 1, paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: LINE }, pairs: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 16 },
   me: { backgroundColor: '#f7e2a0', marginHorizontal: -6, paddingHorizontal: 6 }, meal: { backgroundColor: '#f1ecde', marginHorizontal: -6, paddingHorizontal: 6 }, wait: {}, group: { backgroundColor: '#efe9da', marginHorizontal: -6, paddingHorizontal: 6 },
 });
