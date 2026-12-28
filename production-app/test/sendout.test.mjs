@@ -34,7 +34,7 @@ function stand() {
   return { st, outbound: async (req) => {
     const u = new URL(req.url);
     if (u.pathname === '/upload/yt-here') {
-      st.calls.push(`PUT piece ${req.headers.get('content-range')}`); if (st.down > 0) { st.down -= 1; return new Response('later', { status: 503 }); } const more = () => new Response(null, { status: 308, headers: st.yt.got ? { Range: `bytes=0-${st.yt.got - 1}` } : {} });
+      st.calls.push(`PUT piece ${req.headers.get('content-range')}`); if (st.down > 0) { st.down -= 1; await req.arrayBuffer(); return new Response('later', { status: 503 }); } const more = () => new Response(null, { status: 308, headers: st.yt.got ? { Range: `bytes=0-${st.yt.got - 1}` } : {} });
       const m = /bytes (\d+)-(\d+)\/(\d+)/.exec(req.headers.get('content-range')); if (!m) return more(); const b = await req.arrayBuffer(); assert.equal(Number(m[1]), st.yt.got); assert.equal(b.byteLength, Number(m[2]) - Number(m[1]) + 1); st.yt.got += b.byteLength;
       return st.yt.got === st.yt.size ? J2({ id: 'abcDEF12345', snippet: { channelTitle: 'Lantern Street' } }) : more();
     }
@@ -89,7 +89,7 @@ test('the film goes up in pieces, plays from a link that runs out, and goes to Y
     // when YouTube shuts the app out it says so, and disconnecting works with the switch off
     st.shut = true; const no = await go({}); assert.equal(no.status, 502); assert.match(no.data.error ?? '', /Connect it again/); assert.equal((await w.call('GET', at, undefined, P.joey)).data.channels.find((x) => x.service === 'youtube').trouble, true);
     await w.call('PUT', '/api/admin/modules/send_out', { enabled: false }, P.dana); assert.equal((await w.mf.dispatchFetch(`http://localhost${see.data.url}`, {})).status, 404); assert.equal((await w.call('DELETE', '/api/me/channels/youtube', undefined, P.joey)).data.channels.length, 1); await w.call('PUT', '/api/admin/modules/send_out', { enabled: true }, P.dana);
-    assert.equal((await w.call('DELETE', `${at}/files/${id}`, undefined, eddie)).status, 403); assert.equal((await w.call('DELETE', `${at}/files/${id}`, undefined, P.joey)).status, 200); assert.equal((await w.mf.getR2Bucket('FILMS')).m.size, 0);
+    assert.equal((await w.call('DELETE', `${at}/files/${id}`, undefined, eddie)).status, 403); assert.equal((await w.call('DELETE', `${at}/files/${id}`, undefined, P.joey)).status, 200); assert.deepEqual((await (await w.mf.getR2Bucket('FILMS')).list()).objects, []);
   } finally { await w.dispose(); }
 });
 
