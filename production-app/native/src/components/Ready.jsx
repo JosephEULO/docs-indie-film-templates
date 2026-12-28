@@ -1,6 +1,6 @@
 // Get ready to shoot (module 'ready'): what's still open before the first day, then a tab for each part of it. What the film needs comes
 // from the script, the schedule and the lists the studio already keeps. A job, a place or a prop opens in the panel beside this.
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import * as R from '../../../web/src/lib/ready.js';
 import { get, put } from '../lib/api';
@@ -22,16 +22,17 @@ export const readyFor = (x) => (x.kept[`ready:${x.project.id}`] ??= makeReady(x.
 export const useReadyBeside = (x) => { const p = readyFor(x); return { ...useDraft(p.d), ...p }; };
 
 export default function Ready({ x }) {
-  const p = useOpen(readyFor(x)); const { layout } = useLayout(); const [wide, setWide] = useState(0); const scroll = useRef(null); const { now, all, ui } = p;
+  const p = useOpen(readyFor(x)); const { layout } = useLayout(); const [wide, setWide] = useState(0); const scroll = useRef(null); const strip = useRef(null); const ats = useRef({}); const { now, all, ui } = p;
+  const at = ui.tab ?? 'left'; useEffect(() => { strip.current?.scrollTo({ x: Math.max((ats.current[at] ?? 0) - 60, 0), animated: true }); }, [at, wide]);   // the tab you're on stays in view when they don't all fit
   if (!now || !all) return p.error ? <View style={{ padding: 24, gap: 12 }}><ErrorNote error={p.error} /><Btn onPress={p.d.reload}>Try again</Btn></View> : <Loading />;
-  const phone = layout === 'compact'; const pad = phone ? 16 : 20; const tab = ui.tab ?? 'left'; const go = (id) => { x.card.show(null); p.d.look({ tab: id }); scroll.current?.scrollTo({ y: 0, animated: false }); }; const parts = { x, p, now, all, go, roomy: Math.min(wide, 980) - pad * 2 >= 560 };
+  const phone = layout === 'compact'; const pad = phone ? 16 : 20; const tab = at; const go = (id) => { x.card.show(null); p.d.look({ tab: id }); scroll.current?.scrollTo({ y: 0, animated: false }); }; const parts = { x, p, now, all, go, roomy: Math.min(wide, 980) - pad * 2 >= 560 };
   const Tab = { left: Left, crew: Crew, rehearsals: Rehearsals, places: Places, things: Things, papers: Papers, food: Food }[tab];
   return (
     <View key="ready" onLayout={(e) => setWide(e.nativeEvent.layout.width)} style={{ flex: 1 }}>
       <View style={[s.bar, { paddingHorizontal: pad - 12 }]}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 2, alignItems: 'center' }}><View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 2 }}>{TABS.map(([id, label]) => <Pressable key={id} accessibilityRole="tab" aria-selected={tab === id} accessibilityState={{ selected: tab === id }} onPress={() => go(id)} style={({ hovered }) => [s.tab, hovered && { backgroundColor: c.raised }, tab === id && { backgroundColor: c.goldWash }]}><Text maxFontSizeMultiplier={1.3} style={[s.tabText, tab === id && { color: c.gold }]}>{label}</Text></Pressable>)}</View></ScrollView>
+        <ScrollView ref={strip} horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ gap: 2, alignItems: 'center' }}><View accessibilityRole="tablist" style={{ flexDirection: 'row', gap: 2 }}>{TABS.map(([id, label]) => <Pressable key={id} onLayout={(e) => { ats.current[id] = e.nativeEvent.layout.x; }} accessibilityRole="tab" aria-selected={tab === id} accessibilityState={{ selected: tab === id }} onPress={() => go(id)} style={({ hovered }) => [s.tab, hovered && { backgroundColor: c.raised }, tab === id && { backgroundColor: c.goldWash }]}><Text maxFontSizeMultiplier={1.3} style={[s.tabText, tab === id && { color: c.gold }]}>{label}</Text></Pressable>)}</View></ScrollView>
         {ui.undo ? <Pressable accessibilityRole="button" accessibilityLabel={`Undo ${ui.undo}`} onPress={p.undo} style={({ hovered }) => [s.undo, hovered && { backgroundColor: c.raised }]}><Icon name="undo" size={18} color={c.muted} /></Pressable> : null}
-        {!phone && <T kind="small" accessibilityLiveRegion="polite" style={{ minWidth: 48 }}>{ui.clash ? 'Not saved' : savedWord(p)}</T>}
+        {(wide >= 640 || ui.clash) && <T kind="small" accessibilityLiveRegion="polite" style={{ minWidth: 48 }}>{ui.clash ? 'Not saved' : savedWord(p)}</T>}
       </View>
       {wide > 0 && (
         <ScrollView ref={scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingHorizontal: pad, paddingTop: 8, paddingBottom: 48 }}>
