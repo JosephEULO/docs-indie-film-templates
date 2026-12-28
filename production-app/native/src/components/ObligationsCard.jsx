@@ -33,10 +33,10 @@ function In({ x, p, now, found, id }) {
   const from = (v) => act({ from: v, offer: v === 'deal' ? m.offer : '', ...(v !== 'invested' && { more: 0, share: 0 }) }, 'changing what it was for'); const offers = found.offers.filter((o) => o.who);
   return (
     <View style={{ gap: 14 }}>
-      <Money label="How much" cents={m.cents} max={O.LIMITS.money} onChange={(cents) => type({ cents })} style={F0} />
+      <Money label="How much" cents={m.cents} autoFocus={first(m.cents)} max={O.LIMITS.money} onChange={(cents) => type({ cents })} style={F0} />
       <Pick label="What for" value={m.from} options={O.FROM.map(([v, l]) => [v, l])} disabled={paid} onChange={from} style={F0} />
       {m.from === 'deal' && offers.length > 0 && <Pick label="From your offers" value={m.offer} options={[['', 'Not one of them'], ...offers.map((o) => [o.id, o.who])]} onChange={(v) => act({ offer: v, ...(v && { who: offers.find((o) => o.id === v).who }) }, 'picking the offer')} style={F0} />}
-      <Field label={back ? 'Who put it in' : 'Who from'} value={m.who} maxLength={O.LIMITS.name} autoFocus={first(m.who)} onChangeText={(who) => type({ who })} style={F0} />
+      <Field label={back ? 'Who put it in' : 'Who from'} value={m.who} maxLength={O.LIMITS.name} onChangeText={(who) => type({ who })} style={F0} />
       <DayField label="Day it came in" value={m.on} clearable onChange={(on) => act({ on }, 'changing the day')} style={F0} />
       {back ? <View style={s.box}><T kind="strong">What they were promised</T><T kind="small">They get back what they put in with the other costs. Put anything on top here, the way it&apos;s written in your agreement with them.</T>
         <View style={s.two}><Percent label="Percent on top" value={m.more} onChange={(more) => type({ more })} style={s.half} /><Percent label="Percent of the profit" value={m.share} onChange={(share) => type({ share })} style={s.half} /></View>
@@ -51,8 +51,8 @@ function Out({ x, p, now, id }) {
   const m = now.went.find((k) => k.id === id); if (!m) return <Gone />; const { type, act, drop } = hands(p, 'went', id);
   return (
     <View style={{ gap: 14 }}>
-      <Money label="How much" cents={m.cents} max={O.LIMITS.money} onChange={(cents) => type({ cents })} style={F0} />
-      <Field label="What it was" value={m.what} maxLength={O.LIMITS.line} autoFocus={first(m.what)} placeholder="Camera rental" onChangeText={(what) => type({ what })} style={F0} />
+      <Money label="How much" cents={m.cents} autoFocus={first(m.cents)} max={O.LIMITS.money} onChange={(cents) => type({ cents })} style={F0} />
+      <Field label="What it was" value={m.what} maxLength={O.LIMITS.line} placeholder="Camera rental" onChangeText={(what) => type({ what })} style={F0} />
       <Pick label="What for" value={m.for} options={O.FOR} onChange={(v) => act({ for: v }, 'changing what it was for')} style={F0} />
       <Field label="Who you paid" value={m.who} maxLength={O.LIMITS.name} onChangeText={(who) => type({ who })} style={F0} />
       <DayField label="Day" value={m.on} clearable onChange={(on) => act({ on }, 'changing the day')} style={F0} />

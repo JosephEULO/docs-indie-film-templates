@@ -26,9 +26,9 @@ export const factsOf = (kit, p) => ({ now: p.now, kit: kit.now, from: kit.all.fr
 /** What a festival's warnings need to know about the film. */
 export const aboutFilm = (kit) => ({ home: kit.now.country, minutes: kit.now.minutes || kit.all.from.minutes || 0, today: todayIs() });
 /** A price somebody can type, kept in cents. What isn't a price stays in the box and isn't saved. */
-export function Money({ label, cents, max, onChange, hint, style }) {
+export function Money({ label, cents, max, onChange, hint, style, autoFocus }) {
   const [typed, setTyped] = useState(null); const v = typed ?? (cents ? priceBox(cents) : ''); const bad = typed !== null && priceIn(typed) === undefined;
-  return <Field label={label} value={v} inputMode="decimal" placeholder="$" hint={bad ? 'Type it as a number, like 35.' : hint} onChangeText={(t) => { setTyped(t); const n = priceIn(t); if (n !== undefined) onChange(Math.min(n ?? 0, max)); }} onBlur={() => { if (!bad) setTyped(null); }} style={[{ marginTop: 0 }, style]} />;
+  return <Field label={label} autoFocus={autoFocus} value={v} inputMode="decimal" placeholder="$" hint={bad ? 'Type it as a number, like 35.' : hint} onChangeText={(t) => { setTyped(t); const n = priceIn(t); if (n !== undefined) onChange(Math.min(n ?? 0, max)); }} onBlur={() => { if (!bad) setTyped(null); }} style={[{ marginTop: 0 }, style]} />;
 }
 
 const SAY = { deadline: (u) => `${u.d.name || 'Deadline'}${u.d.fee ? `, ${cash(u.d.fee)}` : ''}`, hears: () => 'You hear back', show: (u) => ['Screening', R.clockWords(u.s.at)].filter(Boolean).join(' at '), ask: (u) => u.a.name || 'Something they asked for' };
