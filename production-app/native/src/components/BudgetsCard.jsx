@@ -41,7 +41,7 @@ function Line({ x, p, l }) {
         <T kind="strong">For the B budget</T>
         <Chips>{answersFor(l).map(([v, word]) => <Chip key={v} on={l.b === v} onPress={() => set({ b: l.b === v ? '' : v }, 'changing the answer')}>{word}</Chip>)}</Chips>
         {l.b === '' && <T kind="small">{could.length ? (work ? `${could[0].name} does this on your list.` : `You've got ${could[0].name} on your list.`) : l.rate === 0 ? 'It costs nothing, so there\'s nothing to answer.' : 'Not answered yet, so it counts at full price.'}</T>}
-        {l.b === 'price' && <Num label={`${work ? 'What they\'ll do it for' : 'What you\'ll pay'}${each} ($)`} start={priceBox(l.ours)} read={priceIn} onRead={(ours) => type({ ours })} placeholder="100" />}
+        {l.b === 'price' && <Num label={`${work ? 'Their rate' : 'What you\'ll pay'}${each} ($)`} start={priceBox(l.ours)} read={priceIn} onRead={(ours) => type({ ours })} placeholder="100" />}
         {l.b === 'have' && <Field label={work ? 'Who\'s doing it' : 'What covers it'} value={l.have} maxLength={160} placeholder={work ? 'A name' : 'What you have, or who\'s lending it'} onChangeText={(have) => type({ have })} style={{ marginTop: 0 }} />}
         {(l.b === '' || l.b === 'have') && could.length > 0 && <Chips>{could.map((o) => { const name = o.whose ? `${o.name}, ${o.whose}` : o.name; return <Chip key={o.id} on={l.have === name} onPress={() => set({ b: 'have', have: name }, 'using what you\'ve got')}>{name}</Chip>; })}</Chips>}
         {l.b === 'have' && work && <T kind="small">Deferred pay, a trade, or you doing the job yourself. It still has to be in their deal memo, and this line isn't an agreement.</T>}
