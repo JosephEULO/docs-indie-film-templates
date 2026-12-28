@@ -16,9 +16,9 @@ database_name = "ifc-production"
 database_id = "f919b940-e897-4476-8f61-b28db67253b7"
 migrations_dir = "migrations"
 
-# Daily reminder run (delivery deadlines), 14:00 UTC.
+# Daily reminder run (delivery deadlines), 14:00 UTC, and every ten minutes for a call sheet somebody set to go out later.
 [triggers]
-crons = ["0 14 * * *"]
+crons = ["0 14 * * *", "*/10 * * * *"]
 
 # Address: studio.theindiefilmcollective.org, added as a Custom Domain in the dashboard (Joey, Dec 2, 2026).
 # No routes here on purpose: deploys leave that domain as it is. The workers.dev address stays on too.

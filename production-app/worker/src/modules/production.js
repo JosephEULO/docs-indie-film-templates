@@ -5,6 +5,8 @@ import { queueMail, flushOutbox, appLink, emailReady } from '../mail.js';
 import { SIGNED_STATUSES } from '../delivery.js';
 import { looksOf } from '../looks.js';
 import { afterPublish, extraLinkRecipient } from './csaddons.js';
+import { contactsOf, plusParts, plusYou, testView } from './csplus.js';
+import { changesFor, cleanMore, isOff, missing, MORE, rowMore, whatChanged } from '../../../web/src/lib/callPlus.js';
 
 const CATEGORIES = ['cast', 'extras', 'props', 'wardrobe', 'vehicle', 'sfx', 'sound', 'makeup', 'stunts', 'set'];
 
@@ -200,11 +202,12 @@ export function cleanSheetData(d, old) {
   const mins = (v, max = 48 * 60) => Math.max(0, Math.min(max, Math.round(Number(v) || 0)));
   for (const k of ['general', 'shooting', 'wrap']) if (k in d) out[k] = mins(d[k]);
   for (const k of ['banner', 'location', 'parking', 'hospital', 'medic', 'weather', 'sunrise', 'sunset', 'advance', 'walkie']) if (k in d) out[k] = cleanText(d[k], 400);
-  if (Array.isArray(d.schedule)) out.schedule = d.schedule.slice(0, 40).map((r) => ({ time: mins(r.time), scene: cleanText(r.scene, 12), text: cleanText(r.text, 200), setups: cleanText(r.setups, 40), meal: Boolean(r.meal) }));
+  if (Array.isArray(d.schedule)) out.schedule = d.schedule.slice(0, 40).map((r) => ({ time: mins(r.time), scene: cleanText(r.scene, 12), text: cleanText(r.text, 200), setups: cleanText(r.setups, 40), meal: Boolean(r.meal), ...rowMore(r) }));
   if (d.notes && typeof d.notes === 'object') out.notes = Object.fromEntries(Object.entries(d.notes).slice(0, 12).map(([k, v]) => [cleanText(k, 30), cleanText(v, 500)]));
   if (Array.isArray(d.layout)) { const l = d.layout.filter((x) => SECTIONS.includes(x)); if (l[0] === 'header' && new Set(l).size === SECTIONS.length) out.layout = l; }
   if (Array.isArray(d.hidden)) out.hidden = d.hidden.filter((x) => SECTIONS.includes(x) && x !== 'header');
   if (d.precalls && typeof d.precalls === 'object') out.precalls = Object.fromEntries(Object.entries(d.precalls).slice(0, 30).map(([k, v]) => [cleanText(k, 40), Math.max(0, Math.min(120, Math.round(Number(v) || 0)))]));
+  if ('more' in d) out.more = cleanMore(d.more, out.more);
   return out;
 }
 
@@ -236,9 +239,10 @@ export async function sheetContext(env, actor, id, need = 'viewer') {
 
 /** Everything a call sheet shows: only signed cast and crew are on it; the rest are listed as waiting. */
 export async function sheetPayload(env, sheet, project) {
-  const data = { ...DEFAULT_DATA, ...parseJson(sheet.data, {}) };
+  const data = { ...DEFAULT_DATA, ...parseJson(sheet.data, {}) }; const plus = await moduleOn(env, 'cs_plus', project.id);
+  if (plus) data.more = { ...MORE, ...data.more }; else delete data.more;   // switched off, a sheet reads the way it did without it
   const people = (await env.DB.prepare('select id, kind, name, email, phone, role, role_type, department, status, call_offset from people where project_id = ?1 order by kind, created_at').bind(project.id).all()).results;
-  const onSheet = people.filter((p) => SIGNED_STATUSES.includes(p.status));
+  const signed = people.filter((p) => SIGNED_STATUSES.includes(p.status)); const onSheet = signed.filter((p) => !isOff(data, p.id));
   const waiting = people.filter((p) => !SIGNED_STATUSES.includes(p.status)).map((p) => ({ name: p.name, kind: p.kind, role: p.role, status: p.status }));
   const team = (await env.DB.prepare(`select m.user_id, m.title, u.name, u.email from studio_members m join users u on u.id = m.user_id where m.studio_id = ?1 order by m.added_at`).bind(project.studio_id).all()).results;
   const setups = (await env.DB.prepare('select letter, scene_number, description, est_minutes from setups where project_id = ?1 and day_id = ?2 order by letter').bind(project.id, sheet.id).all()).results;
@@ -250,6 +254,7 @@ export async function sheetPayload(env, sheet, project) {
     cast: onSheet.filter((p) => p.kind === 'actor').map((p, i) => ({ id: p.id, no: i + 1, name: p.name, character: p.role, offset: p.call_offset })),
     crew: onSheet.filter((p) => p.kind === 'crew').map((p) => ({ id: p.id, name: p.name, role: p.role, department: p.department || 'Crew', offset: p.call_offset })),
     team: team.map((t) => ({ id: t.user_id, name: t.name, title: t.title || 'Production' })), waiting, setups, scenes,
+    ...(plus && { idle: signed.filter((p) => isOff(data, p.id)).map((p) => ({ id: p.id, kind: p.kind, name: p.name, role: p.role, department: p.department || 'Crew' })), ...(await plusParts(env, sheet, project, data)) }),
   };
 }
 
@@ -265,25 +270,50 @@ async function getSheet({ env, actor, params }) {
 async function updateSheet({ env, request, actor, params }) {
   const { sheet } = await sheetContext(env, actor, params.id, 'editor');
   const b = await readJson(request, 128 * 1024);
-  const data = cleanSheetData(b.data ?? {}, parseJson(sheet.data, {}));
+  const sent = { ...b.data }; if ('more' in sent && !(await moduleOn(env, 'cs_plus', sheet.project_id))) delete sent.more;
+  const data = cleanSheetData(sent, parseJson(sheet.data, {}));
   const date = 'date' in b ? (/^\d{4}-\d{2}-\d{2}$/.test(b.date ?? '') ? b.date : '') : sheet.shoot_date;
   const total = 'totalDays' in b ? Math.max(sheet.day_number, Math.round(Number(b.totalDays) || 1)) : sheet.total_days;
   await env.DB.prepare('update call_sheets set data = ?2, shoot_date = ?3, total_days = ?4, updated_at = ?5 where id = ?1').bind(sheet.id, JSON.stringify(data), date, total, nowIso()).run();
   return json({ ok: true, data });
 }
 
-async function publishSheet({ env, actor, params }) {
-  const { sheet, project, asAdmin } = await sheetContext(env, actor, params.id, 'producer');
-  const payload = await sheetPayload(env, sheet, project);
-  const version = sheet.version + 1;
+export const onIt = (p, id) => (id.startsWith('team:') ? p.team.some((t) => `team:${t.id}` === id) : p.cast.some((c) => c.id === id) || p.crew.some((c) => c.id === id));
+/** The sheet as it last went out, or null when it hasn't, or went out before copies were kept. */
+export async function sentCopy(env, sheet) {
+  if (!sheet.version) return null;
+  try { const r = await env.DB.prepare('select payload, changes from cs_sent where call_sheet_id = ?1 and version = ?2').bind(sheet.id, sheet.version).first(); return r ? { payload: parseJson(r.payload, null), changes: parseJson(r.changes, []) } : null; } catch { return null; }   // the table isn't there yet
+}
+export async function keepCopy(env, sheet, payload, changes) {
+  const { waiting, idle, ...p } = payload;   // who hasn't signed is the producer's business
+  try { await env.DB.prepare('insert into cs_sent (call_sheet_id, version, payload, changes) values (?1, ?2, ?3, ?4) on conflict (call_sheet_id, version) do update set payload = excluded.payload, changes = excluded.changes').bind(sheet.id, sheet.version, JSON.stringify(p), JSON.stringify(changes)).run(); } catch (e) { console.log(JSON.stringify({ where: 'cs_sent', error: String(e?.message || e).slice(0, 200) })); }
+}
+/** Emails for this version of the sheet that are still waiting, and who the ones that failed were for. */
+export async function mailState(env, sheet) {
+  const rows = (await env.DB.prepare("select to_email, sent_at, error from outbox where kind = 'call_sheet' and (dedupe_key like ?1 or dedupe_key like ?2)").bind(`cs:${sheet.id}:${sheet.version}:%`, `csr:${sheet.id}:${sheet.version}:%`).all()).results;
+  return { left: rows.filter((r) => !r.sent_at && !r.error).length, failed: [...new Set(rows.filter((r) => r.error).map((r) => r.to_email))].filter((e) => !rows.some((r) => r.to_email === e && r.sent_at)) };
+}
+
+/** Sends a new version. `only` holds the ids of who gets it; everyone on it does when it's left out. */
+export async function sendOut(env, { sheet, project, asAdmin, actor, only = null }) {
+  const payload = await sheetPayload(env, sheet, project); const { data } = payload;
+  if (data.more) { const stop = missing(payload).filter((m) => m.stop); if (stop.length) throw new HttpError(400, 'not_ready', stop.map((m) => m.text).join(' ')); }
+  const version = sheet.version + 1; const was = await sentCopy(env, sheet);
+  payload.sheet = { ...payload.sheet, version, status: 'published', publishedAt: nowIso() }; const changes = data.more ? whatChanged(was?.payload, payload) : [];
   const people = (await env.DB.prepare('select id, name, email from people where project_id = ?1').bind(project.id).all()).results;
   const teamEmails = (await env.DB.prepare('select m.user_id, u.name, u.email from studio_members m join users u on u.id = m.user_id where m.studio_id = ?1').bind(project.studio_id).all()).results;
   const list = [
     ...[...payload.cast, ...payload.crew].map((p) => { const r = people.find((x) => x.id === p.id); return { id: p.id, name: r.name, email: r.email }; }),
     ...teamEmails.map((t) => ({ id: `team:${t.user_id}`, name: t.name, email: t.email })),
-  ];
+  ].filter((r) => !only || only.includes(r.id));
+  if (!list.length) throw new HttpError(400, 'nobody', 'Pick at least one person to send it to.');
+  // A link someone already has keeps working, and opens the newest version.
+  try {
+    const old = (await env.DB.prepare('select person_id, token_hash, version from call_sheet_recipients where call_sheet_id = ?1').bind(sheet.id).all()).results.filter((r) => list.some((l) => l.id === r.person_id));
+    if (old.length) await env.DB.batch(old.map((r) => env.DB.prepare("insert or ignore into cs_link_tokens (token_hash, call_sheet_id, person_id, version, channel) values (?1, ?2, ?3, ?4, 'resend')").bind(r.token_hash, sheet.id, r.person_id, r.version)));
+  } catch (e) { console.log(JSON.stringify({ where: 'cs_link_tokens', error: String(e?.message || e).slice(0, 200) })); }
   const links = [], sent = [];
-  const stmts = [env.DB.prepare(`update call_sheets set status = 'published', version = ?2, published_at = ?3 where id = ?1`).bind(sheet.id, version, nowIso())];
+  const stmts = [env.DB.prepare(`update call_sheets set status = 'published', version = ?2, published_at = ?3 where id = ?1`).bind(sheet.id, version, payload.sheet.publishedAt)];
   for (const r of list) {
     const token = randomToken(24);
     const link = appLink(env, `/c/${token}`);
@@ -294,20 +324,31 @@ async function publishSheet({ env, actor, params }) {
       on conflict (call_sheet_id, person_id) do update set name = excluded.name, email = excluded.email, token_hash = excluded.token_hash, version = excluded.version,
         sent_at = excluded.sent_at, confirmed_at = null, first_viewed_at = null, view_count = 0`)
       .bind(sheet.id, r.id, r.name, r.email, await sha256Hex(token), version));
-    await queueMail(env, { to: r.email, kind: 'call_sheet', dedupeKey: `cs:${sheet.id}:${version}:${r.id}`,
-      subject: `${version > 1 ? 'Revised call sheet' : 'Call sheet'}: ${project.title}, day ${sheet.day_number}`,
-      body: `Your call sheet for ${project.title}, day ${sheet.day_number} of ${sheet.total_days}${sheet.shoot_date ? ` (${sheet.shoot_date})` : ''}: ${link}` });
+    const news = changesFor(changes, r.id); const unit = data.more?.unit ? `, ${data.more.unit}` : '';
+    if (r.email) await queueMail(env, { to: r.email, kind: 'call_sheet', dedupeKey: `cs:${sheet.id}:${version}:${r.id}`,
+      subject: `${version > 1 ? 'Revised call sheet' : 'Call sheet'}: ${project.title}, day ${sheet.day_number}${unit}`,
+      body: `Your call sheet for ${project.title}, day ${sheet.day_number} of ${sheet.total_days}${sheet.shoot_date ? ` (${sheet.shoot_date})` : ''}: ${link}${news.length ? `\n\nWhat changed: ${news.join(' ')}` : ''}` });
   }
   stmts.push(logStatement(env, { actor, studioId: project.studio_id, projectId: project.id, action: asAdmin ? 'admin_published_call_sheet' : 'call_sheet_published', detail: { day: sheet.day_number, version, recipients: list.length } }));
-  await env.DB.batch(stmts);
+  await env.DB.batch(stmts); const now = { ...sheet, version, status: 'published' };
+  await keepCopy(env, now, payload, changes);
   await flushOutbox(env, 50);
   const ready = await emailReady(env);
-  const extra = await afterPublish(env, { sheet: { ...sheet, version, status: 'published' }, project, payload, sent, emailed: ready, actor });
-  return json({ ok: true, version, sent: list.length, emailed: ready, links: ready ? [] : links, leftOff: payload.waiting.length, ...extra });
+  const extra = await afterPublish(env, { sheet: now, project, payload, sent, emailed: ready, actor });
+  return { ok: true, version, sent: list.length, emailed: ready, links: ready ? [] : links, leftOff: payload.waiting.length, left: ready ? (await mailState(env, now)).left : 0, ...extra };
+}
+async function publishSheet({ env, request, actor, params }) {
+  const ctx = await sheetContext(env, actor, params.id, 'producer'); const b = await readJson(request);
+  return json(await sendOut(env, { ...ctx, actor, only: Array.isArray(b.only) ? b.only.map(String).slice(0, 1000) : null }));
+}
+/** The email service takes 50 at a time from one request, so the app asks again until nobody is waiting. */
+async function sendRest({ env, actor, params }) {
+  const { sheet } = await sheetContext(env, actor, params.id, 'producer'); if (!(await emailReady(env))) return json({ ok: true, went: 0, left: 0, failed: [] });
+  const went = await flushOutbox(env, 50); return json({ ok: true, went, ...(await mailState(env, sheet)) });
 }
 
-/** A recipient's first link, or an extra one (a resend or a text) made for the same version. */
-async function recipientByToken(env, token) {
+/** A recipient's link: the newest one, or any they were sent before it. */
+export async function recipientByToken(env, token) {
   const hash = await sha256Hex(token);
   const r = await env.DB.prepare('select * from call_sheet_recipients where token_hash = ?1').bind(hash).first();
   return r || extraLinkRecipient(env, hash);
@@ -316,28 +357,33 @@ async function recipientByToken(env, token) {
 /** The page a recipient opens from their link. No account needed: the link went only to them. */
 async function viewByToken({ env, params }) {
   const r = await recipientByToken(env, params.token);
-  if (!r) return json({ error: 'This call sheet link isn\'t valid any more. A newer version may have been sent.' }, 404);
+  if (!r) { const t = await testView(env, await sha256Hex(params.token)); return t ? json(t) : json({ error: 'This call sheet link isn\'t valid any more. Ask whoever sent it for a new one.' }, 404); }
   const sheet = await env.DB.prepare('select * from call_sheets where id = ?1').bind(r.call_sheet_id).first();
   return json(await sheetForPerson(env, sheet, r));
 }
 
-/** One recipient's copy of the sheet, counted as opened. Their link and their own dashboard both open it. */
+/** One recipient's copy of the sheet, as it went out, counted as opened. Their link and their own dashboard both open it. */
 export async function sheetForPerson(env, sheet, r) {
   const project = await env.DB.prepare('select * from projects where id = ?1').bind(sheet.project_id).first();
+  const kept = await sentCopy(env, sheet); const payload = kept?.payload ?? await sheetPayload(env, sheet, project);
+  if (!onIt(payload, r.person_id)) throw new HttpError(404, 'off_sheet', `You're not on the newest call sheet for day ${sheet.day_number}. Ask the producer if that\'s right.`);
   await env.DB.prepare('update call_sheet_recipients set view_count = view_count + 1, first_viewed_at = coalesce(first_viewed_at, ?2) where call_sheet_id = ?1 and person_id = ?3')
     .bind(sheet.id, nowIso(), r.person_id).run();
-  const payload = await sheetPayload(env, sheet, project);
-  delete payload.waiting;
-  return { ...payload, you: { name: r.name, personId: r.person_id, confirmedAt: r.confirmed_at }, confirmOn: await moduleOn(env, 'cs_confirm', project.id),
-    weatherOn: await moduleOn(env, 'cs_weather', project.id) };
+  delete payload.waiting; delete payload.idle; const plus = await moduleOn(env, 'cs_plus', project.id); if (!plus) delete payload.data.more;
+  return { ...payload, you: { name: r.name, personId: r.person_id, confirmedAt: r.confirmed_at, ...(plus && await plusYou(env, sheet, r, kept?.changes ?? [])) }, confirmOn: await moduleOn(env, 'cs_confirm', project.id),
+    weatherOn: await moduleOn(env, 'cs_weather', project.id), ...(plus && { plusOn: true, contacts: await contactsOf(env, payload) }) };
 }
 
+export async function confirmFor(env, sheetId, personId) {
+  await env.DB.prepare('update call_sheet_recipients set confirmed_at = ?3 where call_sheet_id = ?1 and person_id = ?2').bind(sheetId, personId, nowIso()).run();
+  try { await env.DB.prepare('delete from cs_answers where call_sheet_id = ?1 and person_id = ?2').bind(sheetId, personId).run(); } catch { /* not there yet */ }
+}
 async function confirmByToken({ env, params }) {
   const r = await recipientByToken(env, params.token);
   if (!r) return json({ error: 'This call sheet link isn\'t valid any more.' }, 404);
   const sheet = await env.DB.prepare('select project_id from call_sheets where id = ?1').bind(r.call_sheet_id).first();
   if (!(await moduleOn(env, 'cs_confirm', sheet.project_id))) return json({ error: 'Confirmations are switched off for this project.' }, 403);
-  await env.DB.prepare('update call_sheet_recipients set confirmed_at = ?3 where call_sheet_id = ?1 and person_id = ?2').bind(r.call_sheet_id, r.person_id, nowIso()).run();
+  await confirmFor(env, r.call_sheet_id, r.person_id);
   return json({ ok: true });
 }
 
@@ -359,6 +405,7 @@ export const productionRoutes = [
   { method: 'GET', path: '/api/callsheets/:id', handler: getSheet },
   { method: 'PATCH', path: '/api/callsheets/:id', handler: updateSheet },
   { method: 'POST', path: '/api/callsheets/:id/publish', handler: publishSheet },
+  { method: 'POST', path: '/api/callsheets/:id/send-rest', handler: sendRest },
   { method: 'GET', path: '/api/c/:token', handler: viewByToken },
   { method: 'POST', path: '/api/c/:token/confirm', handler: confirmByToken },
 ];

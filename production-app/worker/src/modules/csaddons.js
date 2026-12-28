@@ -7,7 +7,13 @@
 import { json, readJson, HttpError, newId, nowIso, today, randomToken, sha256Hex, cleanText, parseJson } from '../lib.js';
 import { needProject, needStudio, needModule, logStatement, moduleOn, requireUser } from '../access.js';
 import { queueMail, flushOutbox, appLink, emailReady } from '../mail.js';
-import { sheetContext, sheetPayload, cleanSheetData, DEFAULT_DATA } from './production.js';
+import { sheetContext, sheetPayload, sentCopy, cleanSheetData, DEFAULT_DATA } from './production.js';
+import { findPlace } from '../geo.js';
+import { takesFor } from './slate.js';
+import { callFor, pinFor } from '../../../web/src/lib/callPlus.js';
+import { dayCount } from '../../../web/src/lib/slate.js';
+
+export { geocodeQueries } from '../geo.js';
 
 const action = (asAdmin, name) => (asAdmin ? `admin_${name}` : name);
 
@@ -17,7 +23,7 @@ export function fmtTime(m) {
   let h = Math.floor(m / 60); const mi = m % 60; const ap = h >= 12 ? 'PM' : 'AM'; h = h % 12 || 12;
   return `${h}:${String(mi).padStart(2, '0')} ${ap}`;
 }
-const crewCall = (p, data) => data.general - (data.precalls?.[p.department] || 0) + (p.offset || 0);
+const crewCall = (p, data) => callFor(p, data, data.precalls?.[p.department] || 0);
 const multiline = (v, max) => String(v ?? '').replace(/\r/g, '').replace(/[ \t]+/g, ' ').trim().slice(0, max);
 const minsOrNull = (v) => {
   if (v === null || v === undefined || v === '') return null;
@@ -35,11 +41,11 @@ function sheetData(sheet) { return { ...DEFAULT_DATA, ...parseJson(sheet.data, {
 
 // --- Extra links: used by production.js to open a sheet from a resend or a text ----------------------------------
 
-/** The recipient row behind an extra link, only while it is for the version they were last sent. */
+/** The recipient row behind any link they were sent before the newest one. It opens the newest version. */
 export async function extraLinkRecipient(env, tokenHash) {
   try {
     return (await env.DB.prepare(`select r.* from cs_link_tokens t join call_sheet_recipients r
-      on r.call_sheet_id = t.call_sheet_id and r.person_id = t.person_id and r.version = t.version where t.token_hash = ?1`).bind(tokenHash).first()) || null;
+      on r.call_sheet_id = t.call_sheet_id and r.person_id = t.person_id where t.token_hash = ?1`).bind(tokenHash).first()) || null;
   } catch { return null; } // table not there yet: there are no extra links
 }
 
@@ -162,7 +168,7 @@ async function queueTexts(env, { sheet, project, payload, version }) {
     where p.project_id = ?1 and c.opted_in = 1 and c.phone != ''`).bind(project.id).all()).results;
   const phoneOf = new Map(consents.map((c) => [c.person_id, c.phone]));
   const people = [
-    ...payload.cast.map((c) => ({ id: c.id, name: c.name, call: payload.data.general + (c.offset || 0) })),
+    ...payload.cast.map((c) => ({ id: c.id, name: c.name, call: callFor(c, payload.data) })),
     ...payload.crew.map((c) => ({ id: c.id, name: c.name, call: crewCall(c, payload.data) })),
   ].filter((p) => phoneOf.has(p.id));
   const title = project.title.length > 40 ? `${project.title.slice(0, 37).trim()}...` : project.title; // plain characters keep a text to one part
@@ -233,7 +239,7 @@ async function sendTexts({ env, request, actor, params }) {
   const b = await readJson(request);
   if (sheet.status !== 'published' || !sheet.version) return json({ error: 'Publish this call sheet first. Texts carry the link to the published version.' }, 400);
   if (b.retryFailed) await env.DB.prepare(`update sms_outbox set status = 'queued', error = null where call_sheet_id = ?1 and version = ?2 and status = 'failed'`).bind(sheet.id, sheet.version).run();
-  const payload = await sheetPayload(env, sheet, project);
+  const payload = (await sentCopy(env, sheet))?.payload ?? await sheetPayload(env, sheet, project);   // the times that went out, not ones still being changed
   const queued = await queueTexts(env, { sheet, project, payload, version: sheet.version });
   const sent = await flushSms(env, sheet.id, project.id);
   await logStatement(env, { actor, studioId: project.studio_id, projectId: project.id, action: action(asAdmin, 'call_sheet_texts'), detail: { day: sheet.day_number, version: sheet.version, queued, sent } }).run();
@@ -309,9 +315,19 @@ async function buildPlanned(env, sheet, project) {
     scenes, plannedEighths: scenes.reduce((n, s) => n + (s.eighths || 0), 0),
     setups: setups.map((s) => ({ letter: s.letter, scene: s.scene_number, description: s.description, shots: s.shots, done: s.done })),
     shotsPlanned: setups.reduce((n, s) => n + s.shots, 0), shotsDone: setups.reduce((n, s) => n + s.done, 0),
-    cast: payload.cast.map((c) => ({ id: c.id, name: c.name, role: c.character, call: data.general + (c.offset || 0) })),
+    cast: payload.cast.map((c) => ({ id: c.id, name: c.name, role: c.character, call: callFor(c, data) })),
     crew: payload.crew.map((c) => ({ id: c.id, name: c.name, role: c.role, department: c.department, call: crewCall(c, data) })),
+    ...(await soFar(env, sheet, project)),
   };
+}
+/** What the slate counted that day, and the film's totals over the days that already have a report. */
+async function soFar(env, sheet, project) {
+  const out = {}; if (await moduleOn(env, 'slate', project.id)) out.slate = dayCount(await takesFor(env, project.id), sheet.id);
+  if (await moduleOn(env, 'cs_plus', project.id)) {
+    const rows = (await env.DB.prepare('select r.actuals from production_reports r join call_sheets c on c.id = r.call_sheet_id where r.project_id = ?1 and c.day_number < ?2').bind(project.id, sheet.day_number).all()).results.map((r) => cleanActuals(parseJson(r.actuals, {})));
+    if (rows.length) out.before = { days: rows.length, scenes: [...new Set(rows.flatMap((a) => a.scenes.filter((s) => s.status === 'complete').map((s) => s.number)))], pages: rows.reduce((n, a) => n + (a.pagesShot || 0), 0), setups: rows.reduce((n, a) => n + (a.setupsCompleted || 0), 0) };
+  }
+  return out;
 }
 
 function cleanActuals(b) {
@@ -432,25 +448,6 @@ const WMO = {
 const FORECAST_DAYS_AHEAD = 15; // Open-Meteo forecasts 16 days, today included
 const PAST_DAYS = 60;
 
-/** The full location, then each part of it that looks like a place name (street numbers and state codes skipped). */
-export function geocodeQueries(location) {
-  const full = String(location).replace(/\s+/g, ' ').trim();
-  const parts = full.split(/[,;\n]/).map((p) => p.trim()).filter((p) => p.length > 2 && !/^\d/.test(p) && !/^[A-Z]{2}(\s+\d{5}(-\d{4})?)?$/.test(p));
-  return [...new Set([full, ...parts])].slice(0, 4);
-}
-
-async function geocode(location) {
-  for (const q of geocodeQueries(location)) {
-    const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=en&format=json`);
-    if (!res.ok) throw new Error(`geocoding ${res.status}`);
-    const hit = (await res.json().catch(() => ({}))).results?.[0];
-    if (hit && Number.isFinite(hit.latitude) && Number.isFinite(hit.longitude)) {
-      return { lat: hit.latitude, lon: hit.longitude, timezone: hit.timezone || 'UTC', label: [hit.name, hit.admin1, hit.country].filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ') };
-    }
-  }
-  return null;
-}
-
 /** "2026-12-05T07:05" (local time from the forecast) -> "7:05 AM". */
 function localIsoToClock(s) {
   const m = /T(\d{2}):(\d{2})/.exec(String(s || ''));
@@ -495,7 +492,7 @@ async function fillWeather({ env, request, actor, params }) {
   if (!sheet.shoot_date) return json({ error: 'Set the shoot date first, then try again.', code: 'no_date' }, 400);
   const units = b.units === 'c' ? 'c' : b.units === 'f' ? 'f' : (data.geo?.units || 'f');
   let place;
-  try { place = await geocode(location); } catch {
+  try { place = await findPlace(location, pinFor(data)); } catch {
     return json({ error: 'The map service didn\'t answer just now. Try again in a minute.', code: 'service_down' }, 502);
   }
   if (!place) return json({ error: `We couldn't find "${location}" on the map. Try the town or neighborhood on its own, like "Red Hook, Brooklyn".`, code: 'location_not_found' }, 422);
@@ -550,7 +547,7 @@ function templateFromData(d) {
   const off = (v) => Math.max(-720, Math.min(1440, Math.round(Number(v) || 0)));
   return {
     layout: d.layout, hidden: d.hidden || [], notes: d.notes || {}, precalls: d.precalls || {}, banner: d.banner || '', walkie: d.walkie || '',
-    general: d.general, shootingOffset: off(d.shooting - d.general), wrapOffset: off(d.wrap - d.general),
+    ...(d.more && { more: { banners: d.more.banners, safety: d.more.safety, quote: d.more.quote } }), general: d.general, shootingOffset: off(d.shooting - d.general), wrapOffset: off(d.wrap - d.general),
     schedule: (d.schedule || []).slice(0, 40).map((r) => ({ offset: off(r.time - d.general), meal: Boolean(r.meal), text: r.scene && !r.meal ? '' : cleanText(r.text, 200) })),
   };
 }
@@ -558,7 +555,7 @@ function templateFromData(d) {
 function dataFromTemplate(tpl, old) {
   const general = Number.isFinite(tpl.general) ? tpl.general : old.general;
   return cleanSheetData({
-    layout: tpl.layout, hidden: tpl.hidden, notes: tpl.notes, precalls: tpl.precalls, banner: tpl.banner, walkie: tpl.walkie,
+    layout: tpl.layout, hidden: tpl.hidden, notes: tpl.notes, precalls: tpl.precalls, banner: tpl.banner, walkie: tpl.walkie, ...(tpl.more && { more: tpl.more }),
     general, shooting: general + (tpl.shootingOffset || 0), wrap: general + (tpl.wrapOffset || 0),
     schedule: (tpl.schedule || []).map((r) => ({ time: general + (r.offset || 0), scene: '', text: r.text || '', setups: '', meal: Boolean(r.meal) })),
   }, old);

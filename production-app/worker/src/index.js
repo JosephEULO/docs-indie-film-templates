@@ -8,6 +8,9 @@ import { adminRoutes, runReminders } from './modules/admin.js';
 import { cotRoutes } from './modules/cot.js';
 import { moneyRoutes } from './modules/money.js';
 import { csAddonRoutes } from './modules/csaddons.js';
+import { csPlusRoutes, runLater } from './modules/csplus.js';
+import { infoPageRoutes } from './modules/infopage.js';
+import { slateRoutes } from './modules/slate.js';
 import { editorRoutes } from './modules/editor.js';
 import { entryRoutes } from './modules/entry.js';
 import { storyRoutes } from './modules/story.js';
@@ -32,7 +35,7 @@ import { binderRoutes } from './modules/binder.js';
 import { deletionRoutes, runDeletions } from './modules/deletion.js';
 import { safetyRoutes, needTerms } from './modules/safety.js';
 
-const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...guideRoutes, ...reviewRoutes, ...registryRoutes, ...breakdownRoutes, ...scheduleRoutes, ...previsRoutes, ...budgetsRoutes, ...castingRoutes, ...readyRoutes, ...aiKeyRoutes, ...storyPlanRoutes, ...visionRoutes, ...bizSetupRoutes, ...studioListRoutes, ...homeRoutes, ...datesRoutes, ...activityRoutes, ...binderRoutes, ...deletionRoutes, ...safetyRoutes].map((r) => {
+const routes = [...authRoutes, ...studioRoutes, ...peopleRoutes, ...productionRoutes, ...adminRoutes, ...cotRoutes, ...moneyRoutes, ...csAddonRoutes, ...csPlusRoutes, ...infoPageRoutes, ...slateRoutes, ...editorRoutes, ...entryRoutes, ...storyRoutes, ...guideRoutes, ...reviewRoutes, ...registryRoutes, ...breakdownRoutes, ...scheduleRoutes, ...previsRoutes, ...budgetsRoutes, ...castingRoutes, ...readyRoutes, ...aiKeyRoutes, ...storyPlanRoutes, ...visionRoutes, ...bizSetupRoutes, ...studioListRoutes, ...homeRoutes, ...datesRoutes, ...activityRoutes, ...binderRoutes, ...deletionRoutes, ...safetyRoutes].map((r) => {
   const keys = [];
   const re = new RegExp('^' + r.path.replace(/:([a-zA-Z]+)/g, (_, k) => { keys.push(k); return '([^/]+)'; }) + '$');
   return { ...r, re, keys };
@@ -99,6 +102,7 @@ export default {
     }
   },
   async scheduled(event, env, ctx) {
+    if (event.cron === '*/10 * * * *') { ctx.waitUntil(runLater(env)); return; }   // call sheets waiting for their time
     ctx.waitUntil(runReminders(env));
     ctx.waitUntil(runDeletions(env));
     ctx.waitUntil(runStamps(env));

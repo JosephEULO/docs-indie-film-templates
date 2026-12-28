@@ -97,13 +97,12 @@ test('confirmations: who opened and confirmed, resend to the unopened and unconf
   const act = (await w.call('GET', `/api/projects/${S.project}/activity`, undefined, S.joey)).data.activity;
   assert.ok(act.some((a) => a.action === 'call_sheet_resent'));
 
-  // A revised version: old links stop working and opens and confirmations start over.
+  // A revised version: a link somebody already has opens the new one, and opens and confirmations start over.
   const v3 = await w.call('POST', `/api/callsheets/${S.sheet}/publish`, {}, S.joey);
   assert.equal(v3.data.version, 3);
-  assert.equal((await w.call('GET', `/api/c/${priyaNew}`)).status, 404);
-  assert.equal((await w.call('GET', `/api/c/${link('Ava Lin')}`)).status, 404);
   c = (await w.call('GET', `/api/callsheets/${S.sheet}/confirmations`, undefined, S.joey)).data;
   assert.deepEqual(c.counts, { total: 3, opened: 0, confirmed: 0 });
+  for (const t of [priyaNew, link('Ava Lin')]) { const old = await w.call('GET', `/api/c/${t}`); assert.equal(old.status, 200); assert.equal(old.data.sheet.version, 3); }
   S.v3Links = v3.data.links;
   assert.equal((await on('cs_confirm', false)).status, 200);
   assert.equal((await w.call('GET', `/api/callsheets/${S.sheet}/confirmations`, undefined, S.joey)).data.code, 'module_off');

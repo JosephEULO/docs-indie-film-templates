@@ -1,12 +1,14 @@
 // Someone's own dashboard (module 'my_dashboard'): what needs them, their next days, the projects they're on and the studios they're in.
 // One read, made of what they can already open elsewhere. A Super Admin sees only their own here too; everyone else's is in Super Admin.
-import { json, HttpError, parseJson, today, nowIso } from '../lib.js';
+import { json, HttpError, parseJson, readJson, today } from '../lib.js';
 import { requireUser, needModule, moduleOn } from '../access.js';
 import { deliveryPlan, personState, SIGNED_STATUSES } from '../delivery.js';
 import { teamNeeds, yourNeeds } from '../needs.js';
 import { autoDates, dateNeeds } from '../dates.js';
 import { cardOf } from './dates.js';
-import { DEFAULT_DATA, sheetForPerson } from './production.js';
+import { confirmFor, DEFAULT_DATA, onIt, sentCopy, sheetForPerson } from './production.js';
+import { declineFor, shareFor } from './csplus.js';
+import { callFor } from '../../../web/src/lib/callPlus.js';
 import { waitingCount } from './entry.js';
 import { activityNews } from './activity.js';
 import { deletionsWaiting } from './deletion.js';
@@ -17,7 +19,7 @@ const MINE = `select x.id from projects x join studios s on s.id = x.studio_id w
 const RUN = ['owner', 'producer'];
 const group = (rows, key) => rows.reduce((m, r) => m.set(r[key], [...(m.get(r[key]) ?? []), r]), new Map());
 /** When one line of the sheet is called. Same sums as the sheet itself. */
-const callOf = (p, data) => data.general - (p.kind === 'crew' ? data.precalls?.[p.department || 'Crew'] || 0 : 0) + (p.call_offset || 0);
+const callOf = (p, data) => callFor({ id: p.person_id ?? p.id, offset: p.call_offset }, data, p.kind === 'crew' ? data.precalls?.[p.department || 'Crew'] || 0 : 0);
 
 async function home({ env, actor }) {
   requireUser(actor); await needModule(env, 'my_dashboard');
@@ -63,11 +65,12 @@ async function home({ env, actor }) {
     }
     if (x.role && on(x.id, 'expenses')) { const n = of('spent').filter((r) => r.user_id === actor.id && !r.person_id && r.status === 'rejected').length; if (n) needs.push({ kind: 'receipt_back', n, ...where }); }
     if (on(x.id, 'calls')) for (const s of of('sheets')) {
-      const sent = s.status === 'published'; const data = { ...DEFAULT_DATA, ...parseJson(s.data, {}) }; const rows = sent ? of('got', s.id).filter((r) => r.version === s.version) : [];
+      const sent = s.status === 'published'; const kept = sent ? await sentCopy(env, s) : null; const data = kept?.payload.data ?? { ...DEFAULT_DATA, ...parseJson(s.data, {}) }; if (!on(x.id, 'cs_plus')) delete data.more;
+      const rows = sent ? of('got', s.id).filter((r) => (kept ? onIt(kept.payload, r.person_id) : r.version === s.version)) : [];   // what went out, not what's being changed
       // A sheet that hasn't gone out yet is the team's own business.
       const lines = mine.filter((p) => SIGNED_STATUSES.includes(p.status) && rows.some((r) => r.person_id === p.id)); if (!lines.length && !x.role) continue;
       const first = [...lines].sort((a, b) => callOf(a, data) - callOf(b, data))[0]; const mineRows = rows.filter((r) => (first ? r.person_id !== `team:${actor.id}` : true));
-      days.push({ id: s.id, ...where, day: s.day_number, total: s.total_days, date: s.shoot_date, sent, call: sent ? (first ? callOf(first, data) : data.general) : null, as: first?.role ?? '', yours: Boolean(first), wrap: sent ? data.wrap : null, location: data.hidden?.includes('locations') ? '' : data.location,
+      days.push({ id: s.id, ...where, day: s.day_number, total: s.total_days, date: kept?.payload.sheet.date ?? s.shoot_date, sent, call: sent ? (first ? callOf(first, data) : data.general) : null, as: first?.role ?? '', yours: Boolean(first), wrap: sent ? data.wrap : null, location: data.hidden?.includes('locations') ? '' : data.location,
         opens: mineRows.length > 0, confirmed: on(x.id, 'cs_confirm') && mineRows.length ? mineRows.every((r) => r.confirmed_at) : null });
     }
     // Cast and crew see when they're shooting once they've signed; the rest of the schedule is the studio's.
@@ -85,9 +88,10 @@ async function myRows(env, actor, id) {
   requireUser(actor); await needModule(env, 'my_dashboard');
   const sheet = await env.DB.prepare('select c.* from call_sheets c join projects x on x.id = c.project_id where c.id = ?1 and x.archived_at is null').bind(id).first(); const no = () => new HttpError(404, 'not_found', 'That call sheet isn\'t one of yours.');
   if (!sheet || sheet.status !== 'published') throw no(); await needModule(env, 'calls', sheet.project_id);
-  const rows = (await env.DB.prepare(`select r.*, p.status as person_status, p.kind, p.department, p.call_offset from call_sheet_recipients r left join people p on p.id = r.person_id join projects x on x.id = ?4
-    where r.call_sheet_id = ?1 and r.version = ?2 and (p.user_id = ?3 or (r.person_id = 'team:' || ?3 and exists (select 1 from studio_members m where m.studio_id = x.studio_id and m.user_id = ?3)))`).bind(id, sheet.version, actor.id, sheet.project_id).all()).results;
-  const data = { ...DEFAULT_DATA, ...parseJson(sheet.data, {}) }; const lines = rows.filter((r) => r.kind && SIGNED_STATUSES.includes(r.person_status)).sort((a, b) => callOf(a, data) - callOf(b, data)); const mine = lines.length ? lines : rows.filter((r) => !r.kind);
+  const all = (await env.DB.prepare(`select r.*, p.status as person_status, p.kind, p.department, p.call_offset from call_sheet_recipients r left join people p on p.id = r.person_id join projects x on x.id = ?3
+    where r.call_sheet_id = ?1 and (p.user_id = ?2 or (r.person_id = 'team:' || ?2 and exists (select 1 from studio_members m where m.studio_id = x.studio_id and m.user_id = ?2)))`).bind(id, actor.id, sheet.project_id).all()).results;
+  const kept = await sentCopy(env, sheet); const rows = all.filter((r) => (kept ? onIt(kept.payload, r.person_id) : r.version === sheet.version)); const data = kept?.payload.data ?? { ...DEFAULT_DATA, ...parseJson(sheet.data, {}) }; if (!(await moduleOn(env, 'cs_plus', sheet.project_id))) delete data.more;
+  const lines = rows.filter((r) => r.kind && SIGNED_STATUSES.includes(r.person_status)).sort((a, b) => callOf(a, data) - callOf(b, data)); const mine = lines.length ? lines : rows.filter((r) => !r.kind);
   if (!mine.length) throw no();
   return { sheet, mine };
 }
@@ -98,12 +102,17 @@ async function myCall({ env, actor, params }) {
 async function confirmMyCall({ env, actor, params }) {
   const { sheet, mine } = await myRows(env, actor, params.id);
   if (!(await moduleOn(env, 'cs_confirm', sheet.project_id))) throw new HttpError(403, 'module_off', 'Confirmations are switched off for this project.');
-  await env.DB.batch(mine.map((r) => env.DB.prepare('update call_sheet_recipients set confirmed_at = coalesce(confirmed_at, ?3) where call_sheet_id = ?1 and person_id = ?2').bind(sheet.id, r.person_id, nowIso())));
+  for (const r of mine) await confirmFor(env, sheet.id, r.person_id);
   return json({ ok: true });
 }
+async function mineWithMore(env, actor, id) { const got = await myRows(env, actor, id); await needModule(env, 'cs_plus', got.sheet.project_id); return got; }
+async function declineMyCall({ env, request, actor, params }) { const { sheet, mine } = await mineWithMore(env, actor, params.id); return json(await declineFor(env, sheet, mine[0], (await readJson(request)).reason)); }
+async function shareMyContact({ env, request, actor, params }) { const { mine } = await mineWithMore(env, actor, params.id); return json(await shareFor(env, mine[0], Boolean((await readJson(request)).share))); }
 
 export const homeRoutes = [
   { method: 'GET', path: '/api/me/home', handler: home },
   { method: 'GET', path: '/api/me/calls/:id', handler: myCall },
   { method: 'POST', path: '/api/me/calls/:id/confirm', handler: confirmMyCall },
+  { method: 'POST', path: '/api/me/calls/:id/answer', handler: declineMyCall },
+  { method: 'POST', path: '/api/me/calls/:id/contact', handler: shareMyContact },
 ];

@@ -20,7 +20,7 @@ function cleanImdb(v) {
 }
 
 /** A card's details, cleaned. Only the fields that were sent change. */
-function cleanDetails(kind, b, old = {}) {
+export function cleanDetails(kind, b, old = {}) {
   const out = { ...old };
   const take = (k, f) => { if (k in b) out[k] = f(b[k]); };
   const text = (n) => (v) => cleanText(v, n);
@@ -129,7 +129,7 @@ function nameFrom(b, kind) {
   return name;
 }
 
-const insert = (env, { studioId = null, userId = null, kind, name, email = '', ownerId = null, details, actorId }) => {
+export const insert = (env, { studioId = null, userId = null, kind, name, email = '', ownerId = null, details, actorId }) => {
   const id = newId();
   return { id, stmt: env.DB.prepare(`insert into studio_list (id, studio_id, user_id, kind, name, email, owner_id, details, created_by, updated_by) values (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9)`)
     .bind(id, studioId, userId, kind, name, email, ownerId, JSON.stringify(details), actorId) };
