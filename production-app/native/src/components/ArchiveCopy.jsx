@@ -17,7 +17,7 @@ export const up = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 export const scriptWord = (q) => [q.title, q.pages ? many(q.pages, 'page') : ''].filter(Boolean).join(', ');
 export function Poster({ src, title, width }) {
   return src ? <Image source={{ uri: src }} accessibilityLabel={`The poster for ${title}`} resizeMode="cover" style={{ width, height: Math.round(width * 1.48), borderRadius: 2, backgroundColor: c.raised }} />
-    : <View style={{ width, height: Math.round(width * 1.48), borderRadius: 2, backgroundColor: c.raised, justifyContent: 'flex-end', padding: width > 70 ? 8 : 4 }}><Text numberOfLines={3} maxFontSizeMultiplier={1.2} style={{ fontFamily: f.display, color: c.muted, fontSize: width > 70 ? 17 : 11, lineHeight: width > 70 ? 19 : 12 }}>{title}</Text></View>;
+    : <View style={{ width, height: Math.round(width * 1.48), borderRadius: 2, backgroundColor: c.raised, justifyContent: 'flex-end', padding: width > 70 ? 8 : 4 }}><Text numberOfLines={5} maxFontSizeMultiplier={1.2} style={{ fontFamily: f.display, color: c.muted, fontSize: width > 120 ? 22 : width > 70 ? 16 : 11, lineHeight: width > 120 ? 24 : width > 70 ? 18 : 12 }}>{title}</Text></View>;
 }
 const Line = ({ k, children }) => <View style={s.line}><Text style={s.key}>{k}</Text><Text selectable style={s.value}>{children}</Text></View>;
 export function Label({ copy, roomy }) {
@@ -36,7 +36,7 @@ export function Label({ copy, roomy }) {
         {lead.map((j) => <Line key={j.job} k={up(j.job)}>{A.jobLine(j)}</Line>)}{more && rest.map((j) => <Line key={j.job} k={up(j.job)}>{A.jobLine(j)}</Line>)}
         {copy.film && <Line k="Film">{copy.film.name}, {sizeWord(copy.film.size)}</Line>}{copy.script && <Line k="Script">{scriptWord(copy.script)}</Line>}
         {gone.length > 0 && <Line k="Not in it">{up(A.listOf(gone))}</Line>}
-        <Line k="Kept">{day(copy.keptAt.slice(0, 10))}, {copy.keptAt.slice(0, 4)}{copy.how === 'deletion' ? ', by the app, when the studio was deleted' : copy.by ? `, by ${copy.by}` : ''}</Line>
+        <Line k="Kept">{day(copy.keptAt.slice(0, 10))}{copy.how === 'deletion' ? ', by the app, when the studio was deleted' : copy.by ? `, by ${copy.by}` : ''}</Line>
       </View>
       {rest.length > 0 && <Text accessibilityRole="button" accessibilityState={{ expanded: more }} onPress={() => setMore(!more)} style={[s.more, { marginHorizontal: roomy ? 20 : 14 }]}>{more ? 'Show fewer credits' : `Show ${many(rest.length, 'more credit')}`}</Text>}
     </View>
