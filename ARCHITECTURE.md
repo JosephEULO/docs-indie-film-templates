@@ -28,3 +28,4 @@ Append dated decision records with alternatives, rationale, impact and owner app
 Example (illustrative): Database: unknown pending manifest inspection; proposed migration requires owner approval.
 
 - 2026-12-28T09:20:54-05:00 | Codex desktop | OpenAI Codex | ROLL-210 | DEV protocol 2.1.0 from owner-controlled private protocol source, revision bf2063cf2c9f9dda3e1016834d2cbff44211990f. Authorized agents read six procedures, six checklists and four forms at this pin via authenticated Git. No runtime architecture changes.
+- 2026-12-29T03:15:00Z | Claude Duet | Anthropic cloud session | ROLL-300 | DEV protocol 3.0.0 from https://github.com/JosephEULO/dev-ai-master-protocol/tree/966cd98dfe56a1eeae1b34350840e04f8aaac3b9 (merged PR #39; no release tag yet). No runtime architecture changes.

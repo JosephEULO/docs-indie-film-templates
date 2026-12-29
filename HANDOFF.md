@@ -32,3 +32,4 @@ Example (illustrative): P2-004 | branch [actual] | tests pending | next agent mu
 - [2026-12-23T17:35:02-05:00 | Claude Code (cloud) | Claude | model not recorded | AGR-001 | Completed] Merge of pull request #2 approved by the owner. No open work on AGR-001 after the merge.
 
 - 2026-12-28T09:20:54-05:00 | Codex desktop | OpenAI Codex | ROLL-210 | Follow the 2.1.0 pin in ARCHITECTURE.md. Verify exact PR head and merged tree before marking installed. Earlier project tasks remain open as recorded.
+- 2026-12-29T03:15:00Z | Claude Duet | Anthropic cloud session | ROLL-300 | Protocol 3.0.0 installed. Next agent with access to the live app: fill in CURRENT-STATUS.md from what you observe.
