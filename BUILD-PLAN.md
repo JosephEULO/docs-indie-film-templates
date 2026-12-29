@@ -36,3 +36,9 @@ Example (illustrative): P2-004 | searchable directory | depends P1-001 | accepta
 - Architectural impact: none. Documents only; no modules, interfaces, dependencies or data change. Rollback: remove the two new files.
 - Scope change (2026-12-23T16:52:09-05:00, owner's word): the crew agreement is now titled Collaborators Bill of Rights Agreement, file `IFC Collaborators Bill of Rights Agreement 12_23_2026.pdf` (replaces the file name `IFC Sweat Equity Agreement -12_23_2026.pdf` above), and the actor deal memo's signature line names the Actor's Bill of Rights Agreement. Acceptance: these names change and no other wording does.
 - Status (2026-12-23T17:35:02-05:00): Completed. Merge approved by the owner, pull request #2.
+
+## Task DUET-STATUS-300: CURRENT-STATUS.md for the live app (2026-12-28T22:14:42-05:00)
+- Goal: say what is really running in the live studio app, as DEV Master Protocol 3.0.0 asks. Files: CURRENT-STATUS.md (new), BUILD-LOG.md, BUILD-PLAN.md, HANDOFF.md, CHANGELOG.md. Owner: Claude Duet (cloud). Branch: claude/project-thread-mq6p9z. Status: In Progress.
+- Acceptance: every line was seen at its source with a time, or is marked not confirmed or reported; no secrets and no personal details, because this repository is public.
+- Test plan: read the live app and the hosting records, scan the changes for secrets and personal details, read the commit back from GitHub.
+- Architectural impact: none. Documents only; no modules, interfaces, dependencies, data, security or migration change. Rollback: remove the new file.
