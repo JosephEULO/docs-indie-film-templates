@@ -14,3 +14,5 @@ Read before release or change documentation. Record user-visible or operational 
 Example (illustrative): Unreleased — Proposed: searchable directory (P2-004; pending verification). After confirmed release move to actual version with evidence.
 
 - 2026-12-28T09:20:54-05:00 | Codex desktop | OpenAI Codex | ROLL-210 | Adopt protocol 2.1.0 synchronization and coordination rules from 2.0.0.
+
+- 2026-12-28T22:16:01-05:00 | Claude Duet (cloud) | Claude | DUET-STATUS-300 | Unreleased, proposed until merged: CURRENT-STATUS.md, which says what is running in the live studio app.

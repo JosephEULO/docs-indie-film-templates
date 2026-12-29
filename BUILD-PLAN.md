@@ -42,3 +42,4 @@ Example (illustrative): P2-004 | searchable directory | depends P1-001 | accepta
 - Acceptance: every line was seen at its source with a time, or is marked not confirmed or reported; no secrets and no personal details, because this repository is public.
 - Test plan: read the live app and the hosting records, scan the changes for secrets and personal details, read the commit back from GitHub.
 - Architectural impact: none. Documents only; no modules, interfaces, dependencies, data, security or migration change. Rollback: remove the new file.
+- Status (2026-12-28T22:16:01-05:00): built, pull request to main open, waiting for review and the owner. It goes in after pull request #7, which adds the same file as an empty form.
