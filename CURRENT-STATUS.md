@@ -5,7 +5,7 @@ This file says what is actually running in the live app right now. Unlike the lo
 
 It covers the live web app only. The React Native version on branch `claude/react-native-app` is not live. The agreements in this repository are documents, not part of the running app.
 
-Last checked: 2026-12-28T22:14-05:00 | Claude Duet (cloud) | Claude | opened the live address and its public settings answer in a browser, and read the hosting records at Cloudflare. Nobody signed in, and the database was not read.
+Last checked: 2026-12-28T22:18-05:00 | Claude Duet (cloud) | Claude | opened the live address and its public settings answer in a browser and read the hosting records at 22:14, then read the module switches in the live database once at 22:18, with the owner's yes. Nothing else in the database was read or changed, and nobody signed in.
 
 ## Live app
 - Status: Live. The sign-in page opens (seen 2026-12-28T22:14-05:00).
@@ -15,20 +15,32 @@ Last checked: 2026-12-28T22:14-05:00 | Claude Duet (cloud) | Claude | opened the
 - That branch is the only one that deploys. Any push to it rebuilds the live app. `main` does not deploy and does not hold the app's code.
 
 ## Turned on right now
+The switches below are in the live database and are set in Super Admin, Module switches. 16 of 35 are on. All were observed in one read at 2026-12-28T22:18:34-05:00. On means the switch is on. It does not mean the screens were tried, and a project can switch a module off for itself.
+
 | Module or feature | State (on / off / level) | Where it is set | Checked |
 |---|---|---|---|
-| Invite only (`invite_only`): who can start a studio | on | Super Admin, Module switches | 2026-12-28T22:14-05:00, observed in the app's public settings and on the sign-in page |
-| Paid access for non-members (`paid_access`) | off | Super Admin, Module switches | 2026-12-28T22:14-05:00, observed in the app's public settings |
-| Sending email (`email`) | not working: no email key is set. The switch itself is not confirmed | Super Admin, Module switches, plus a hosting secret | 2026-12-28T22:14-05:00, observed in the app's public settings and the hosting settings |
-| Sign-in codes shown on screen (a test setting) | off | hosting setting | 2026-12-28T22:14-05:00, observed in the app's public settings |
-| Daily reminder run | scheduled for 14:00 UTC every day. What it does on a given day is not confirmed | hosting schedule | 2026-12-28T22:14-05:00, observed at the host |
-| Pages along the bottom, Story Department, Story guide (`pages`, `story_dept`, `story_guide`) | reported off, not confirmed | Super Admin, Module switches | reported by `production-app/BUILD-PLAN.md` at 87c8065 |
-| Every other module: studios, cast and crew, script and breakdown, shot list, call sheets and their add-ons, agreements, Chain of Title, rates, timecards, expenses, budget report, script editor, production business setup, and the rest of the switch list | not confirmed | Super Admin, Module switches | not checked: the switches are in the live database, and reading it needs the owner's yes. Signing in as Super Admin shows them too |
+| Studios and studio dashboard (`core`) | on | module switch | 22:18, observed |
+| Cast and crew, with onboarding (`cast`) | on | module switch | 22:18, observed |
+| Script and breakdown (`script`) | on | module switch | 22:18, observed |
+| Shot list (`shots`) | on | module switch | 22:18, observed |
+| Call sheets (`calls`) | on | module switch | 22:18, observed |
+| Call sheet add-ons: confirmations and resend (`cs_confirm`), production report (`cs_report`), weather, sun times and map (`cs_weather`), studio templates (`cs_templates`) | on, all four | module switches, last changed 2026-12-04 | 22:18, observed |
+| Script editor (`editor`) | on | module switch, last changed 2026-12-04 | 22:18, observed |
+| Chain of Title (`cot`) | on | module switch, last changed 2026-12-04 | 22:18, observed |
+| Deal memo rates (`rates`), timecards (`timecards`), expenses and petty cash (`expenses`), live budget report (`budget_report`) | on, all four | module switches, last changed 2026-12-04 | 22:18, observed |
+| Invite only: who can start a studio (`invite_only`) | on | module switch | 22:18, observed; also seen on the sign-in page at 22:14 |
+| Email (`email`), paid access (`paid_access`), DocuSign (`docusign`), work copy and credit addendum (`crew_addendum`) | off, all four | module switches | 22:18, observed |
+| Agreements and releases (`agreements`), post and deliverables (`post`), call times by text message (`cs_sms`) | off, all three | module switches | 22:18, observed |
+| Pages along the bottom (`pages`), Story Department (`story_dept`), story guide (`story_guide`), production business setup (`biz_setup`) | off, all four | module switches | 22:18, observed |
+| What You Got (`studio_list`) | off. The switch exists, but the live code has no such module | module switch | 22:18, observed |
+| Storyboards (`story`), locations (`locations`), schedule (`schedule`), daily production report (`dpr`), budget (`budget`), gear (`gear`), AI assist (`ai`) | off, all seven | module switches | 22:18, observed |
+| Sign-in codes shown on screen (a test setting) | off | hosting setting | 22:14, observed in the app's public settings |
+| Daily reminder run | scheduled for 14:00 UTC every day. What it does on a given day is not confirmed | hosting schedule | 22:14, observed at the host |
 
 ## Connected services
 - Cloudflare D1, the app's own database `ifc-production`: connected (observed in the hosting settings; the app's answers come from it).
 - The collective's sign-in service, https://api.theindiefilmcollective.org: set as the sign-in address and answering (observed). A full sign-in was not tried, so Google, Facebook and emailed codes are not confirmed.
-- Email (Brevo): not connected. No key is set (observed).
+- Email (Brevo): not connected. No key is set and the switch is off (observed).
 - Text messages: not connected. No key is set (observed).
 - DocuSign: not connected. No key is set (observed).
 - File storage, film storage and AI services: not connected. None is attached to the Worker (observed).
