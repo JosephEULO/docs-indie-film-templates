@@ -5,17 +5,18 @@ This file says what is actually running in the live app right now. Unlike the lo
 
 It covers the live web app only. The React Native version on branch `claude/react-native-app` is not live. The agreements in this repository are documents, not part of the running app.
 
-Last checked: 2026-12-28T22:18-05:00 | Claude Duet (cloud) | Claude | opened the live address and its public settings answer in a browser and read the hosting records at 22:14, then read the module switches in the live database once at 22:18, with the owner's yes. Nothing else in the database was read or changed, and nobody signed in.
+Last checked: 2026-12-30T15:04-05:00 | Claude Duet (cloud) | Claude | after today's deployment: opened the live address and its public settings answer in a browser and read the hosting records. The module switches were not read again, so they are as read in the live database on 2026-12-28 at 22:18, with the owner's yes. Nothing in the database was read or changed today, and nobody signed in.
 
 ## Live app
-- Status: Live. The sign-in page opens (seen 2026-12-28T22:14-05:00).
+- Status: Live. The sign-in page opens (seen 2026-12-30T15:04-05:00, after the deployment).
 - Where it runs: Cloudflare Workers, Worker `ifc-production`, production, https://studio.theindiefilmcollective.org
-- Deployed version: Worker version 15 (`9dcede13-ea3c-42d5-bbcd-b2cf3884e95c`), serving all traffic since 2026-12-27T11:52:35-05:00.
-- Built from: commit `87c8065077c35287e9377b70f4daef9417e76e32` on branch `claude/project-thread-wbji4d`, folder `production-app`. The hosting build record names this commit.
+- Deployed version: Worker version 16 (`bf215830-dddf-465d-8850-4cbad0cc67bc`), serving all traffic since 2026-12-30T15:02:40-05:00 (observed). It was made from the hosting dashboard, by the owner (reported by the coordinating session), and added two secret settings for a Google connection.
+- The version before it: 15 (`9dcede13-ea3c-42d5-bbcd-b2cf3884e95c`), live from 2026-12-27T11:52:35-05:00. Both versions have the same server code fingerprint, so the server code did not change (observed). The page files were not compared.
+- Built from: commit `87c8065077c35287e9377b70f4daef9417e76e32` on branch `claude/project-thread-wbji4d`, folder `production-app`. The hosting build record names this commit for version 15; version 16 was not a new build. The branch is still at this commit (observed 2026-12-30).
 - That branch is the only one that deploys. Any push to it rebuilds the live app. `main` does not deploy and does not hold the app's code.
 
 ## Turned on right now
-The switches below are in the live database and are set in Super Admin, Module switches. 16 of 35 are on. All were observed in one read at 2026-12-28T22:18:34-05:00. On means the switch is on. It does not mean the screens were tried, and a project can switch a module off for itself.
+The switches below are in the live database and are set in Super Admin, Module switches. 16 of 35 are on. All were observed in one read at 2026-12-28T22:18:34-05:00, and "22:14" and "22:18" in the table mean that evening. On means the switch is on. It does not mean the screens were tried, and a project can switch a module off for itself.
 
 | Module or feature | State (on / off / level) | Where it is set | Checked |
 |---|---|---|---|
@@ -28,18 +29,19 @@ The switches below are in the live database and are set in Super Admin, Module s
 | Script editor (`editor`) | on | module switch, last changed 2026-12-04 | 22:18, observed |
 | Chain of Title (`cot`) | on | module switch, last changed 2026-12-04 | 22:18, observed |
 | Deal memo rates (`rates`), timecards (`timecards`), expenses and petty cash (`expenses`), live budget report (`budget_report`) | on, all four | module switches, last changed 2026-12-04 | 22:18, observed |
-| Invite only: who can start a studio (`invite_only`) | on | module switch | 22:18, observed; also seen on the sign-in page at 22:14 |
-| Email (`email`), paid access (`paid_access`), DocuSign (`docusign`), work copy and credit addendum (`crew_addendum`) | off, all four | module switches | 22:18, observed |
+| Invite only: who can start a studio (`invite_only`) | on | module switch | 22:18, observed; seen again on the sign-in page and in the public settings on 2026-12-30 at 15:04 |
+| Email (`email`), paid access (`paid_access`), DocuSign (`docusign`), work copy and credit addendum (`crew_addendum`) | off, all four | module switches | 22:18, observed; paid access off again in the public settings on 2026-12-30 at 15:04 |
 | Agreements and releases (`agreements`), post and deliverables (`post`), call times by text message (`cs_sms`) | off, all three | module switches | 22:18, observed |
 | Pages along the bottom (`pages`), Story Department (`story_dept`), story guide (`story_guide`), production business setup (`biz_setup`) | off, all four | module switches | 22:18, observed |
 | What You Got (`studio_list`) | off. The switch exists, but the live code has no such module | module switch | 22:18, observed |
 | Storyboards (`story`), locations (`locations`), schedule (`schedule`), daily production report (`dpr`), budget (`budget`), gear (`gear`), AI assist (`ai`) | off, all seven | module switches | 22:18, observed |
-| Sign-in codes shown on screen (a test setting) | off | hosting setting | 22:14, observed in the app's public settings |
+| Sign-in codes shown on screen (a test setting) | off | hosting setting | 2026-12-30 at 15:04, observed in the app's public settings |
 | Daily reminder run | scheduled for 14:00 UTC every day. What it does on a given day is not confirmed | hosting schedule | 22:14, observed at the host |
 
 ## Connected services
 - Cloudflare D1, the app's own database `ifc-production`: connected (observed in the hosting settings; the app's answers come from it).
 - The collective's sign-in service, https://api.theindiefilmcollective.org: set as the sign-in address and answering (observed). A full sign-in was not tried, so Google, Facebook and emailed codes are not confirmed.
+- Google, for YouTube: keys only, not in use. The owner's client ID and client secret were added to the hosting settings on 2026-12-30 (names observed, values never read). The live code has nothing that uses them, so no feature changed.
 - Email (Brevo): not connected. No key is set and the switch is off (observed).
 - Text messages: not connected. No key is set (observed).
 - DocuSign: not connected. No key is set (observed).

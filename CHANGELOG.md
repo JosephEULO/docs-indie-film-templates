@@ -16,3 +16,4 @@ Example (illustrative): Unreleased — Proposed: searchable directory (P2-004; p
 - 2026-12-28T09:20:54-05:00 | Codex desktop | OpenAI Codex | ROLL-210 | Adopt protocol 2.1.0 synchronization and coordination rules from 2.0.0.
 
 - 2026-12-28T22:16:01-05:00 | Claude Duet (cloud) | Claude | DUET-STATUS-300 | Unreleased, proposed until merged: CURRENT-STATUS.md, which says what is running in the live studio app.
+- [2026-12-30T15:04:39-05:00 | Claude Duet (cloud) | Claude | model not recorded | DUET-STATUS-300] Proposed: CURRENT-STATUS.md updated for the live app's version 16. Pending review and merge.
